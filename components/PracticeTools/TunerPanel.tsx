@@ -146,7 +146,7 @@ export function TunerPanel() {
   const inTune = reading !== null && Math.abs(cents) <= 5;
 
   return (
-    <div className="rounded border border-[#e6e5e0] bg-[#f2f1ed] p-5 md:p-6">
+    <div className="rounded-2xl bg-[#f2f1ed] p-5 md:p-6">
       <p className="mb-3 text-sm text-[#8a8880]">调音器</p>
       {status === "starting" && (
         <p className="py-10 text-center font-mono text-[#8a8880]">···</p>
@@ -167,7 +167,7 @@ export function TunerPanel() {
         <div className="space-y-6">
           {status === "listening" && (
             <>
-              <div className="practice-staff min-h-28 rounded px-2 py-6 text-center">
+              <div className="practice-staff min-h-28 rounded-2xl px-2 py-6 text-center">
                 {reading ? (
                   <p
                     className={`font-mono text-7xl font-normal ${
@@ -188,7 +188,7 @@ export function TunerPanel() {
                   </p>
                 )}
               </div>
-              <div className="relative h-10 rounded border border-[#e6e5e0] bg-[#f7f7f4]">
+              <div className="relative h-10 rounded-full border border-solid border-[#e6e5e0] bg-[#f7f7f4]">
                 <span className="absolute bottom-0 top-0 left-1/2 w-px bg-[#26251e]" />
                 <span
                   className={`absolute bottom-2 top-2 w-1 -translate-x-1/2 rounded-full ${
@@ -217,7 +217,7 @@ export function TunerPanel() {
               <button
                 key={note}
                 type="button"
-                className={`min-h-14 rounded border px-1 py-2 text-center ${
+                className={`min-h-14 rounded-2xl border border-solid px-1 py-2 text-center ${
                   reading?.note === note
                     ? "border-[#26251e] bg-[#26251e] text-[#f7f7f4]"
                     : "border-[#e6e5e0] bg-[#f7f7f4] text-[#26251e]"

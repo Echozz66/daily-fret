@@ -24,7 +24,7 @@ export default function RecordPage() {
           <LoginOrRegist buttonClassName="!h-8 !w-16 !px-0 text-sm" />
           <Link
             href="/regist"
-            className="inline-flex h-8 w-16 items-center justify-center rounded-md border border-[#e6e5e0] bg-[#f2f1ed] text-sm text-[#26251e]"
+            className="inline-flex h-8 w-16 items-center justify-center rounded-full border border-[#e6e5e0] bg-[#f2f1ed] text-sm text-[#26251e]"
           >
             注册
           </Link>

@@ -71,7 +71,7 @@ body {
 @media (max-width: 767px) {
   .root > footer {
     padding-bottom: calc(
-      5.75rem + var(--safe-area-inset-bottom, 0px)
+      1.25rem + var(--safe-area-inset-bottom, 0px)
     ) !important;
   }
 }

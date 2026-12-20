@@ -243,7 +243,7 @@ export function PracticeRecorder({
         </button>
       </div>
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <div className="relative m-3 flex min-h-[240px] flex-1 items-center justify-center overflow-hidden rounded border border-[#e6e5e0] bg-[#26251e] md:m-4">
+        <div className="relative m-3 flex min-h-[240px] flex-1 items-center justify-center overflow-hidden rounded-2xl bg-[#26251e] md:m-4">
           <video
             ref={videoRef}
             muted
@@ -313,7 +313,7 @@ export function PracticeRecorder({
                 type="button"
                 disabled={phase === "recording" || phase === "uploading"}
                 onClick={() => switchMode(value)}
-                className={`flex h-16 items-center justify-center rounded border text-sm ${
+                className={`flex h-16 items-center justify-center rounded-2xl border border-solid text-sm ${
                   mode === value
                     ? "border-[#26251e] bg-[#f2f1ed] text-[#26251e]"
                     : "border-[#e6e5e0] bg-[#f7f7f4] text-[#8a8880]"
@@ -328,7 +328,7 @@ export function PracticeRecorder({
               <button
                 type="button"
                 onClick={metro.toggle}
-                className={`flex h-12 w-full items-center justify-center rounded border font-mono text-2xl ${
+                className={`flex h-12 w-full items-center justify-center rounded-2xl border border-solid font-mono text-2xl ${
                   metro.playing
                     ? "border-[#26251e] bg-[#f2f1ed]"
                     : "border-[#e6e5e0] bg-[#f7f7f4]"
@@ -373,7 +373,7 @@ export function PracticeRecorder({
               </p>
               <button
                 type="button"
-                className="h-11 w-full rounded border border-[#e6e5e0] text-sm disabled:text-[#c4c2ba]"
+                className="h-11 w-full rounded-full border border-solid border-[#e6e5e0] text-sm disabled:text-[#c4c2ba]"
                 disabled={phase === "uploading"}
                 onClick={() => {
                   clearPreview();
@@ -389,7 +389,7 @@ export function PracticeRecorder({
               </button>
               <button
                 type="button"
-                className="h-12 w-full rounded bg-[#26251e] text-sm text-[#f7f7f4] disabled:opacity-60"
+                className="h-12 w-full rounded-full bg-[#26251e] text-sm text-[#f7f7f4] disabled:opacity-60"
                 disabled={phase === "uploading"}
                 onClick={upload}
               >
@@ -400,7 +400,7 @@ export function PracticeRecorder({
           {error && (
             <button
               type="button"
-              className="h-11 w-full rounded border border-[#e6e5e0] text-sm"
+              className="h-11 w-full rounded-full border border-solid border-[#e6e5e0] text-sm"
               onClick={() => openDevice(mode)}
             >
               重试

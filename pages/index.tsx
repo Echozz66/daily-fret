@@ -21,9 +21,30 @@ const WEEK = ["一", "二", "三", "四", "五", "六", "日"];
 
 const PRACTICE_LINKS = [
   { href: "/practice", label: "视唱练耳" },
+  { href: "/guitar-practice", label: "吉他指板" },
   { href: "/chord", label: "和弦图" },
   { href: "/practice#rhythm", label: "节奏练习" },
+  { href: "/plan", label: "练习计划" },
+  { href: "/record", label: "录制" },
+  { href: "/tools", label: "节拍调音" },
+  { href: "/setting", label: "设置" },
 ] as const;
+
+const HEAT = [
+  "bg-[#e7e5de] text-[#26251e]",
+  "bg-[#f6d5c8] text-[#26251e]",
+  "bg-[#f0b199] text-[#26251e]",
+  "bg-[#f54e00] text-[#f7f7f4]",
+  "bg-[#c43c00] text-[#f7f7f4]",
+] as const;
+
+function heatLevel(minutes: number) {
+  if (minutes <= 0) return 0;
+  if (minutes < 5) return 1;
+  if (minutes < 15) return 2;
+  if (minutes < 30) return 3;
+  return 4;
+}
 
 function shiftMonth(month: string, delta: number) {
   const [y, m] = month.split("-").map(Number);
@@ -122,6 +143,22 @@ export default function Home() {
   );
   const summary = summarizeDay(selectedActivities, selectedRecordings);
   const monthDays = data?.checkins.length ?? 0;
+  const minutesByDate = new Map<string, number>();
+  for (const row of data?.checkins ?? []) {
+    minutesByDate.set(row.practiced_on, Math.max(row.minutes, 1));
+  }
+  for (const row of data?.activities ?? []) {
+    const current = minutesByDate.get(row.practiced_on) ?? 0;
+    minutesByDate.set(
+      row.practiced_on,
+      Math.max(current, Math.round(row.seconds / 60), row.seconds > 0 ? 1 : 0)
+    );
+  }
+  for (const row of data?.recordings ?? []) {
+    const current = minutesByDate.get(row.practiced_on) ?? 0;
+    const added = Math.max(1, Math.round((row.duration_seconds ?? 0) / 60));
+    minutesByDate.set(row.practiced_on, current + added);
+  }
 
   async function saveNote() {
     if (!selectedCheckin || selected !== today) return;
@@ -144,7 +181,7 @@ export default function Home() {
           <LoginOrRegist buttonClassName="!h-8 !w-16 !px-0 text-sm" />
           <Link
             href="/regist"
-            className="inline-flex h-8 w-16 items-center justify-center rounded-md border border-[#e6e5e0] bg-[#f2f1ed] text-sm text-[#26251e]"
+            className="inline-flex h-8 w-16 items-center justify-center rounded-full border border-[#e6e5e0] bg-[#f2f1ed] text-sm text-[#26251e]"
           >
             注册
           </Link>
@@ -168,7 +205,7 @@ export default function Home() {
             <div className="mb-3 flex items-center justify-end gap-2">
               <button
                 type="button"
-                className="h-8 rounded-md border border-[#e6e5e0] px-3 text-sm text-[#26251e]"
+                className="h-8 rounded-full border border-[#e6e5e0] px-3 text-sm text-[#26251e]"
                 onClick={() => {
                   const next = shiftMonth(month, -1);
                   setMonth(next);
@@ -182,7 +219,7 @@ export default function Home() {
               </span>
               <button
                 type="button"
-                className="h-8 rounded-md border border-[#e6e5e0] px-3 text-sm text-[#26251e] disabled:text-[#b0aea6]"
+                className="h-8 rounded-full border border-[#e6e5e0] px-3 text-sm text-[#26251e] disabled:text-[#b0aea6]"
                 disabled={month >= today.slice(0, 7)}
                 onClick={() => {
                   const next = shiftMonth(month, 1);
@@ -196,11 +233,11 @@ export default function Home() {
               </button>
             </div>
 
-            <div className="grid grid-cols-7 gap-px overflow-hidden rounded border border-[#e6e5e0] bg-[#e6e5e0]">
+            <div className="grid grid-cols-7 gap-1.5">
               {WEEK.map((label) => (
                 <div
                   key={label}
-                  className="bg-[#f2f1ed] py-2 text-center text-xs text-[#26251e]"
+                  className="py-1 text-center text-xs text-[#8a8880]"
                 >
                   {label}
                 </div>
@@ -210,31 +247,28 @@ export default function Home() {
                   return (
                     <div
                       key={`blank-${index}`}
-                      className="aspect-square w-full bg-[#f7f7f4] md:aspect-auto md:h-14"
+                      className="aspect-square w-full"
                     />
                   );
-                const practiced = checkinByDate.has(date);
+                const level = heatLevel(minutesByDate.get(date) ?? 0);
                 return (
                   <button
                     key={date}
                     disabled={date > today}
                     onClick={() => setSelected(date)}
-                    className={`relative aspect-square w-full border-0 bg-[#f2f1ed] text-sm text-[#26251e] md:aspect-auto md:h-14 ${
+                    className={`aspect-square w-full rounded-2xl border-0 text-sm ${HEAT[level]} ${
                       date === selected
-                        ? "ring-1 ring-inset ring-[#26251e]"
+                        ? "ring-2 ring-[#26251e] ring-offset-1 ring-offset-[#f7f7f4]"
                         : ""
-                    } ${date > today ? "text-[#c4c2ba]" : ""}`}
+                    } ${date > today ? "opacity-40" : ""}`}
                   >
                     {Number(date.slice(8))}
-                    {practiced && (
-                      <span className="absolute bottom-1.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-[#f54e00]" />
-                    )}
                   </button>
                 );
               })}
             </div>
 
-            <div className="mt-4 rounded border border-[#e6e5e0] bg-[#f2f1ed] p-3">
+            <div className="mt-4 rounded-2xl bg-[#f2f1ed] p-3">
               <p className="text-sm text-[#26251e]">{selected.slice(5)}</p>
               {selectedCheckin ? (
                 <>
@@ -259,23 +293,6 @@ export default function Home() {
               )}
             </div>
 
-            {selected === today && (
-              <div className="mt-4 grid grid-cols-2 gap-3">
-                <Link
-                  href="/record?mode=video"
-                  className="flex h-16 items-center justify-center rounded border border-[#e6e5e0] bg-[#f2f1ed] text-[#26251e]"
-                >
-                  录像
-                </Link>
-                <Link
-                  href="/record?mode=audio"
-                  className="flex h-16 items-center justify-center rounded border border-[#e6e5e0] bg-[#f2f1ed] text-[#26251e]"
-                >
-                  录音
-                </Link>
-              </div>
-            )}
-
             {selectedRecordings.map((recording) => (
               <div key={recording.id} className="mt-4">
                 <RecordingPlayer
@@ -293,7 +310,7 @@ export default function Home() {
                   value={note}
                   maxLength={200}
                   placeholder="备注"
-                  className="h-10 flex-1 rounded-md border border-[#e6e5e0] bg-[#f2f1ed] px-3 text-sm text-[#26251e] outline-none"
+                  className="h-10 flex-1 rounded-full border border-[#e6e5e0] bg-[#f2f1ed] px-3 text-sm text-[#26251e] outline-none"
                   onChange={(event) => setNote(event.target.value)}
                   onKeyDown={(event) => {
                     if (event.key === "Enter") void saveNote();
@@ -301,7 +318,7 @@ export default function Home() {
                 />
                 <button
                   type="button"
-                  className="h-10 rounded-md border border-[#e6e5e0] px-3 text-sm text-[#26251e]"
+                  className="h-10 rounded-full border border-[#e6e5e0] px-3 text-sm text-[#26251e]"
                   onClick={saveNote}
                 >
                   保存
@@ -310,12 +327,12 @@ export default function Home() {
             )}
 
             <div className="mt-6 md:hidden">
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 {PRACTICE_LINKS.map((item) => (
                   <Link
                     key={item.href}
                     href={item.href}
-                    className="flex h-11 items-center justify-center rounded-md border border-[#e6e5e0] bg-[#f2f1ed] text-sm text-[#26251e]"
+                    className="flex h-12 items-center justify-center rounded-2xl bg-[#f2f1ed] text-sm text-[#26251e]"
                   >
                     {item.label}
                   </Link>
@@ -326,8 +343,8 @@ export default function Home() {
 
           <aside className="mt-6 hidden md:mt-0 md:block">
             {plan && (
-              <section className="rounded border border-[#e6e5e0] bg-[#f2f1ed] p-4">
-                <div className="mb-3 flex items-baseline justify-between gap-3">
+              <section className="rounded-2xl bg-[#f2f1ed] p-4">
+                <div className="flex items-baseline justify-between gap-3">
                   <h2 className="text-sm text-[#26251e]">接下来</h2>
                   {plan.mode !== "model" && (
                     <span className="text-xs text-[#8a8880]">
@@ -335,46 +352,8 @@ export default function Home() {
                     </span>
                   )}
                 </div>
-                <div className="grid gap-2">
-                  {(plan.actions ?? []).map((action) => (
-                    <Link
-                      key={action.href + action.label}
-                      href={action.href}
-                      className={`flex h-11 items-center justify-center rounded-md text-sm ${
-                        action.primary
-                          ? "bg-[#26251e] text-[#f7f7f4]"
-                          : "border border-[#e6e5e0] bg-[#f7f7f4] text-[#26251e]"
-                      }`}
-                    >
-                      {action.label}
-                    </Link>
-                  ))}
-                </div>
               </section>
             )}
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              {PRACTICE_LINKS.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className="flex h-11 items-center justify-center rounded-md border border-[#e6e5e0] bg-[#f2f1ed] text-sm text-[#26251e]"
-                >
-                  {item.label}
-                </Link>
-              ))}
-              <Link
-                href="/record"
-                className="flex h-11 items-center justify-center rounded-md border border-[#e6e5e0] bg-[#f2f1ed] text-sm text-[#26251e]"
-              >
-                录制
-              </Link>
-              <Link
-                href="/tools"
-                className="flex h-11 items-center justify-center rounded-md border border-[#e6e5e0] bg-[#f2f1ed] text-sm text-[#26251e]"
-              >
-                节拍调音
-              </Link>
-            </div>
           </aside>
         </div>
       )}

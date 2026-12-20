@@ -5,9 +5,9 @@ export function MetronomePanel() {
   const beat = metro.playing ? metro.tick % 4 : -1;
 
   return (
-    <div className="rounded border border-[#e6e5e0] bg-[#f2f1ed] p-5 md:p-6">
+    <div className="rounded-2xl bg-[#f2f1ed] p-5 md:p-6">
       <p className="mb-3 text-sm text-[#8a8880]">节拍器</p>
-      <div className="practice-staff rounded px-2 py-3">
+      <div className="practice-staff rounded-2xl px-2 py-3">
         <div className="mb-5 flex justify-center gap-2" aria-hidden>
           {[0, 1, 2, 3].map((index) => (
             <span
@@ -22,7 +22,7 @@ export function MetronomePanel() {
           <button
             type="button"
             onClick={metro.toggle}
-            className={`flex h-36 w-36 items-center justify-center rounded border bg-[#f7f7f4] text-[#26251e] ${
+            className={`flex h-36 w-36 items-center justify-center rounded-full border border-solid bg-[#f7f7f4] text-[#26251e] ${
               metro.playing ? "border-[#26251e]" : "border-[#e6e5e0]"
             }`}
             aria-label={metro.playing ? "停止节拍" : "开始节拍"}

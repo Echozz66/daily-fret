@@ -223,7 +223,7 @@ export function GuitarEditor({
 
   return (
     <div className="editor flex w-full flex-col items-center justify-center">
-      <div className="fret-panel bg-white px-2 md:px-4">
+      <div className="fret-panel rounded-2xl bg-white px-2 py-3 md:px-4">
         {showShiftButtons && (
           <div className="mb-2 flex justify-end gap-2 do-not-screenshot">
             <Button
@@ -247,7 +247,7 @@ export function GuitarEditor({
             </div>
           ))}
         </div>
-        <div className="relative flex border border-amber-200">
+        <div className="relative flex overflow-hidden rounded-2xl border border-solid border-amber-200">
           <div className="flex w-8 flex-col">
             {customTuning.map((string, stringIndex) => {
               const openSelected = selectedNotes.some(
@@ -315,10 +315,7 @@ export function GuitarEditor({
           <div className="w-1.5 bg-stone-700" />
           <div className="relative flex min-w-0 flex-1">
             {visibleFrets.map((actualFret) => (
-              <div
-                key={actualFret}
-                className="flex flex-1 flex-col border-r border-amber-300 last:border-r-0"
-              >
+              <div key={actualFret} className="flex flex-1 flex-col">
                 {customTuning.map((_note, stringIndex) => {
                   const isSelected = selectedNotes.some(
                     (note) =>
@@ -358,7 +355,7 @@ export function GuitarEditor({
               {visibleFrets.map((actualFret) => (
                 <div
                   key={actualFret}
-                  className="flex flex-1 items-center justify-center"
+                  className="relative flex flex-1 items-center justify-center"
                 >
                   {[3, 5, 7, 9].includes(actualFret) && (
                     <div className="h-2.5 w-2.5 rounded-full bg-amber-600 opacity-40" />
@@ -369,6 +366,7 @@ export function GuitarEditor({
                       <div className="h-2.5 w-2.5 rounded-full bg-amber-600 opacity-40" />
                     </div>
                   )}
+                  <div className="absolute inset-y-0 right-0 w-[2px] bg-[#8a5a32]" />
                 </div>
               ))}
             </div>

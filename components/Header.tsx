@@ -159,17 +159,24 @@ export const Header: React.FC = () => {
         }}
       >
         <Space align="center">
-          <Menu
-            overflowedIndicator={<UnorderedListOutlined />}
-            className="flex items-center justify-end w-28 lg:w-auto"
-            style={{
-              lineHeight: "36px",
-              minWidth: 0,
-              flex: "auto",
-            }}
-            mode="horizontal"
-            items={menuItemsMap[locale]}
-          />
+          {router.pathname !== "/" && (
+            <Link href="/" className="text-sm text-[#26251e] md:hidden">
+              首页
+            </Link>
+          )}
+          <div className="hidden md:block">
+            <Menu
+              overflowedIndicator={<UnorderedListOutlined />}
+              className="flex items-center justify-end lg:w-auto"
+              style={{
+                lineHeight: "36px",
+                minWidth: 0,
+                flex: "auto",
+              }}
+              mode="horizontal"
+              items={menuItemsMap[locale]}
+            />
+          </div>
           {isLoggedIn && (
             <div className="mr-2 flex items-center">
               <div
