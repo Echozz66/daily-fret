@@ -3,7 +3,7 @@ import { IncomingForm } from "formidable";
 import { readFile } from "node:fs/promises";
 import { v4 } from "uuid";
 import { readAuthUser } from "@/services/auth";
-import { insertRecording, upsertCheckin } from "@/services/practiceStore";
+import { insertRecording } from "@/services/practiceStore";
 import { acceptPracticeDay } from "@/utils/practiceDate";
 import { allowRequest } from "@/services/rateLimit";
 
@@ -88,19 +88,7 @@ export default async function handler(
     content: bytes,
   });
 
-  const minutes = durationSeconds
-    ? Math.max(1, Math.round(durationSeconds / 60))
-    : 1;
-  const checkin = await upsertCheckin({
-    userId: Number(user.id),
-    practicedOn,
-    minutes,
-    note: kind === "audio" ? "录音打卡" : "录像打卡",
-    source: "recording",
-    keepExistingNote: true,
-  });
-
-  return res.status(200).json({ recording, checkin });
+  return res.status(200).json({ recording, checkin: null });
 }
 
 function field(value: unknown): string {

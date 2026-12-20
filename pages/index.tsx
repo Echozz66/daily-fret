@@ -11,7 +11,9 @@ import { LoginOrRegist } from "@/components/LoginOrRegist";
 import { RecordingPlayer } from "@/components/PracticeCheckin/RecordingPlayer";
 import { localDateStr } from "@/utils/practiceDate";
 import { practiceGet, practicePost } from "@/utils/practiceApi";
+import { apiState } from "@/services/state";
 import {
+  formatClock,
   summarizeDay,
   visibleNote,
   type DayActivity,
@@ -20,11 +22,11 @@ import {
 const WEEK = ["一", "二", "三", "四", "五", "六", "日"];
 
 const PRACTICE_LINKS = [
+  { href: "/session", label: "练琴" },
+  { href: "/guitar-practice?mod=detect", label: "指板检测" },
   { href: "/practice", label: "视唱练耳" },
-  { href: "/guitar-practice", label: "吉他指板" },
   { href: "/chord", label: "和弦图" },
   { href: "/practice#rhythm", label: "节奏练习" },
-  { href: "/plan", label: "练习计划" },
   { href: "/record", label: "录制" },
   { href: "/tools", label: "节拍调音" },
   { href: "/setting", label: "设置" },
@@ -63,27 +65,60 @@ type MonthData = {
     duration_seconds: number | null;
   }[];
   activities: (DayActivity & { practiced_on: string })[];
+  sessions: { practiced_on: string; seconds: number }[];
 };
 
-type PlanData = {
-  mode: string;
-  summary: string;
-  actions?: { label: string; href: string; primary?: boolean }[];
+type DetectData = {
+  session: { seconds: number };
+  complete: boolean;
+  latestScale: { bpm: number; clean: boolean } | null;
+  lastCleanScale: { bpm: number } | null;
+  fret: {
+    attempts: number;
+    accuracy: number | null;
+    medianMs: number | null;
+    slowest: { label: string; medianMs: number } | null;
+  };
 };
 
-function TodayPractice({ plan }: { plan: PlanData }) {
-  const action = plan.actions?.find((item) => item.primary) ??
-    plan.actions?.[0] ?? { label: "视唱练耳", href: "/practice" };
-
+function TodayPractice({ detect }: { detect: DetectData | null }) {
+  const seconds = detect?.session.seconds ?? 0;
+  const started = seconds > 0;
   return (
     <section>
-      <h2 className="text-sm text-[#8a8880]">今天练什么</h2>
-      <p className="mt-2 text-sm leading-6 text-[#26251e]">{plan.summary}</p>
+      <h2 className="text-sm text-[#8a8880]">今天练琴</h2>
+      <p className="mt-2 text-sm leading-6 text-[#26251e]">
+        {detect?.complete
+          ? `已满 10 分钟 · ${formatClock(seconds)}`
+          : started
+            ? formatClock(seconds)
+            : "满 10 分钟记为今天练过"}
+      </p>
+      <p className="mt-1 text-xs text-[#8a8880]">
+        {[
+          detect?.latestScale
+            ? `C大调 ${detect.latestScale.bpm} · ${
+                detect.latestScale.clean ? "干净" : "有杂音"
+              }`
+            : detect?.lastCleanScale
+              ? `上次干净 ${detect.lastCleanScale.bpm}`
+              : "",
+          detect?.fret.attempts
+            ? `指板 ${detect.fret.accuracy ?? 0}%${
+                detect.fret.medianMs !== null
+                  ? ` · ${(detect.fret.medianMs / 1000).toFixed(1)} 秒`
+                  : ""
+              }`
+            : "",
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      </p>
       <Link
-        href={action.href}
+        href="/session"
         className="mt-3 flex h-11 items-center justify-center rounded-full bg-[#26251e] text-sm text-[#f7f7f4]"
       >
-        {action.label}
+        {started ? "继续练琴" : "开始练琴"}
       </Link>
     </section>
   );
@@ -96,18 +131,22 @@ export default function Home() {
   const [month, setMonth] = useState(today.slice(0, 7));
   const [selected, setSelected] = useState(today);
   const [data, setData] = useState<MonthData | null>(null);
-  const [plan, setPlan] = useState<PlanData | null>(null);
+  const [detect, setDetect] = useState<DetectData | null>(null);
+  const [dayDetect, setDayDetect] = useState<DetectData | null>(null);
   const [note, setNote] = useState("");
   const loggedIn = Boolean(user?.name);
 
   const reload = useCallback(async () => {
     if (!loggedIn) return;
-    const [monthData, planData] = await Promise.all([
+    if (!apiState.authToken) throw new Error("WAIT_AUTH");
+    const [monthData, todayDetect, selectedDetect] = await Promise.all([
       practiceGet<MonthData>(`calendar?month=${month}&day=${today}`),
-      practiceGet<PlanData>(`plan?day=${today}`),
+      practiceGet<DetectData>(`detect?day=${today}`),
+      practiceGet<DetectData>(`detect?day=${selected}`),
     ]);
     setData(monthData);
-    setPlan(planData);
+    setDetect(todayDetect);
+    setDayDetect(selectedDetect);
     const selectedCheckin = monthData.checkins.find(
       (row) => row.practiced_on === selected
     );
@@ -160,22 +199,15 @@ export default function Home() {
     (row) => row.practiced_on === selected
   );
   const summary = summarizeDay(selectedActivities, selectedRecordings);
-  const monthDays = data?.checkins.length ?? 0;
+  const monthDays = (data?.sessions ?? []).filter(
+    (row) => row.seconds >= 600
+  ).length;
   const minutesByDate = new Map<string, number>();
-  for (const row of data?.checkins ?? []) {
-    minutesByDate.set(row.practiced_on, Math.max(row.minutes, 1));
-  }
-  for (const row of data?.activities ?? []) {
-    const current = minutesByDate.get(row.practiced_on) ?? 0;
+  for (const row of data?.sessions ?? []) {
     minutesByDate.set(
       row.practiced_on,
-      Math.max(current, Math.round(row.seconds / 60), row.seconds > 0 ? 1 : 0)
+      row.seconds > 0 ? Math.max(1, Math.round(row.seconds / 60)) : 0
     );
-  }
-  for (const row of data?.recordings ?? []) {
-    const current = minutesByDate.get(row.practiced_on) ?? 0;
-    const added = Math.max(1, Math.round((row.duration_seconds ?? 0) / 60));
-    minutesByDate.set(row.practiced_on, current + added);
   }
 
   async function saveNote() {
@@ -220,11 +252,9 @@ export default function Home() {
               </p>
             </div>
 
-            {plan && (
-              <div className="mb-6 border-t border-[#e6e5e0] pt-4 md:hidden">
-                <TodayPractice plan={plan} />
-              </div>
-            )}
+            <div className="mb-6 border-t border-[#e6e5e0] pt-4 md:hidden">
+              <TodayPractice detect={detect} />
+            </div>
 
             <div className="mb-3 flex items-center justify-end gap-2">
               <button
@@ -294,19 +324,26 @@ export default function Home() {
 
             <div className="mt-5 border-t border-[#e6e5e0] pt-4">
               <p className="text-sm text-[#26251e]">{selected.slice(5)}</p>
-              {selectedCheckin ? (
+              {(dayDetect?.session.seconds ?? 0) > 0 ||
+              selectedRecordings.length > 0 ||
+              selectedActivities.length > 0 ? (
                 <>
                   <p className="mt-1 text-sm text-[#26251e]">
-                    {summary.practiced.join(" · ") || "已练"}
+                    {(dayDetect?.session.seconds ?? 0) > 0
+                      ? `练琴 ${formatClock(dayDetect?.session.seconds ?? 0)}${
+                          dayDetect?.complete ? " · 已满 10 分钟" : ""
+                        }`
+                      : "这天没有满 10 分钟练琴"}
                   </p>
                   <p className="mt-1 text-xs text-[#8a8880]">
                     {[
-                      summary.exerciseCount > 0
-                        ? `${summary.exerciseCount} 项练习`
+                      dayDetect?.latestScale
+                        ? `C大调 ${dayDetect.latestScale.bpm}`
                         : "",
-                      summary.videoMinutes > 0
-                        ? `录像 ${summary.videoMinutes} 分钟`
+                      dayDetect?.fret.attempts
+                        ? `指板 ${dayDetect.fret.accuracy ?? 0}%`
                         : "",
+                      summary.practiced.join(" · "),
                     ]
                       .filter(Boolean)
                       .join(" · ")}
@@ -366,7 +403,7 @@ export default function Home() {
           </div>
 
           <aside className="mt-6 hidden md:mt-0 md:block">
-            {plan && <TodayPractice plan={plan} />}
+            <TodayPractice detect={detect} />
           </aside>
         </div>
       )}

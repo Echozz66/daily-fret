@@ -87,6 +87,7 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
     "/plan",
     "/setting",
     "/regist",
+    "/session",
     "/404",
   ].includes(router.pathname);
   const [loading, setLoading] = useState(true);

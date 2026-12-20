@@ -40,3 +40,5 @@ This copy is not the original author's official site.
 - Split the practice screens into a phone layout and a desktop layout, and replaced instructional paragraphs with short controls and state.
 - Stopped the Android build and the web download links from sending installs or sign-in traffic to the original author's site.
 - Returned unused invitation codes before the first account only to a signed-in viewer.
+- Counted a guitar day only after a 10-minute foreground practice session, and stopped theory dwell or a recording from completing that day.
+- Added optional C major 0-12 logging with BPM and clean/noisy self-report, plus two-way fretboard detection with accuracy and reaction time.

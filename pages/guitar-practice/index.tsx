@@ -10,13 +10,14 @@ import classNames from "classnames";
 import { useRouter } from "next/router";
 import { Fretboard } from "@/components/Practice/FretboardInterval";
 import { NoteIdentification } from "@/components/Practice/NoteIdentification";
+import { FretboardDetect } from "@/components/PracticeSession/FretboardDetect";
 
 const Practice = () => {
   const { t } = useTranslation("practice");
   const router = useRouter();
   const { query } = router;
   const { mod } = query;
-  const [activeKey, setActiveKey] = useState("interval");
+  const [activeKey, setActiveKey] = useState("detect");
 
   const setMod = (v) => router.push("/guitar-practice?mod=" + v);
 
@@ -29,7 +30,7 @@ const Practice = () => {
   return (
     <div
       className={classNames(
-        "overflow-x-hidden px-4 pb-24 pt-4 md:px-8 md:pb-20 md:pt-8",
+        "max-w-full overflow-x-hidden px-4 pb-24 pt-4 md:px-8 md:pb-20 md:pt-8",
         styles.practice
       )}
     >
@@ -42,6 +43,11 @@ const Practice = () => {
         onChange={setMod}
         activeKey={activeKey}
         items={[
+          {
+            label: "指板检测",
+            key: "detect",
+            children: <FretboardDetect />,
+          },
           { label: t("指板音程"), key: "interval", children: <Fretboard /> },
           {
             label: t("指板音符"),

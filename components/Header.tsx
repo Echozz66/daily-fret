@@ -17,6 +17,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/tools": "节拍调音",
   "/setting": "设置",
   "/regist": "注册",
+  "/session": "练琴",
 };
 
 export const Header: React.FC = () => {
@@ -47,6 +48,7 @@ export const Header: React.FC = () => {
 
   const navItems = [
     { href: "/", label: "首页" },
+    { href: "/session", label: "练琴" },
     { href: "/practice", label: "视唱练耳" },
     { href: "/guitar-practice", label: "吉他指板" },
     { href: "/plan", label: "练习计划" },
