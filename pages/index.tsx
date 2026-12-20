@@ -5,7 +5,7 @@ import { serverSideTranslations } from "next-i18next/serverSideTranslations";
 import { GetStaticProps } from "next";
 import TypewriterText from "@/components/TypewriterText";
 import { Button, Divider } from "antd";
-import { BookOutlined, RocketOutlined, SoundOutlined } from "@ant-design/icons";
+import { RocketOutlined, SoundOutlined } from "@ant-design/icons";
 import { OneSong } from "@/components/OneSong";
 import { useSnapshot } from "valtio";
 import { appStore } from "@/stores/store";
@@ -122,12 +122,6 @@ export default function Home() {
               key: "今日",
               description: "打卡、录音，没带琴也能练",
               icon: <RocketOutlined className="text-xl" />,
-            },
-            {
-              href: "/post/basic/a-song",
-              key: "教程",
-              description: "从零开始的音乐之旅",
-              icon: <BookOutlined className="text-xl" />,
             },
             {
               href: "/practice",

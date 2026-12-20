@@ -56,36 +56,6 @@ export const Header: React.FC = () => {
   const menuItemsMap = {
     zh: [
       {
-        key: "tutorial",
-        label: "乐理课",
-        children: [
-          {
-            key: "a-song",
-            label: <MenuLink href="/post/basic/a-song">序章</MenuLink>,
-          },
-          {
-            key: "scale",
-            label: <MenuLink href="/post/basic/scale">音阶</MenuLink>,
-          },
-          {
-            key: "rhythm",
-            label: <MenuLink href="/post/basic/rhythm">旋律</MenuLink>,
-          },
-          {
-            key: "harmony-I",
-            label: <MenuLink href="/post/basic/harmony-I">和弦-I</MenuLink>,
-          },
-          {
-            key: "harmony-II",
-            label: <MenuLink href="/post/basic/harmony-II">和弦-II</MenuLink>,
-          },
-          {
-            key: "modulation",
-            label: <MenuLink href="/post/basic/modulation">离调-I</MenuLink>,
-          },
-        ],
-      },
-      {
         key: "today",
         label: <MenuLink href="/today">打卡</MenuLink>,
       },
@@ -139,40 +109,6 @@ export const Header: React.FC = () => {
       },
     ],
     en: [
-      {
-        key: "tutorial",
-        label: "乐理课",
-        children: [
-          {
-            key: "a-song",
-            label: <MenuLink href="/post/basic/a-song">Prologue</MenuLink>,
-          },
-          {
-            key: "scale",
-            label: <MenuLink href="/post/basic/scale">Scale</MenuLink>,
-          },
-          {
-            key: "rhythm",
-            label: <MenuLink href="/post/basic/rhythm">Melody</MenuLink>,
-          },
-          {
-            key: "harmony-I",
-            label: <MenuLink href="/post/basic/harmony-I">Harmony-I</MenuLink>,
-          },
-          {
-            key: "harmony-II",
-            label: (
-              <MenuLink href="/post/basic/harmony-II">Harmony-II</MenuLink>
-            ),
-          },
-          {
-            key: "modulation",
-            label: (
-              <MenuLink href="/post/basic/modulation">Modulation-I</MenuLink>
-            ),
-          },
-        ],
-      },
       {
         key: "today",
         label: <MenuLink href="/today">打卡</MenuLink>,
@@ -277,14 +213,6 @@ export const Header: React.FC = () => {
         )}
 
         <Space align="center">
-          <Link
-            href="/today"
-            className={`mr-1 md:hidden ${
-              practiceSurface ? "text-[#26251e]" : "text-primary"
-            }`}
-          >
-            打卡
-          </Link>
           <Menu
             overflowedIndicator={<UnorderedListOutlined />}
             className="flex items-center justify-end w-28 lg:w-auto"

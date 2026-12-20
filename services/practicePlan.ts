@@ -34,7 +34,6 @@ export type HistoryPlan = {
 };
 
 const ACTIVITY_HREF: Record<string, string> = {
-  tutorial: "/post/basic/a-song",
   ear: "/practice",
   chord: "/chord",
   fretboard: "/guitar-practice",
@@ -72,10 +71,10 @@ export function buildHistoryPlan(input: {
 
   const actions: PlanAction[] = [];
   if (!practicedToday) {
-    const weakest =
-      activityTotals.size >= 2
-        ? [...activityTotals.entries()].sort((a, b) => a[1] - b[1])[0]?.[0]
-        : "ear";
+    const ranked = [...activityTotals.entries()]
+      .filter(([activity]) => ACTIVITY_HREF[activity])
+      .sort((a, b) => a[1] - b[1]);
+    const weakest = ranked.length >= 2 ? ranked[0]?.[0] : "ear";
     const key = weakest && ACTIVITY_HREF[weakest] ? weakest : "ear";
     actions.push({
       label: ACTIVITY_LABEL[key] ?? "视唱练耳",

@@ -9,7 +9,6 @@ import { practiceGet, practicePost } from "@/utils/practiceApi";
 const CHECKIN_SECONDS = 45;
 
 function activityForRoute(pathname: string, asPath: string): string | null {
-  if (pathname.startsWith("/post/basic")) return "tutorial";
   if (pathname.startsWith("/chord")) return "chord";
   if (pathname.startsWith("/guitar-practice")) return "fretboard";
   if (pathname.startsWith("/practice")) {

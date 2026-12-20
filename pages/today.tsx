@@ -39,7 +39,6 @@ type PlanData = {
 const PRACTICE_LINKS = [
   { href: "/practice", label: "视唱练耳" },
   { href: "/chord", label: "和弦图" },
-  { href: "/post/basic/a-song", label: "乐理课" },
   { href: "/practice#rhythm", label: "节奏练习" },
 ] as const;
 
@@ -126,7 +125,7 @@ export default function TodayPage() {
           </div>
         </section>
       )}
-      <div className="mt-3 grid grid-cols-4 gap-2 md:grid-cols-2">
+      <div className="mt-3 grid grid-cols-3 gap-2 md:grid-cols-2">
         {PRACTICE_LINKS.map((item) => (
           <Link
             key={item.href}
