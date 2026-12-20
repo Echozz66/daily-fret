@@ -37,10 +37,10 @@ type PlanData = {
 };
 
 const PRACTICE_LINKS = [
-  { href: "/practice", label: "练耳" },
-  { href: "/chord", label: "和弦" },
-  { href: "/post/basic/a-song", label: "教程" },
-  { href: "/practice#rhythm", label: "节奏" },
+  { href: "/practice", label: "视唱练耳" },
+  { href: "/chord", label: "和弦图" },
+  { href: "/post/basic/a-song", label: "乐理课" },
+  { href: "/practice#rhythm", label: "节奏练习" },
 ] as const;
 
 export default function TodayPage() {
@@ -176,7 +176,7 @@ export default function TodayPage() {
   return (
     <div className="mx-auto max-w-lg px-4 pb-6 pt-5 md:max-w-5xl md:px-6 md:pt-6">
       <Head>
-        <title>今日练习</title>
+        <title>打卡</title>
       </Head>
 
       {!loggedIn ? (

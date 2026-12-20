@@ -57,7 +57,7 @@ export const Header: React.FC = () => {
     zh: [
       {
         key: "tutorial",
-        label: t("教程"),
+        label: "乐理课",
         children: [
           {
             key: "a-song",
@@ -87,27 +87,27 @@ export const Header: React.FC = () => {
       },
       {
         key: "today",
-        label: <MenuLink href="/today">今日</MenuLink>,
+        label: <MenuLink href="/today">打卡</MenuLink>,
       },
       {
         key: "practice",
-        label: t("练习"),
+        label: "练耳指板",
         children: [
           {
             key: "sight-singing",
-            label: <MenuLink href="/practice">{t("视唱")}</MenuLink>,
+            label: <MenuLink href="/practice">视唱练耳</MenuLink>,
           },
           {
             key: "fretboard",
-            label: <MenuLink href="/guitar-practice">{t("指板")}</MenuLink>,
+            label: <MenuLink href="/guitar-practice">吉他指板</MenuLink>,
           },
           {
             key: "plan",
-            label: <MenuLink href="/plan">{t("计划")}</MenuLink>,
+            label: <MenuLink href="/plan">练习计划</MenuLink>,
           },
           {
             key: "calendar",
-            label: <MenuLink href="/calendar">日历</MenuLink>,
+            label: <MenuLink href="/calendar">打卡日历</MenuLink>,
           },
           {
             key: "metronome",
@@ -121,7 +121,7 @@ export const Header: React.FC = () => {
       },
       {
         key: "chord",
-        label: <MenuLink href="/chord">{t("和弦")}</MenuLink>,
+        label: <MenuLink href="/chord">和弦图</MenuLink>,
       },
       {
         key: "lab",
@@ -141,7 +141,7 @@ export const Header: React.FC = () => {
     en: [
       {
         key: "tutorial",
-        label: t("教程"),
+        label: "乐理课",
         children: [
           {
             key: "a-song",
@@ -175,27 +175,27 @@ export const Header: React.FC = () => {
       },
       {
         key: "today",
-        label: <MenuLink href="/today">今日</MenuLink>,
+        label: <MenuLink href="/today">打卡</MenuLink>,
       },
       {
         key: "practice",
-        label: t("练习"),
+        label: "练耳指板",
         children: [
           {
             key: "sight-singing",
-            label: <MenuLink href="/practice">{t("视唱")}</MenuLink>,
+            label: <MenuLink href="/practice">视唱练耳</MenuLink>,
           },
           {
             key: "fretboard",
-            label: <MenuLink href="/guitar-practice">{t("指板")}</MenuLink>,
+            label: <MenuLink href="/guitar-practice">吉他指板</MenuLink>,
           },
           {
             key: "plan",
-            label: <MenuLink href="/plan">{t("计划")}</MenuLink>,
+            label: <MenuLink href="/plan">练习计划</MenuLink>,
           },
           {
             key: "calendar",
-            label: <MenuLink href="/calendar">日历</MenuLink>,
+            label: <MenuLink href="/calendar">打卡日历</MenuLink>,
           },
           {
             key: "metronome",
@@ -209,7 +209,7 @@ export const Header: React.FC = () => {
       },
       {
         key: "chord",
-        label: <MenuLink href="/chord">{t("和弦")}</MenuLink>,
+        label: <MenuLink href="/chord">和弦图</MenuLink>,
       },
       {
         key: "lab",
@@ -283,7 +283,7 @@ export const Header: React.FC = () => {
               practiceSurface ? "text-[#26251e]" : "text-primary"
             }`}
           >
-            今日
+            打卡
           </Link>
           <Menu
             overflowedIndicator={<UnorderedListOutlined />}

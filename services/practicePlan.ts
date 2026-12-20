@@ -42,11 +42,11 @@ const ACTIVITY_HREF: Record<string, string> = {
 };
 
 const ACTIVITY_LABEL: Record<string, string> = {
-  tutorial: "教程",
-  ear: "练耳",
-  chord: "和弦",
-  fretboard: "指板",
-  rhythm: "节奏",
+  tutorial: "乐理课",
+  ear: "视唱练耳",
+  chord: "和弦图",
+  fretboard: "吉他指板",
+  rhythm: "节奏练习",
 };
 
 export function buildHistoryPlan(input: {
@@ -78,17 +78,17 @@ export function buildHistoryPlan(input: {
         : "ear";
     const key = weakest && ACTIVITY_HREF[weakest] ? weakest : "ear";
     actions.push({
-      label: ACTIVITY_LABEL[key] ?? "练耳",
+      label: ACTIVITY_LABEL[key] ?? "视唱练耳",
       href: ACTIVITY_HREF[key] ?? "/practice",
       primary: true,
     });
     actions.push({ label: "调音", href: "/tuner" });
   } else if (recordingDays === 0) {
-    actions.push({ label: "和弦", href: "/chord", primary: true });
+    actions.push({ label: "和弦图", href: "/chord", primary: true });
     actions.push({ label: "调音", href: "/tuner" });
   } else {
-    actions.push({ label: "练耳", href: "/practice" });
-    actions.push({ label: "和弦", href: "/chord" });
+    actions.push({ label: "视唱练耳", href: "/practice" });
+    actions.push({ label: "和弦图", href: "/chord" });
   }
 
   const summary =

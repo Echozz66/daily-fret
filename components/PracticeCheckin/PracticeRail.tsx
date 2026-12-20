@@ -2,7 +2,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 
 const ITEMS = [
-  { href: "/today", label: "今日" },
+  { href: "/today", label: "打卡" },
   { href: "/calendar", label: "日历" },
   { href: "/today?record=video", label: "录像" },
   { href: "/today?record=audio", label: "录音" },

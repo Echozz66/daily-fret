@@ -1,9 +1,9 @@
 const ACTIVITY_LABEL: Record<string, string> = {
-  tutorial: "教程",
-  ear: "练耳",
-  chord: "和弦",
-  fretboard: "指板",
-  rhythm: "节奏",
+  tutorial: "乐理课",
+  ear: "视唱练耳",
+  chord: "和弦图",
+  fretboard: "吉他指板",
+  rhythm: "节奏练习",
 };
 
 const AUTO_NOTES = new Set(["乐理或练耳", "录像打卡", "录音打卡"]);
