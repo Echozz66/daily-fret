@@ -11,6 +11,12 @@
 
 注册仍需邀请码。邀请码在首次启动时生成，不写入仓库；本地可在 `.data/replica-invites.txt` 查看。
 
+个人练习打卡在 `/today`。录像或录音会记为当天打卡。登录后在教程、视唱练耳、和弦或节奏页停留约 45 秒，也会自动打卡。日历在 `/calendar`，节拍器在 `/metronome`，调音器在 `/tuner`。这一版个人使用不展示市场和成员页。
+
+调音器的六根空弦参考音来自 FreePats Spanish classical guitar 采样，许可为 CC0，文件在 `public/audios/tuner-guitar/`。
+
+没有 `AI_API_KEY` 时，今日页的练习安排只根据已保存的打卡、时长、备注和录音信息生成，并写明还需要模型。
+
 ---
 
 # 🌙 TwoMoons

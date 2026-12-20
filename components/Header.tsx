@@ -80,6 +80,10 @@ export const Header: React.FC = () => {
         ],
       },
       {
+        key: "today",
+        label: <MenuLink href="/today">今日</MenuLink>,
+      },
+      {
         key: "practice",
         label: t("练习"),
         children: [
@@ -95,15 +99,23 @@ export const Header: React.FC = () => {
             key: "plan",
             label: <MenuLink href="/plan">{t("计划")}</MenuLink>,
           },
+          {
+            key: "calendar",
+            label: <MenuLink href="/calendar">日历</MenuLink>,
+          },
+          {
+            key: "metronome",
+            label: <MenuLink href="/metronome">节拍器</MenuLink>,
+          },
+          {
+            key: "tuner",
+            label: <MenuLink href="/tuner">调音器</MenuLink>,
+          },
         ],
       },
       {
         key: "chord",
         label: <MenuLink href="/chord">{t("和弦")}</MenuLink>,
-      },
-      {
-        key: "market",
-        label: <MenuLink href="/market">{t("市场")}</MenuLink>,
       },
       {
         key: "lab",
@@ -156,6 +168,10 @@ export const Header: React.FC = () => {
         ],
       },
       {
+        key: "today",
+        label: <MenuLink href="/today">今日</MenuLink>,
+      },
+      {
         key: "practice",
         label: t("练习"),
         children: [
@@ -171,15 +187,23 @@ export const Header: React.FC = () => {
             key: "plan",
             label: <MenuLink href="/plan">{t("计划")}</MenuLink>,
           },
+          {
+            key: "calendar",
+            label: <MenuLink href="/calendar">日历</MenuLink>,
+          },
+          {
+            key: "metronome",
+            label: <MenuLink href="/metronome">节拍器</MenuLink>,
+          },
+          {
+            key: "tuner",
+            label: <MenuLink href="/tuner">调音器</MenuLink>,
+          },
         ],
       },
       {
         key: "chord",
         label: <MenuLink href="/chord">{t("和弦")}</MenuLink>,
-      },
-      {
-        key: "market",
-        label: <MenuLink href="/market">{t("市场")}</MenuLink>,
       },
       {
         key: "lab",

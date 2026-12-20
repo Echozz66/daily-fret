@@ -26,6 +26,7 @@ import { GlobalShare } from "@/components/GlobalShare";
 import { checkPWA, isBrowser } from "@/utils/env";
 import { MoaAudio } from "@/utils/MoaTone";
 import { Footer } from "@/components/Footer";
+import { TheoryCheckinTracker } from "@/components/PracticeCheckin/TheoryCheckinTracker";
 import { appWithTranslation } from "next-i18next";
 import { useTranslation } from "next-i18next";
 import { planActions } from "@/stores/planStore";
@@ -456,6 +457,7 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
           }
         >
           <Header />
+          <TheoryCheckinTracker />
           <div
             style={{
               height: "var(--app-header-offset)",

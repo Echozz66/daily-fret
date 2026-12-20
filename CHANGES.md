@@ -30,3 +30,8 @@ This copy is not the original author's official site.
 - Restricted uploads to common image types and a size limit.
 - Required ownership checks before updating a shared collection, and stopped serving unpublished market items by numeric id.
 - Rate-limited anonymous share and market writes, and keyed AI limits on the signed-in account.
+- Merged a personal guitar check-in flow: today, calendar, video or audio recording, metronome, and tuner.
+- Counted a theory, ear-training, chord, or rhythm session as that day's check-in after about 45 seconds, without a recording or manual entry.
+- Used FreePats CC0 classical guitar samples for tuner reference tones.
+- Added a first practice plan from stored check-in history, and from the model only when `AI_API_KEY` is set.
+- Hid the market from this personal version's navigation.

@@ -1,14 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import {
-  Button,
-  Select,
-  message,
-  Tabs,
-  Input,
-  Divider,
-  Checkbox,
-  Space,
-} from "antd";
+import { Button, Select, message, Tabs, Input, Divider, Space } from "antd";
 import { ShareAltOutlined } from "@ant-design/icons";
 import { proxy, useSnapshot } from "valtio";
 import { useTranslation } from "next-i18next";
@@ -45,7 +36,6 @@ export const GlobalShare: React.FC = () => {
     importId,
     isImporting,
     sharedResults,
-    isPublic,
     options,
   } = useSnapshot(state, {
     sync: true,
@@ -215,12 +205,6 @@ export const GlobalShare: React.FC = () => {
           options={[...options]}
         />
         <Space className="mt-2 justify-end">
-          <Checkbox
-            checked={isPublic}
-            onChange={(e) => (state.isPublic = e.target.checked)}
-          >
-            {t("发布到市场")}
-          </Checkbox>
           <Button
             type="primary"
             loading={isSharing}

@@ -5,12 +5,7 @@ import { serverSideTranslations } from "next-i18next/serverSideTranslations";
 import { GetStaticProps } from "next";
 import TypewriterText from "@/components/TypewriterText";
 import { Button, Divider } from "antd";
-import {
-  BookOutlined,
-  RocketOutlined,
-  SoundOutlined,
-  ShopOutlined,
-} from "@ant-design/icons";
+import { BookOutlined, RocketOutlined, SoundOutlined } from "@ant-design/icons";
 import { OneSong } from "@/components/OneSong";
 import { useSnapshot } from "valtio";
 import { appStore } from "@/stores/store";
@@ -140,10 +135,10 @@ export default function Home() {
               icon: <SoundOutlined className="text-xl" />,
             },
             {
-              href: "/market",
-              key: "市场",
-              description: "发现更多优质内容",
-              icon: <ShopOutlined className="text-xl" />,
+              href: "/today",
+              key: "今日",
+              description: "打卡、录音，没带琴也能练",
+              icon: <RocketOutlined className="text-xl" />,
             },
           ].map(({ href, key, description, icon }) => (
             <Link key={key} href={href} className="w-full group">
