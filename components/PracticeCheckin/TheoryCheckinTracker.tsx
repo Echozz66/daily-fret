@@ -3,12 +3,12 @@ import { useEffect, useRef } from "react";
 import { useSnapshot } from "valtio";
 import { apiState } from "@/services/state";
 import { appStore } from "@/stores/store";
-import { localDateStr } from "@/utils/practiceDate";
+import { todayShanghai } from "@/utils/practiceDate";
 import { practicePost } from "@/utils/practiceApi";
 
 function activityForRoute(pathname: string, asPath: string): string | null {
   if (pathname.startsWith("/chord")) return "chord";
-  if (pathname.startsWith("/guitar-practice")) return "fretboard";
+  if (pathname.startsWith("/guitar-practice")) return null;
   if (pathname.startsWith("/practice")) {
     return asPath.includes("rhythm") ? "rhythm" : "ear";
   }
@@ -37,7 +37,7 @@ export function TheoryCheckinTracker() {
       practicePost("activity", {
         activity,
         seconds,
-        practicedOn: localDateStr(),
+        practicedOn: todayShanghai(),
       }).catch(() => {
         pendingRef.current += seconds;
       });

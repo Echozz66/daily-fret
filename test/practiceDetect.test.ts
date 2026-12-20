@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { samePitch, pitchLabel } from "../utils/pitch";
 import { isCMajorNote, noteAt, positionsForNote } from "../utils/fretboard";
 import {
+  clampSessionByElapsed,
   clampSessionDelta,
   isGuitarDayComplete,
   takeFlushableSeconds,
@@ -26,6 +27,12 @@ describe("guitar day", () => {
   it("flushes whole seconds and keeps the remainder", () => {
     expect(takeFlushableSeconds(12500)).toEqual({ seconds: 12, restMs: 500 });
     expect(takeFlushableSeconds(45000)).toEqual({ seconds: 30, restMs: 15000 });
+  });
+
+  it("rejects a heartbeat that arrives faster than wall time", () => {
+    expect(clampSessionByElapsed(12, null)).toBe(12);
+    expect(clampSessionByElapsed(12, 0.2)).toBe(0);
+    expect(clampSessionByElapsed(12, 8.9)).toBe(8);
   });
 });
 
@@ -71,7 +78,7 @@ describe("fret grading", () => {
         direction: "find",
         stringIndex: null,
         fret: null,
-        prompt: "C",
+        prompt: "4:C",
         answer: "4-1",
       })
     ).toBe(true);
@@ -80,8 +87,17 @@ describe("fret grading", () => {
         direction: "find",
         stringIndex: null,
         fret: null,
-        prompt: "C",
-        answer: "0-0",
+        prompt: "0:C",
+        answer: "4-1",
+      })
+    ).toBe(false);
+    expect(
+      gradeFretAttempt({
+        direction: "name",
+        stringIndex: 1,
+        fret: 3,
+        prompt: "0-0",
+        answer: "C",
       })
     ).toBe(false);
   });
@@ -117,6 +133,7 @@ describe("fret grading", () => {
     expect(stats.medianMs).toBe(1800);
     expect(stats.slowest?.label).toBe("6弦5品");
     expect(stats.name.attempts).toBe(2);
+    expect(stats.name.slowest?.label).toBe("6弦5品");
     expect(stats.find.attempts).toBe(0);
   });
 });

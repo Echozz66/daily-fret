@@ -44,7 +44,7 @@ const Practice = () => {
         activeKey={activeKey}
         items={[
           {
-            label: "指板检测",
+            label: "指板练习",
             key: "detect",
             children: <FretboardDetect />,
           },

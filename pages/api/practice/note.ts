@@ -1,7 +1,9 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { readAuthUser } from "@/services/auth";
-import { updateCheckinNote } from "@/services/practiceStore";
+import { getSession } from "@/services/practiceDetect";
+import { updateCheckinNote, upsertCheckin } from "@/services/practiceStore";
 import { acceptPracticeDay } from "@/utils/practiceDate";
+import { sessionMinutes } from "@/utils/guitarDay";
 
 export default async function handler(
   req: NextApiRequest,
@@ -17,13 +19,24 @@ export default async function handler(
     .trim()
     .slice(0, 200);
   const practicedOn = acceptPracticeDay(req.body?.practicedOn);
-  const checkin = await updateCheckinNote({
-    userId: Number(user.id),
+  const userId = Number(user.id);
+  let checkin = await updateCheckinNote({
+    userId,
     practicedOn,
     note: note || null,
   });
   if (!checkin) {
-    return res.status(409).json({ error: "今天还没打卡，备注会在打卡后保存" });
+    const session = await getSession(userId, practicedOn);
+    if (session.seconds <= 0) {
+      return res.status(409).json({ error: "今天还没练琴，备注先记不下来" });
+    }
+    checkin = await upsertCheckin({
+      userId,
+      practicedOn,
+      minutes: sessionMinutes(session.seconds),
+      note: note || null,
+      source: "note",
+    });
   }
   return res.status(200).json({ checkin });
 }

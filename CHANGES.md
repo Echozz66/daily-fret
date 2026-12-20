@@ -43,3 +43,5 @@ This copy is not the original author's official site.
 - Counted a guitar day only after a 10-minute foreground practice session, and stopped theory dwell or a recording from completing that day.
 - Added optional C major 0-12 logging with BPM and clean/noisy self-report, plus two-way fretboard detection with accuracy and reaction time.
 - Counted practice time from foreground timestamps, paused the session and metronome when the page hides, and split fretboard stats by naming and finding.
+- Limited practice heartbeats to elapsed wall time with an idempotent beat id, kept the timer running across the session, tuner, and fretboard pages, and asked for a named note on one specified string.
+- Opened the home practice day instead of jumping back to the last tool page, kept the session clock visible while tuning, and put all 0-12 frets on screen for the phone drill.

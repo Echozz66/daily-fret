@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useMetronome } from "@/hooks/useMetronome";
 import { fixMp4Duration } from "@/utils/fixMp4Duration";
 import { fixWebmDuration } from "@/utils/fixWebmDuration";
-import { localDateStr } from "@/utils/practiceDate";
+import { todayShanghai } from "@/utils/practiceDate";
 import { uploadPracticeRecording } from "@/utils/practiceApi";
 
 type Mode = "video" | "audio";
@@ -205,15 +205,16 @@ export function PracticeRecorder({
           ? "m4a"
           : "mp4"
         : "webm";
-      form.append("file", blob, `practice-${localDateStr()}.${ext}`);
-      form.append("practicedOn", localDateStr());
+      const practicedOn = todayShanghai();
+      form.append("file", blob, `practice-${practicedOn}.${ext}`);
+      form.append("practicedOn", practicedOn);
       form.append("durationSeconds", String(Math.max(1, seconds)));
       form.append(
         "title",
-        `${localDateStr().slice(5)} ${mode === "audio" ? "练习录音" : "练习录像"}`
+        `${practicedOn.slice(5)} ${mode === "audio" ? "练习录音" : "练习录像"}`
       );
       await uploadPracticeRecording(form);
-      message.success("已保存，今天打卡成功");
+      message.success("已保存");
       onUploaded();
       onClose();
     } catch (err) {

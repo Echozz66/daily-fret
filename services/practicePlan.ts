@@ -42,16 +42,20 @@ export function buildHistoryPlan(input: {
   const recent = [...input.checkins].sort((a, b) =>
     b.practicedOn.localeCompare(a.practicedOn)
   );
-  const practicedToday = recent.some((row) => row.practicedOn === input.today);
+  const practicedToday = recent.some(
+    (row) =>
+      row.practicedOn === input.today &&
+      (row.source === "guitar" || row.source === "mixed")
+  );
   const totalMinutes = recent.reduce((sum, row) => sum + row.minutes, 0);
 
   const actions: PlanAction[] = [];
   if (!practicedToday) {
     actions.push({ label: "开始练琴", href: "/session", primary: true });
-    actions.push({ label: "指板检测", href: "/guitar-practice?mod=detect" });
+    actions.push({ label: "指板", href: "/session#fretboard" });
   } else {
     actions.push({ label: "继续练琴", href: "/session", primary: true });
-    actions.push({ label: "指板检测", href: "/guitar-practice?mod=detect" });
+    actions.push({ label: "指板", href: "/session#fretboard" });
   }
 
   const summary =

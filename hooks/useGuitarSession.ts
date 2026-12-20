@@ -1,16 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { App } from "@capacitor/app";
-import { localDateStr } from "@/utils/practiceDate";
+import { todayShanghai } from "@/utils/practiceDate";
 import { practiceGet, practicePost } from "@/utils/practiceApi";
-import { GUITAR_DAY_SECONDS, takeFlushableSeconds } from "@/utils/guitarDay";
+import { takeFlushableSeconds } from "@/utils/guitarDay";
+import { apiState } from "@/services/state";
 
 type SessionResponse = {
   session: { seconds: number };
   complete: boolean;
+  accepted?: number;
 };
+
+function newBeatId() {
+  return crypto.randomUUID();
+}
 
 export function useGuitarSession(enabled: boolean) {
   const [seconds, setSeconds] = useState(0);
+  const [serverComplete, setServerComplete] = useState(false);
   const [running, setRunning] = useState(false);
   const [wakeOk, setWakeOk] = useState(false);
   const pendingMsRef = useRef(0);
@@ -19,6 +26,7 @@ export function useGuitarSession(enabled: boolean) {
   const flushingRef = useRef(false);
   const flushQueuedRef = useRef(false);
   const serverSecondsRef = useRef(0);
+  const beatRef = useRef<{ id: string; seconds: number } | null>(null);
 
   const captureRunning = useCallback(() => {
     if (runningSinceRef.current === null) return;
@@ -37,64 +45,130 @@ export function useGuitarSession(enabled: boolean) {
     );
   }, []);
 
-  const flush = useCallback(async () => {
-    if (flushingRef.current) {
-      flushQueuedRef.current = true;
-      return;
-    }
-    captureRunning();
-    const chunk = takeFlushableSeconds(pendingMsRef.current);
-    if (chunk.seconds < 1) {
-      setSeconds(displaySeconds());
-      return;
-    }
-    flushingRef.current = true;
-    pendingMsRef.current = chunk.restMs;
-    try {
-      const result = await practicePost<SessionResponse>("session", {
-        seconds: chunk.seconds,
-        practicedOn: localDateStr(),
-      });
-      serverSecondsRef.current = result.session.seconds;
-      setSeconds(displaySeconds());
-    } catch {
-      pendingMsRef.current += chunk.seconds * 1000;
-      setSeconds(displaySeconds());
-    } finally {
-      flushingRef.current = false;
-      if (flushQueuedRef.current) {
-        flushQueuedRef.current = false;
-        void flush();
+  const flush = useCallback(
+    async (keepalive = false) => {
+      if (document.hidden && runningRef.current) {
+        runningSinceRef.current = null;
+        runningRef.current = false;
+        setRunning(false);
       }
-    }
-  }, [captureRunning, displaySeconds]);
+      if (flushingRef.current) {
+        flushQueuedRef.current = true;
+        return;
+      }
+      captureRunning();
+      const chunk = takeFlushableSeconds(pendingMsRef.current);
+      if (chunk.seconds < 1) {
+        setSeconds(displaySeconds());
+        return;
+      }
+      const beat = beatRef.current ?? {
+        id: newBeatId(),
+        seconds: chunk.seconds,
+      };
+      beat.seconds = chunk.seconds;
+      beatRef.current = beat;
+      flushingRef.current = true;
+      pendingMsRef.current = chunk.restMs;
+      try {
+        const result = await practicePost<SessionResponse>(
+          "session",
+          {
+            seconds: beat.seconds,
+            beatId: beat.id,
+            practicedOn: todayShanghai(),
+          },
+          { keepalive }
+        );
+        const accepted = result.accepted ?? beat.seconds;
+        if (accepted < beat.seconds) {
+          pendingMsRef.current += (beat.seconds - accepted) * 1000;
+        }
+        if (accepted > 0) beatRef.current = null;
+        serverSecondsRef.current = Math.max(
+          serverSecondsRef.current,
+          result.session.seconds
+        );
+        if (result.complete) setServerComplete(true);
+        setSeconds(displaySeconds());
+      } catch {
+        pendingMsRef.current += beat.seconds * 1000;
+        setSeconds(displaySeconds());
+      } finally {
+        flushingRef.current = false;
+        if (flushQueuedRef.current) {
+          flushQueuedRef.current = false;
+          void flush(keepalive);
+        }
+      }
+    },
+    [captureRunning, displaySeconds]
+  );
 
   const pauseInternal = useCallback(() => {
     captureRunning();
     runningSinceRef.current = null;
     runningRef.current = false;
     setRunning(false);
-    void flush();
+    void flush(true);
   }, [captureRunning, flush]);
 
   useEffect(() => {
     if (!enabled) return;
-    practiceGet<SessionResponse>(`session?day=${localDateStr()}`)
+    let cancelled = false;
+    let tries = 0;
+    const load = () => {
+      if (!apiState.authToken) return Promise.reject(new Error("WAIT_AUTH"));
+      return practiceGet<SessionResponse>(`session?day=${todayShanghai()}`);
+    };
+    const timer = window.setInterval(() => {
+      tries += 1;
+      load()
+        .then((data) => {
+          if (cancelled) return;
+          window.clearInterval(timer);
+          serverSecondsRef.current = Math.max(
+            serverSecondsRef.current,
+            data.session.seconds
+          );
+          if (data.complete) setServerComplete(true);
+          setSeconds(displaySeconds());
+        })
+        .catch(() => {
+          if (tries >= 8) window.clearInterval(timer);
+        });
+    }, 400);
+    load()
       .then((data) => {
-        serverSecondsRef.current = data.session.seconds;
+        if (cancelled) return;
+        window.clearInterval(timer);
+        serverSecondsRef.current = Math.max(
+          serverSecondsRef.current,
+          data.session.seconds
+        );
+        if (data.complete) setServerComplete(true);
         setSeconds(displaySeconds());
       })
       .catch(() => undefined);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
   }, [displaySeconds, enabled]);
 
   useEffect(() => {
     if (!enabled) return;
     const tick = window.setInterval(() => {
-      if (!runningRef.current || document.hidden) return;
+      if (document.hidden) {
+        if (runningRef.current) pauseInternal();
+        return;
+      }
+      if (!runningRef.current) return;
       setSeconds(displaySeconds());
     }, 250);
     const post = window.setInterval(() => {
-      void flush();
+      if (document.hidden) return;
+      void flush(false);
     }, 10000);
     const onHide = () => {
       if (document.hidden) pauseInternal();
@@ -113,7 +187,6 @@ export function useGuitarSession(enabled: boolean) {
       document.removeEventListener("visibilitychange", onHide);
       window.removeEventListener("pagehide", onLeave);
       void cap.then((handle) => handle.remove());
-      pauseInternal();
     };
   }, [displaySeconds, enabled, flush, pauseInternal]);
 
@@ -158,9 +231,9 @@ export function useGuitarSession(enabled: boolean) {
     seconds,
     running,
     wakeOk,
-    complete: seconds >= GUITAR_DAY_SECONDS,
+    complete: serverComplete,
     start: () => {
-      if (runningRef.current) return;
+      if (runningRef.current || document.hidden) return;
       runningRef.current = true;
       runningSinceRef.current = performance.now();
       setRunning(true);

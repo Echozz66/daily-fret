@@ -30,7 +30,8 @@ export default async function handler(
   }
 
   const delta = clampSessionDelta(Number(req.body?.seconds));
-  if (delta === null) {
+  const beatId = String(req.body?.beatId ?? "").trim();
+  if (delta === null || !/^[0-9a-f-]{36}$/i.test(beatId)) {
     return res.status(400).json({ error: "INVALID_SECONDS" });
   }
   const practicedOn = acceptPracticeDay(req.body?.practicedOn);
@@ -38,6 +39,7 @@ export default async function handler(
     userId: Number(user.id),
     practicedOn,
     seconds: delta,
+    beatId,
   });
   let checkin = null;
   if (result.complete) {

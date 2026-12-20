@@ -28,3 +28,15 @@ export function takeFlushableSeconds(
   const seconds = Math.min(whole, max);
   return { seconds, restMs: pendingMs - seconds * 1000 };
 }
+
+export function clampSessionByElapsed(
+  requested: number,
+  elapsedSeconds: number | null
+): number | null {
+  const delta = clampSessionDelta(requested);
+  if (delta === null) return null;
+  if (elapsedSeconds === null) return delta;
+  const allowed = Math.floor(elapsedSeconds);
+  if (allowed < 1) return 0;
+  return Math.min(delta, allowed);
+}

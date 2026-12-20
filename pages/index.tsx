@@ -9,7 +9,7 @@ import { useSnapshot } from "valtio";
 import { appStore } from "@/stores/store";
 import { LoginOrRegist } from "@/components/LoginOrRegist";
 import { RecordingPlayer } from "@/components/PracticeCheckin/RecordingPlayer";
-import { localDateStr } from "@/utils/practiceDate";
+import { todayShanghai } from "@/utils/practiceDate";
 import { practiceGet, practicePost } from "@/utils/practiceApi";
 import { apiState } from "@/services/state";
 import {
@@ -23,7 +23,7 @@ const WEEK = ["一", "二", "三", "四", "五", "六", "日"];
 
 const PRACTICE_LINKS = [
   { href: "/session", label: "练琴" },
-  { href: "/guitar-practice?mod=detect", label: "指板检测" },
+  { href: "/session#fretboard", label: "指板" },
   { href: "/practice", label: "视唱练耳" },
   { href: "/chord", label: "和弦图" },
   { href: "/practice#rhythm", label: "节奏练习" },
@@ -124,7 +124,7 @@ function TodayPractice({ detect }: { detect: DetectData | null }) {
           ? `已满 10 分钟 · ${formatClock(seconds)}`
           : started
             ? formatClock(seconds)
-            : "满 10 分钟记为今天练过"}
+            : "满 10 分钟算今天练过"}
       </p>
       <p className="mt-1 text-xs text-[#8a8880]">
         {[
@@ -153,7 +153,7 @@ function TodayPractice({ detect }: { detect: DetectData | null }) {
 export default function Home() {
   const router = useRouter();
   const { user } = useSnapshot(appStore);
-  const today = localDateStr();
+  const today = todayShanghai();
   const [month, setMonth] = useState(today.slice(0, 7));
   const [selected, setSelected] = useState(today);
   const [data, setData] = useState<MonthData | null>(null);
@@ -191,7 +191,13 @@ export default function Home() {
         });
     }, 400);
     reload().catch(() => undefined);
-    return () => window.clearInterval(timer);
+    const settle = window.setTimeout(() => {
+      reload().catch(() => undefined);
+    }, 700);
+    return () => {
+      window.clearInterval(timer);
+      window.clearTimeout(settle);
+    };
   }, [loggedIn, reload]);
 
   useEffect(() => {
@@ -237,7 +243,7 @@ export default function Home() {
   }
 
   async function saveNote() {
-    if (!selectedCheckin || selected !== today) return;
+    if (selected !== today || (dayDetect?.session.seconds ?? 0) <= 0) return;
     try {
       await practicePost("note", { practicedOn: today, note });
       await reload();
@@ -389,7 +395,7 @@ export default function Home() {
               </div>
             ))}
 
-            {selected === today && selectedCheckin && (
+            {selected === today && (dayDetect?.session.seconds ?? 0) > 0 && (
               <div className="mt-4 flex gap-2">
                 <input
                   value={note}

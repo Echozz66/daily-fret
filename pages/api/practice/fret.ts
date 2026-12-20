@@ -42,12 +42,16 @@ export default async function handler(
       stringIndex === null ||
       fret === null ||
       !isOnNeck(stringIndex, fret) ||
-      pitchClass(answer) === null
+      pitchClass(answer) === null ||
+      prompt !== `${stringIndex}-${fret}`
     ) {
       return res.status(400).json({ error: "INVALID_ATTEMPT" });
     }
-  } else if (pitchClass(prompt) === null) {
-    return res.status(400).json({ error: "INVALID_ATTEMPT" });
+  } else {
+    const asked = /^([0-5]):(.+)$/.exec(prompt);
+    if (!asked || pitchClass(asked[2]) === null) {
+      return res.status(400).json({ error: "INVALID_ATTEMPT" });
+    }
   }
 
   const practicedOn = acceptPracticeDay(req.body?.practicedOn);

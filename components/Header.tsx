@@ -79,12 +79,17 @@ export const Header: React.FC = () => {
           练琴打卡
         </Link>
         <p className="page-title m-0 text-base text-[#26251e] md:hidden">
-          {router.pathname === "/" ? "练琴打卡" : pageTitle}
+          {router.pathname === "/" ? "练琴" : pageTitle}
         </p>
         <Space align="center">
           {router.pathname !== "/" && (
             <Link href="/" className="text-sm text-[#26251e] md:hidden">
               首页
+            </Link>
+          )}
+          {router.pathname !== "/session" && (
+            <Link href="/session" className="text-sm text-[#26251e] md:hidden">
+              练琴
             </Link>
           )}
           <nav className="hidden items-center gap-5 md:flex">

@@ -23,7 +23,7 @@ export default async function handler(
     userId: Number(user.id),
     practicedOn,
     bpm,
-    clean: Boolean(req.body?.clean),
+    clean: req.body?.clean === true,
   });
   return res.status(200).json({ scale });
 }

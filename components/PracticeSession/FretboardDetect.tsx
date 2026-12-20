@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { message } from "antd";
+import { useSnapshot } from "valtio";
+import { appStore } from "@/stores/store";
+import { LoginOrRegist } from "@/components/LoginOrRegist";
 import {
   noteAt,
   positionsForNote,
-  randomPitch,
+  randomFindQuestion,
   randomPosition,
   STRING_LABELS,
 } from "@/utils/fretboard";
 import { PITCH_BUTTONS, pitchLabel, samePitch } from "@/utils/pitch";
-import { localDateStr } from "@/utils/practiceDate";
+import { todayShanghai } from "@/utils/practiceDate";
 import { practiceGet, practicePost } from "@/utils/practiceApi";
 import { apiState } from "@/services/state";
 
@@ -16,69 +20,131 @@ type Direction = "name" | "find";
 
 type DirectionStats = {
   attempts: number;
+  correct: number;
   accuracy: number | null;
   medianMs: number | null;
+  slowest: { label: string; medianMs: number } | null;
 };
 
 type DetectData = {
   fret: {
     attempts: number;
-    correct: number;
-    accuracy: number | null;
-    medianMs: number | null;
-    slowest: { label: string; medianMs: number } | null;
     name: DirectionStats;
     find: DirectionStats;
   };
 };
 
 const FRETS = Array.from({ length: 13 }, (_, fret) => fret);
+const MARKS = new Set([3, 5, 7, 9, 12]);
 
 function formatDirection(label: string, stats: DirectionStats | undefined) {
   if (!stats || stats.attempts === 0) return "";
   return [
-    `${label} ${stats.accuracy ?? 0}%`,
-    stats.medianMs !== null ? `${(stats.medianMs / 1000).toFixed(1)} 秒` : "",
+    `${label} ${stats.correct}/${stats.attempts}`,
+    stats.medianMs !== null ? `大约 ${(stats.medianMs / 1000).toFixed(1)} 秒` : "",
+    stats.slowest ? `慢的是 ${stats.slowest.label}` : "",
   ]
     .filter(Boolean)
     .join(" ");
 }
 
+function StringNeck({
+  marks,
+  onPick,
+}: {
+  marks: Set<number>;
+  onPick?: (fret: number) => void;
+}) {
+  const rows = [FRETS.slice(0, 7), FRETS.slice(7)];
+  return (
+    <div className="space-y-1.5">
+      {rows.map((row) => (
+        <div
+          key={row[0]}
+          className="grid gap-1.5"
+          style={{ gridTemplateColumns: `repeat(${row.length}, minmax(0, 1fr))` }}
+        >
+          {row.map((fret) => {
+            const marked = marks.has(fret);
+            const className = `flex h-14 flex-col items-center justify-center whitespace-nowrap rounded-xl text-sm ${
+              marked
+                ? "bg-[#26251e] text-[#f7f7f4]"
+                : "bg-[#f2f1ed] text-[#26251e]"
+            }`;
+            const mark = (
+              <span
+                className={`mt-1 h-1.5 w-1.5 rounded-full ${
+                  MARKS.has(fret) ? "bg-current opacity-70" : "opacity-0"
+                }`}
+              />
+            );
+            if (!onPick) {
+              return (
+                <div key={fret} className={className}>
+                  {fret}
+                  {mark}
+                </div>
+              );
+            }
+            return (
+              <button
+                key={fret}
+                type="button"
+                className={className}
+                onPointerDown={() => onPick(fret)}
+              >
+                {fret}
+                {mark}
+              </button>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function FretboardDetect() {
+  const { user } = useSnapshot(appStore);
+  const loggedIn = Boolean(user?.name);
   const [ready, setReady] = useState(false);
   const [direction, setDirection] = useState<Direction>("name");
   const [position, setPosition] = useState({ string: 0, fret: 0 });
   const [target, setTarget] = useState("C");
-  const [findString, setFindString] = useState<number | null>(null);
+  const [findString, setFindString] = useState(0);
   const [feedback, setFeedback] = useState<string | null>(null);
-  const [answerSpots, setAnswerSpots] = useState<string[] | null>(null);
+  const [answerFrets, setAnswerFrets] = useState<number[] | null>(null);
   const [stats, setStats] = useState<DetectData["fret"] | null>(null);
   const lockRef = useRef(false);
   const startedAtRef = useRef(0);
+  const pausedAtRef = useRef<number | null>(null);
+  const pausedMsRef = useRef(0);
+  const nextTimerRef = useRef<number | null>(null);
 
   const reload = useCallback(async () => {
     if (!apiState.authToken) throw new Error("WAIT_AUTH");
-    const data = await practiceGet<DetectData>(`detect?day=${localDateStr()}`);
+    const data = await practiceGet<DetectData>(`detect?day=${todayShanghai()}`);
     setStats(data.fret);
   }, []);
 
   const armTimer = useCallback(() => {
-    startedAtRef.current = 0;
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        startedAtRef.current = performance.now();
-      });
-    });
+    pausedMsRef.current = 0;
+    pausedAtRef.current = document.hidden ? performance.now() : null;
+    startedAtRef.current = performance.now();
   }, []);
 
   useEffect(() => {
-    setPosition(randomPosition());
-    setTarget(randomPitch());
+    const first = randomPosition();
+    const found = randomFindQuestion();
+    setPosition(first);
+    setTarget(found.pitch);
+    setFindString(found.string);
     setReady(true);
     armTimer();
   }, [armTimer]);
 
   useEffect(() => {
+    if (!loggedIn) return;
     let tries = 0;
     const timer = window.setInterval(() => {
       tries += 1;
@@ -90,16 +156,41 @@ export function FretboardDetect() {
     }, 400);
     reload().catch(() => undefined);
     return () => window.clearInterval(timer);
-  }, [reload]);
+  }, [loggedIn, reload]);
+
+  useEffect(() => {
+    const onHide = () => {
+      if (document.hidden) {
+        if (pausedAtRef.current === null) pausedAtRef.current = performance.now();
+        return;
+      }
+      if (pausedAtRef.current !== null) {
+        pausedMsRef.current += performance.now() - pausedAtRef.current;
+        pausedAtRef.current = null;
+      }
+    };
+    document.addEventListener("visibilitychange", onHide);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      if (nextTimerRef.current !== null) window.clearTimeout(nextTimerRef.current);
+    };
+  }, []);
 
   const nextQuestion = useCallback(
     (nextDirection: Direction) => {
+      if (nextTimerRef.current !== null) {
+        window.clearTimeout(nextTimerRef.current);
+        nextTimerRef.current = null;
+      }
       lockRef.current = false;
       setFeedback(null);
-      setAnswerSpots(null);
-      setFindString(null);
+      setAnswerFrets(null);
       if (nextDirection === "name") setPosition(randomPosition());
-      else setTarget(randomPitch());
+      else {
+        const found = randomFindQuestion();
+        setTarget(found.pitch);
+        setFindString(found.string);
+      }
       armTimer();
     },
     [armTimer]
@@ -109,32 +200,39 @@ export function FretboardDetect() {
     async (answer: string, stringIndex: number | null, fret: number | null) => {
       if (lockRef.current || startedAtRef.current === 0) return;
       lockRef.current = true;
-      const reactionMs = Math.max(
-        0,
-        Math.round(performance.now() - startedAtRef.current)
+      const hidden =
+        pausedAtRef.current === null ? 0 : performance.now() - pausedAtRef.current;
+      const reactionMs = Math.min(
+        60000,
+        Math.max(
+          0,
+          Math.round(performance.now() - startedAtRef.current - pausedMsRef.current - hidden)
+        )
       );
       const prompt =
-        direction === "name" ? `${position.string}-${position.fret}` : target;
+        direction === "name"
+          ? `${position.string}-${position.fret}`
+          : `${findString}:${target}`;
       const correct =
         direction === "name"
           ? samePitch(noteAt(position.string, position.fret), answer)
-          : positionsForNote(target).some(
+          : stringIndex === findString &&
+            positionsForNote(target).some(
               (item) => item.string === stringIndex && item.fret === fret
             );
       if (!correct && direction === "find") {
-        setAnswerSpots(
-          positionsForNote(target).map(
-            (item) => `${STRING_LABELS[item.string]}弦${item.fret}品`
-          )
+        setAnswerFrets(
+          positionsForNote(target)
+            .filter((item) => item.string === findString)
+            .map((item) => item.fret)
         );
         setFeedback(null);
+      } else if (!correct) {
+        setAnswerFrets(null);
+        setFeedback(`是 ${pitchLabel(noteAt(position.string, position.fret))}`);
       } else {
-        setAnswerSpots(null);
-        setFeedback(
-          correct
-            ? `${(reactionMs / 1000).toFixed(1)} 秒`
-            : `是 ${pitchLabel(noteAt(position.string, position.fret))}`
-        );
+        setAnswerFrets(null);
+        setFeedback(`${(reactionMs / 1000).toFixed(1)} 秒`);
       }
       try {
         await practicePost("fret", {
@@ -144,20 +242,44 @@ export function FretboardDetect() {
           stringIndex,
           fret,
           reactionMs,
-          practicedOn: localDateStr(),
+          practicedOn: todayShanghai(),
         });
         await reload();
       } catch (err) {
         message.error(err instanceof Error ? err.message : "记录失败");
       }
-      window.setTimeout(() => nextQuestion(direction), 700);
+      if (correct) {
+        nextTimerRef.current = window.setTimeout(
+          () => nextQuestion(direction),
+          700
+        );
+      }
     },
-    [direction, nextQuestion, position, reload, target]
+    [direction, findString, nextQuestion, position, reload, target]
   );
 
-  if (!ready) {
-    return <p className="py-8 text-center text-sm text-[#8a8880]">准备题目</p>;
+  if (!loggedIn) {
+    return (
+      <div className="mt-4 flex items-center gap-2">
+        <LoginOrRegist buttonClassName="!h-8 !w-16 !px-0 text-sm" />
+        <Link
+          href="/regist"
+          className="inline-flex h-8 w-16 items-center justify-center rounded-full border border-[#e6e5e0] bg-[#f2f1ed] text-sm text-[#26251e]"
+        >
+          注册
+        </Link>
+      </div>
+    );
   }
+
+  if (!ready) {
+    return <p className="py-8 text-center text-sm text-[#8a8880]">这一题</p>;
+  }
+
+  const askedMarks =
+    answerFrets === null
+      ? new Set(direction === "name" ? [position.fret] : [])
+      : new Set(answerFrets);
 
   return (
     <section>
@@ -187,92 +309,57 @@ export function FretboardDetect() {
       </div>
 
       {direction === "name" ? (
-        <p className="mb-4 text-center text-lg text-[#26251e]">
-          {STRING_LABELS[position.string]}弦 {position.fret} 品
-        </p>
-      ) : (
-        <p className="mb-4 text-center text-lg text-[#26251e]">
-          找出 {pitchLabel(target)}
-          {findString !== null ? ` · ${STRING_LABELS[findString]}弦` : ""}
-        </p>
-      )}
-
-      {direction === "name" ? (
-        <div className="grid grid-cols-4 gap-2">
-          {PITCH_BUTTONS.map((item) => (
-            <button
-              key={item.value}
-              type="button"
-              className="h-12 rounded-2xl bg-[#f2f1ed] text-sm text-[#26251e]"
-              onPointerDown={() =>
-                submit(item.value, position.string, position.fret)
-              }
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-      ) : findString === null ? (
-        <div className="grid grid-cols-3 gap-2">
-          {STRING_LABELS.map((label, stringIndex) => (
-            <button
-              key={label}
-              type="button"
-              className="h-14 rounded-2xl bg-[#f2f1ed] text-base text-[#26251e]"
-              onPointerDown={() => setFindString(stringIndex)}
-            >
-              {label}弦
-            </button>
-          ))}
-        </div>
-      ) : (
-        <div>
-          <div className="grid grid-cols-4 gap-2">
-            {FRETS.map((fret) => (
+        <>
+          <p className="mb-3 text-center text-lg text-[#26251e]">
+            {STRING_LABELS[position.string]}弦 {position.fret} 品
+          </p>
+          <StringNeck marks={askedMarks} />
+          <div className="mt-4 grid grid-cols-4 gap-2">
+            {PITCH_BUTTONS.map((item) => (
               <button
-                key={fret}
+                key={item.value}
                 type="button"
-                className="h-12 rounded-xl bg-[#f2f1ed] text-sm text-[#26251e]"
+                className="h-12 rounded-2xl bg-[#f2f1ed] text-sm text-[#26251e]"
                 onPointerDown={() =>
-                  submit(`${findString}-${fret}`, findString, fret)
+                  submit(item.value, position.string, position.fret)
                 }
               >
-                {fret}
+                {item.label}
               </button>
             ))}
           </div>
-          <button
-            type="button"
-            className="mt-3 h-11 w-full rounded-full text-sm text-[#6f6d66]"
-            onClick={() => setFindString(null)}
-          >
-            换弦
-          </button>
-        </div>
+        </>
+      ) : (
+        <>
+          <p className="mb-3 text-center text-lg text-[#26251e]">
+            在 {STRING_LABELS[findString]}弦 找 {pitchLabel(target)}
+          </p>
+          <StringNeck
+            marks={askedMarks}
+            onPick={
+              answerFrets
+                ? undefined
+                : (fret) => submit(`${findString}-${fret}`, findString, fret)
+            }
+          />
+        </>
       )}
 
       <div className="mt-4 min-h-6 text-center text-sm text-[#6f6d66]">
-        {answerSpots ? (
-          <p className="flex flex-wrap justify-center gap-x-2 gap-y-1">
-            {answerSpots.map((spot) => (
-              <span key={spot} className="whitespace-nowrap">
-                {spot}
-              </span>
-            ))}
-          </p>
-        ) : (
-          <p>{feedback ?? " "}</p>
+        <p>{feedback ?? (answerFrets ? "这根弦上是这些品" : " ")}</p>
+        {(answerFrets || (feedback && !feedback.endsWith("秒"))) && (
+          <button
+            type="button"
+            className="mt-3 h-11 rounded-full bg-[#f2f1ed] px-5 text-sm text-[#26251e]"
+            onClick={() => nextQuestion(direction)}
+          >
+            下一题
+          </button>
         )}
       </div>
-      {stats && stats.attempts > 0 && (
+      {stats && (stats.name.attempts > 0 || stats.find.attempts > 0) && (
         <p className="mt-2 flex flex-wrap justify-center gap-x-2 gap-y-1 text-center text-xs text-[#8a8880]">
-          {[
-            formatDirection("说音名", stats.name),
-            formatDirection("找位置", stats.find),
-            stats.slowest
-              ? `最慢 ${stats.slowest.label} ${(stats.slowest.medianMs / 1000).toFixed(1)} 秒`
-              : "",
-          ]
+          {[formatDirection("说音名", stats.name), formatDirection("找位置", stats.find)]
             .filter(Boolean)
             .map((item) => (
               <span key={item} className="whitespace-nowrap">

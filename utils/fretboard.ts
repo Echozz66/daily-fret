@@ -65,3 +65,10 @@ export function randomPitch(): string {
   ];
   return names[Math.floor(Math.random() * names.length)];
 }
+
+export function randomFindQuestion(): { pitch: string; string: number } {
+  const pitch = randomPitch();
+  const positions = positionsForNote(pitch);
+  const picked = positions[Math.floor(Math.random() * positions.length)];
+  return { pitch, string: picked.string };
+}

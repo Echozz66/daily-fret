@@ -8,22 +8,21 @@ import { useSnapshot } from "valtio";
 import { appStore } from "@/stores/store";
 import { LoginOrRegist } from "@/components/LoginOrRegist";
 import { CMajorMap } from "@/components/PracticeSession/CMajorMap";
-import { useGuitarSession } from "@/hooks/useGuitarSession";
+import { useSharedGuitarSession } from "@/hooks/GuitarSessionContext";
+import { FretboardDetect } from "@/components/PracticeSession/FretboardDetect";
 import { MAX_BPM, MIN_BPM, useMetronome } from "@/hooks/useMetronome";
 import { formatClock } from "@/utils/practiceSummary";
-import { localDateStr } from "@/utils/practiceDate";
+import { todayShanghai } from "@/utils/practiceDate";
 import { practiceGet, practicePost } from "@/utils/practiceApi";
-import { GUITAR_DAY_SECONDS } from "@/utils/guitarDay";
 import { apiState } from "@/services/state";
 
 export default function SessionPage() {
   const { user } = useSnapshot(appStore);
   const loggedIn = Boolean(user?.name);
-  const session = useGuitarSession(loggedIn);
+  const session = useSharedGuitarSession();
   const metro = useMetronome(80);
   const [clean, setClean] = useState(true);
   const [lastCleanBpm, setLastCleanBpm] = useState<number | null>(null);
-  const remain = Math.max(0, GUITAR_DAY_SECONDS - session.seconds);
 
   const metroPlaying = metro.playing;
   const stopMetro = metro.stop;
@@ -38,7 +37,7 @@ export default function SessionPage() {
       if (!apiState.authToken) return Promise.reject(new Error("WAIT_AUTH"));
       return practiceGet<{
         lastCleanScale: { bpm: number } | null;
-      }>(`detect?day=${localDateStr()}`).then((data) => {
+      }>(`detect?day=${todayShanghai()}`).then((data) => {
         setLastCleanBpm(data.lastCleanScale?.bpm ?? null);
       });
     };
@@ -59,7 +58,7 @@ export default function SessionPage() {
       await practicePost("scale", {
         bpm: metro.bpm,
         clean,
-        practicedOn: localDateStr(),
+        practicedOn: todayShanghai(),
       });
       if (clean) setLastCleanBpm(metro.bpm);
       message.success("已记下");
@@ -88,14 +87,14 @@ export default function SessionPage() {
           <p className="text-sm text-[#8a8880]">
             {session.complete
               ? "可以停了 · 今天已满 10 分钟"
-              : `还差 ${formatClock(remain)}`}
+              : `已练 ${formatClock(session.seconds)} · 满 10 分钟算今天练过`}
           </p>
           <p className="page-title mt-1 font-mono text-6xl tracking-tight text-[#26251e]">
             {formatClock(session.seconds)}
           </p>
           {session.running && (
             <p className="mt-2 text-xs text-[#8a8880]">
-              {session.wakeOk ? "屏幕保持常亮" : "练习中请勿锁屏"}
+              {session.wakeOk ? "屏幕保持常亮" : "屏幕可能会灭"}
             </p>
           )}
           <button
@@ -123,6 +122,13 @@ export default function SessionPage() {
               </button>
             </div>
             <div className="mt-3 flex items-center gap-3">
+              <span
+                className={`h-3 w-3 rounded-full ${
+                  metro.playing && metro.tick % 2 === 1
+                    ? "bg-[#f54e00]"
+                    : "bg-[#e6e5e0]"
+                }`}
+              />
               <button
                 type="button"
                 className="h-11 w-14 rounded-full bg-[#f2f1ed] text-sm text-[#26251e]"
@@ -158,6 +164,15 @@ export default function SessionPage() {
               className="practice-range mt-3 w-full"
               aria-label="速度"
               onChange={(event) => metro.setBpm(Number(event.target.value))}
+            />
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={metro.volume}
+              className="practice-range mt-2 w-full"
+              aria-label="音量"
+              onChange={(event) => metro.setVolume(Number(event.target.value))}
             />
           </section>
 
@@ -197,11 +212,16 @@ export default function SessionPage() {
             </button>
           </section>
 
+          <section id="fretboard" className="mt-8 border-t border-[#e6e5e0] pt-5">
+            <h2 className="mb-3 text-sm text-[#8a8880]">指板</h2>
+            <FretboardDetect />
+          </section>
+
           <Link
-            href="/guitar-practice?mod=detect"
+            href="/tools"
             className="mt-6 flex h-12 items-center justify-center rounded-full bg-[#f2f1ed] text-sm text-[#26251e]"
           >
-            指板检测
+            调音
           </Link>
         </>
       )}
