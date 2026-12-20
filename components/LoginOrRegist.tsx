@@ -7,7 +7,9 @@ import { pick } from "lodash";
 import { useContext, useState } from "react";
 import { useSnapshot } from "valtio";
 
-export const LoginOrRegist: React.FC = () => {
+export const LoginOrRegist: React.FC<{ buttonClassName?: string }> = ({
+  buttonClassName,
+}) => {
   const { t } = useTranslation("user");
   const state = useContext(StateContext);
   const { user } = useSnapshot(state);
@@ -36,7 +38,7 @@ export const LoginOrRegist: React.FC = () => {
     <div>
       {user.name ? (
         <Button
-          className="w-full"
+          className={buttonClassName ?? "w-full"}
           loading={validating}
           type="primary"
           onClick={() => {
@@ -49,7 +51,7 @@ export const LoginOrRegist: React.FC = () => {
         </Button>
       ) : (
         <Button
-          className="w-full"
+          className={buttonClassName ?? "w-full"}
           loading={validating}
           type="primary"
           onClick={() => setVisible(true)}

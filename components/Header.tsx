@@ -263,16 +263,18 @@ export const Header: React.FC = () => {
           BY MOAYUISUDA
         </a>
 
-        <Link legacyBehavior href="/">
-          <img
-            className="static block h-9 w-auto cursor-pointer md:absolute"
-            src="/pics/logo.svg"
-            alt=""
-            style={{
-              left: "calc(50% - 70px)",
-            }}
-          />
-        </Link>
+        {!practiceSurface && (
+          <Link legacyBehavior href="/">
+            <img
+              className="static block h-9 w-auto cursor-pointer md:absolute"
+              src="/pics/logo.svg"
+              alt=""
+              style={{
+                left: "calc(50% - 70px)",
+              }}
+            />
+          </Link>
+        )}
 
         <Space align="center">
           <Link

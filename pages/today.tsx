@@ -1,4 +1,4 @@
-import { Button, message } from "antd";
+import { message } from "antd";
 import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -180,12 +180,13 @@ export default function TodayPage() {
       </Head>
 
       {!loggedIn ? (
-        <div className="mx-auto mt-10 flex max-w-sm gap-2">
-          <LoginOrRegist />
-          <Link href="/regist" className="flex-1">
-            <Button block className="h-11">
-              注册
-            </Button>
+        <div className="mt-8 flex items-center gap-2">
+          <LoginOrRegist buttonClassName="!h-8 !w-16 !px-0 text-sm" />
+          <Link
+            href="/regist"
+            className="inline-flex h-8 w-16 items-center justify-center rounded-md border border-[#e6e5e0] bg-[#f2f1ed] text-sm text-[#26251e]"
+          >
+            注册
           </Link>
         </div>
       ) : (

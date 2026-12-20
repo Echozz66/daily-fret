@@ -1,4 +1,3 @@
-import { Button, Card } from "antd";
 import Head from "next/head";
 import Link from "next/link";
 import { GetStaticProps } from "next";
@@ -87,14 +86,15 @@ export default function CalendarPage() {
         <title>练习日历</title>
       </Head>
       {!loggedIn ? (
-        <Card>
-          <div className="flex gap-2">
-            <LoginOrRegist />
-            <Link href="/regist" className="flex-1">
-              <Button block>注册</Button>
-            </Link>
-          </div>
-        </Card>
+        <div className="mt-8 flex items-center gap-2">
+          <LoginOrRegist buttonClassName="!h-8 !w-16 !px-0 text-sm" />
+          <Link
+            href="/regist"
+            className="inline-flex h-8 w-16 items-center justify-center rounded-md border border-[#e6e5e0] bg-[#f2f1ed] text-sm text-[#26251e]"
+          >
+            注册
+          </Link>
+        </div>
       ) : (
         <div className="md:grid md:grid-cols-[minmax(0,1fr)_280px] md:items-start md:gap-8">
           <div>
