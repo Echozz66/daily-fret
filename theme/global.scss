@@ -53,6 +53,71 @@ body {
   margin: 0;
 }
 
+.practice-surface {
+  min-height: 100vh;
+  background: #f7f7f4;
+  color: #26251e;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+}
+
+.practice-staff {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 11px,
+    #e6e5e0 11px,
+    #e6e5e0 12px
+  );
+}
+
+.practice-range {
+  width: 100%;
+  height: 28px;
+  appearance: none;
+  background: transparent;
+}
+
+.practice-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: #e6e5e0;
+}
+
+.practice-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-top: -4px;
+  border-radius: 999px;
+  background: #26251e;
+  border: 0;
+}
+
+.practice-range::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: #e6e5e0;
+}
+
+.practice-range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 999px;
+  background: #26251e;
+}
+
+.practice-surface .ant-menu,
+.practice-surface .ant-menu-horizontal {
+  background: transparent;
+  color: #26251e;
+  border-bottom: 0;
+}
+
 ul {
   list-style: none;
   margin: 0;

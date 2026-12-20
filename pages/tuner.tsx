@@ -154,7 +154,7 @@ export default function TunerPage() {
         <title>调音器</title>
       </Head>
       {status === "starting" && (
-        <p className="py-10 text-center text-stone-400">···</p>
+        <p className="py-10 text-center font-mono text-[#8a8880]">···</p>
       )}
       {status === "denied" && (
         <div className="mb-4 text-center">
@@ -164,44 +164,55 @@ export default function TunerPage() {
         </div>
       )}
       {status === "unsupported" && (
-        <p className="mb-4 text-center text-stone-400">无麦克风</p>
+        <p className="mb-4 text-center text-[#8a8880]">无麦克风</p>
       )}
       {(status === "listening" ||
         status === "denied" ||
         status === "unsupported") && (
-        <div className="mt-6 space-y-6">
+        <div className="mt-4 space-y-6 rounded border border-[#e6e5e0] bg-[#f2f1ed] p-5 md:p-8">
           {status === "listening" && (
             <>
-              <div className="min-h-24 text-center">
+              <div className="practice-staff min-h-28 rounded px-2 py-6 text-center">
                 {reading ? (
-                  <p className={`text-7xl ${inTune ? "text-green-700" : ""}`}>
+                  <p
+                    className={`font-mono text-7xl font-normal ${
+                      inTune ? "text-[#f54e00]" : "text-[#26251e]"
+                    }`}
+                  >
                     {reading.name}
                     <span className="align-super text-2xl">
                       {reading.note.replace(reading.name, "")}
                     </span>
                   </p>
                 ) : (
-                  <p className="pt-8 text-5xl text-stone-300">—</p>
+                  <p className="pt-6 font-mono text-5xl text-[#c4c2ba]">—</p>
                 )}
                 {reading?.stringLabel && (
-                  <p className="text-sm text-gray-500">{reading.stringLabel}</p>
+                  <p className="mt-2 text-sm text-[#8a8880]">
+                    {reading.stringLabel}
+                  </p>
                 )}
               </div>
-              <div className="relative h-12 rounded-xl border border-stone-300 bg-stone-50">
-                <span className="absolute bottom-0 top-0 left-1/2 w-px bg-stone-400" />
+              <div className="relative h-10 rounded border border-[#e6e5e0] bg-[#f7f7f4]">
+                <span className="absolute bottom-0 top-0 left-1/2 w-px bg-[#26251e]" />
                 <span
-                  className={`absolute bottom-2 top-2 w-1.5 -translate-x-1/2 rounded-full ${
+                  className={`absolute bottom-2 top-2 w-1 -translate-x-1/2 rounded-full ${
                     reading
                       ? inTune
-                        ? "bg-green-700"
-                        : "bg-stone-900"
-                      : "bg-stone-400"
+                        ? "bg-[#f54e00]"
+                        : "bg-[#26251e]"
+                      : "bg-[#c4c2ba]"
                   }`}
                   style={{ left: `${((cents + 50) / 100) * 100}%` }}
                 />
               </div>
-              <div className="flex justify-between px-1 text-xs text-stone-400">
+              <div className="flex justify-between px-1 font-mono text-xs text-[#8a8880]">
                 <span>♭</span>
+                <span className="tabular-nums">
+                  {reading
+                    ? `${cents > 0 ? "+" : ""}${Math.round(cents)}`
+                    : "0"}
+                </span>
                 <span>♯</span>
               </div>
             </>
@@ -211,10 +222,10 @@ export default function TunerPage() {
               <button
                 key={note}
                 type="button"
-                className={`min-h-14 rounded-xl border px-1 py-2 text-center ${
+                className={`min-h-14 rounded border px-1 py-2 text-center ${
                   reading?.note === note
-                    ? "border-stone-900 bg-stone-900 text-white"
-                    : "border-stone-200"
+                    ? "border-[#26251e] bg-[#26251e] text-[#f7f7f4]"
+                    : "border-[#e6e5e0] bg-[#f7f7f4] text-[#26251e]"
                 }`}
                 onClick={() => {
                   const ctx = ctxRef.current ?? new AudioContext();
@@ -224,15 +235,16 @@ export default function TunerPage() {
                 }}
               >
                 <p
-                  className={`text-xs ${reading?.note === note ? "text-stone-200" : "text-stone-500"}`}
+                  className={`text-xs ${
+                    reading?.note === note ? "text-[#f2f1ed]" : "text-[#8a8880]"
+                  }`}
                 >
-                  {label} 弦
+                  {label}
                 </p>
-                <p className="text-base">{note}</p>
+                <p className="font-mono text-base">{note}</p>
               </button>
             ))}
           </div>
-          <p className="text-center text-xs text-stone-400">CC0</p>
         </div>
       )}
     </div>

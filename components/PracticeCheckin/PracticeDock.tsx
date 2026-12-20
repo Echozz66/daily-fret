@@ -27,7 +27,7 @@ export function PracticeDock() {
 
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-white/95 backdrop-blur md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-[#e6e5e0] bg-[#f7f7f4]/95 backdrop-blur md:hidden"
       style={{ paddingBottom: "var(--safe-area-inset-bottom, 0px)" }}
       aria-label="练习"
     >
@@ -39,7 +39,7 @@ export function PracticeDock() {
               key={item.href}
               href={item.href}
               className={`flex h-14 items-center justify-center text-sm ${
-                active ? "font-semibold text-stone-900" : "text-stone-500"
+                active ? "text-[#26251e]" : "text-[#8a8880]"
               }`}
             >
               {item.label}

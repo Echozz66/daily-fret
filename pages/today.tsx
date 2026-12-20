@@ -1,4 +1,4 @@
-import { Button, Input, message } from "antd";
+import { Button, message } from "antd";
 import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -12,11 +12,22 @@ import { PracticeRecorder } from "@/components/PracticeCheckin/PracticeRecorder"
 import { RecordingPlayer } from "@/components/PracticeCheckin/RecordingPlayer";
 import { localDateStr } from "@/utils/practiceDate";
 import { practiceGet, practicePost } from "@/utils/practiceApi";
+import {
+  summarizeDay,
+  visibleNote,
+  type DayActivity,
+} from "@/utils/practiceSummary";
 
 type TodayData = {
   date: string;
   checkin: { minutes: number; note: string | null; source: string } | null;
-  recordings: { id: number; kind: string; title: string }[];
+  recordings: {
+    id: number;
+    kind: string;
+    title: string;
+    duration_seconds: number | null;
+  }[];
+  activities: DayActivity[];
 };
 
 type PlanData = {
@@ -52,7 +63,7 @@ export default function TodayPage() {
     ]);
     setToday(todayData);
     setPlan(planData);
-    setNote(todayData.checkin?.note ?? "");
+    setNote(visibleNote(todayData.checkin?.note));
   }, [loggedIn]);
 
   useEffect(() => {
@@ -79,18 +90,22 @@ export default function TodayPage() {
 
   const now = new Date();
   const checked = Boolean(today?.checkin);
+  const summary = summarizeDay(
+    today?.activities ?? [],
+    today?.recordings ?? []
+  );
   const planBlock = (
     <>
       {plan && (
-        <section className="rounded-2xl bg-stone-50 p-4">
-          <div className="mb-3 flex items-baseline justify-between">
-            <h2 className="text-base font-medium">接下来</h2>
+        <section className="rounded-lg border border-[#e6e5e0] bg-[#f2f1ed] p-4">
+          <div className="mb-3 flex items-baseline justify-between gap-3">
+            <h2 className="text-sm text-[#26251e]">接下来</h2>
             {plan.mode !== "model" && (
-              <span className="text-sm text-stone-500">{plan.summary}</span>
+              <span className="text-xs text-[#8a8880]">{plan.summary}</span>
             )}
           </div>
           {plan.mode === "model" && plan.summary && (
-            <p className="mb-3 text-sm leading-6 text-stone-700">
+            <p className="mb-3 text-sm leading-6 text-[#26251e]">
               {plan.summary}
             </p>
           )}
@@ -99,10 +114,10 @@ export default function TodayPage() {
               <Link
                 key={action.href + action.label}
                 href={action.href}
-                className={`flex h-12 items-center justify-center rounded-xl text-sm ${
+                className={`flex h-11 items-center justify-center rounded-md text-sm ${
                   action.primary
-                    ? "bg-stone-900 text-white"
-                    : "border border-stone-200 bg-white"
+                    ? "bg-[#26251e] text-[#f7f7f4]"
+                    : "border border-[#e6e5e0] bg-[#f7f7f4] text-[#26251e]"
                 }`}
               >
                 {action.label}
@@ -116,7 +131,7 @@ export default function TodayPage() {
           <Link
             key={item.href}
             href={item.href}
-            className="flex h-11 items-center justify-center rounded-xl border border-stone-200 text-sm"
+            className="flex h-11 items-center justify-center rounded-md border border-[#e6e5e0] bg-[#f2f1ed] text-sm text-[#26251e]"
           >
             {item.label}
           </Link>
@@ -125,13 +140,13 @@ export default function TodayPage() {
       <div className="mt-3 hidden gap-2 md:grid md:grid-cols-2">
         <Link
           href="/metronome"
-          className="flex h-11 items-center justify-center rounded-xl border border-stone-200 text-sm"
+          className="flex h-11 items-center justify-center rounded-md border border-[#e6e5e0] bg-[#f2f1ed] text-sm text-[#26251e]"
         >
           节拍
         </Link>
         <Link
           href="/tuner"
-          className="flex h-11 items-center justify-center rounded-xl border border-stone-200 text-sm"
+          className="flex h-11 items-center justify-center rounded-md border border-[#e6e5e0] bg-[#f2f1ed] text-sm text-[#26251e]"
         >
           调音
         </Link>
@@ -176,41 +191,57 @@ export default function TodayPage() {
       ) : (
         <div className="md:grid md:grid-cols-[minmax(0,1fr)_300px] md:items-start md:gap-8">
           <div>
-            <div className="mb-5 flex items-end justify-between">
+            <div className="mb-5 flex items-end justify-between gap-3">
               <div>
-                <p className="text-sm text-stone-500">{localDateStr(now)}</p>
-                <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">
+                <p className="text-sm text-[#8a8880]">{localDateStr(now)}</p>
+                <h1 className="text-[26px] font-normal tracking-tight text-[#26251e] md:text-4xl">
                   {now.getMonth() + 1}月{now.getDate()}日
                 </h1>
               </div>
-              <div className="flex items-center gap-2 pb-1">
-                <span
-                  className={`flex h-10 w-10 items-center justify-center rounded-full border-2 ${
-                    checked
-                      ? "border-stone-900 bg-stone-900 text-white"
-                      : "border-stone-300 text-transparent"
-                  }`}
-                  aria-label={checked ? "已练" : "未练"}
-                >
-                  ✓
-                </span>
-                <span className="text-sm text-stone-600">
-                  {checked ? `${today?.checkin?.minutes ?? 1} 分钟` : "未练"}
-                </span>
+              <div
+                className={`flex h-9 w-9 items-center justify-center rounded-md border ${
+                  checked
+                    ? "border-[#f54e00] bg-[#f7f7f4] text-[#f54e00]"
+                    : "border-[#e6e5e0] text-transparent"
+                }`}
+                aria-label={checked ? "已练" : "未练"}
+              >
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
+                  <path
+                    d="M3.5 8.2 6.4 11 12.5 4.8"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
               </div>
             </div>
+
+            {checked && (
+              <p className="mb-4 text-sm text-[#8a8880]">
+                {summary.practiced.join(" · ") || "已练"}
+                {summary.exerciseCount > 0
+                  ? ` · ${summary.exerciseCount} 项练习`
+                  : ""}
+                {summary.videoMinutes > 0
+                  ? ` · 录像 ${summary.videoMinutes} 分钟`
+                  : ""}
+              </p>
+            )}
 
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
-                className="flex h-24 flex-col items-center justify-center rounded-2xl bg-stone-900 text-white md:h-28"
+                className="flex h-24 flex-col items-center justify-center rounded-lg border border-[#e6e5e0] bg-[#f2f1ed] text-[#26251e] md:h-28"
                 onClick={() => setRecorderMode("video")}
               >
                 <span className="text-lg">录像</span>
               </button>
               <button
                 type="button"
-                className="flex h-24 flex-col items-center justify-center rounded-2xl border border-stone-300 text-stone-900 md:h-28"
+                className="flex h-24 flex-col items-center justify-center rounded-lg border border-[#e6e5e0] bg-[#f2f1ed] text-[#26251e] md:h-28"
                 onClick={() => setRecorderMode("audio")}
               >
                 <span className="text-lg">录音</span>
@@ -225,22 +256,30 @@ export default function TodayPage() {
                   id={recording.id}
                   kind={recording.kind}
                   title={recording.title}
+                  durationSeconds={recording.duration_seconds}
                 />
               </div>
             ))}
 
             {checked && (
               <div className="mt-4 flex gap-2">
-                <Input
+                <input
                   value={note}
                   maxLength={200}
                   placeholder="备注"
+                  className="h-10 flex-1 rounded-md border border-[#e6e5e0] bg-[#f2f1ed] px-3 text-sm text-[#26251e] outline-none"
                   onChange={(event) => setNote(event.target.value)}
-                  onPressEnter={saveNote}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") void saveNote();
+                  }}
                 />
-                <Button className="h-10" onClick={saveNote}>
+                <button
+                  type="button"
+                  className="h-10 rounded-md border border-[#e6e5e0] px-3 text-sm text-[#26251e]"
+                  onClick={saveNote}
+                >
                   保存
-                </Button>
+                </button>
               </div>
             )}
           </div>

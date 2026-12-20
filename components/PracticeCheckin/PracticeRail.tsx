@@ -27,10 +27,10 @@ export function PracticeRail() {
           <Link
             key={item.href}
             href={item.href}
-            className={`flex h-10 items-center rounded-full px-4 text-sm ${
+            className={`flex h-9 items-center rounded-md border px-3 text-sm ${
               active && !item.href.includes("?")
-                ? "bg-stone-900 text-white"
-                : "bg-stone-100 text-stone-700"
+                ? "border-[#f54e00] bg-[#f7f7f4] text-[#26251e]"
+                : "border-[#e6e5e0] bg-[#f2f1ed] text-[#8a8880]"
             }`}
           >
             {item.label}

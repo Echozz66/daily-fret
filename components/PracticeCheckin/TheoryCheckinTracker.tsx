@@ -88,8 +88,8 @@ export function TheoryCheckinTracker() {
             cx="22"
             cy="22"
             r={radius}
-            fill="white"
-            stroke="#e7e5e4"
+            fill="#f2f1ed"
+            stroke="#e6e5e0"
             strokeWidth="3"
           />
           <circle
@@ -97,7 +97,7 @@ export function TheoryCheckinTracker() {
             cy="22"
             r={radius}
             fill="none"
-            stroke="#1c1917"
+            stroke="#f54e00"
             strokeWidth="3"
             strokeDasharray={circ}
             strokeDashoffset={circ * (1 - progress)}
@@ -108,7 +108,7 @@ export function TheoryCheckinTracker() {
             <path
               d="M15 22.5 19.5 27 29 17"
               fill="none"
-              stroke="#1c1917"
+              stroke="#f54e00"
               strokeWidth="2.5"
               strokeLinecap="round"
             />

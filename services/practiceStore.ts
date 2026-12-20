@@ -34,7 +34,7 @@ const RECORDING_COLUMNS =
   "id, user_id, practiced_on, kind, title, mime, size, duration_seconds, storage_name, created_at";
 
 export async function getToday(userId: number, day: string) {
-  const [checkins, recordings] = await Promise.all([
+  const [checkins, recordings, activities] = await Promise.all([
     sql<CheckinRow>(
       "select * from practice_checkin where user_id = $1 and practiced_on = $2 limit 1",
       [userId, day]
@@ -43,8 +43,12 @@ export async function getToday(userId: number, day: string) {
       `select ${RECORDING_COLUMNS} from practice_recording where user_id = $1 and practiced_on = $2 order by created_at desc`,
       [userId, day]
     ),
+    sql<ActivityRow>(
+      "select practiced_on, activity, seconds from practice_activity where user_id = $1 and practiced_on = $2",
+      [userId, day]
+    ),
   ]);
-  return { date: day, checkin: checkins[0] ?? null, recordings };
+  return { date: day, checkin: checkins[0] ?? null, recordings, activities };
 }
 
 export async function getMonth(
@@ -55,13 +59,17 @@ export async function getMonth(
   const start = `${month}-01`;
   const [y, m] = month.split("-").map(Number);
   const end = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);
-  const [checkins, recordings, allDates] = await Promise.all([
+  const [checkins, recordings, activities, allDates] = await Promise.all([
     sql<CheckinRow>(
       "select * from practice_checkin where user_id = $1 and practiced_on >= $2 and practiced_on < $3 order by practiced_on",
       [userId, start, end]
     ),
     sql<RecordingRow>(
       `select ${RECORDING_COLUMNS} from practice_recording where user_id = $1 and practiced_on >= $2 and practiced_on < $3 order by created_at desc`,
+      [userId, start, end]
+    ),
+    sql<ActivityRow>(
+      "select practiced_on, activity, seconds from practice_activity where user_id = $1 and practiced_on >= $2 and practiced_on < $3",
       [userId, start, end]
     ),
     sql<{ practiced_on: string }>(
@@ -77,6 +85,7 @@ export async function getMonth(
     ),
     checkins,
     recordings,
+    activities,
   };
 }
 

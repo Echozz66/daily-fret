@@ -19,6 +19,12 @@ const MenuLink = ({ href, children }) => {
 const AUTH_PATHS = ["/post/edit", "/post/list"];
 export const Header: React.FC = () => {
   const router = useRouter();
+  const practiceSurface = [
+    "/today",
+    "/calendar",
+    "/metronome",
+    "/tuner",
+  ].includes(router.pathname);
   const state = useContext(StateContext);
   const { user } = useSnapshot(state);
   const { isInit, syncing } = useSnapshot(appStore);
@@ -228,10 +234,16 @@ export const Header: React.FC = () => {
 
   return (
     <header
-      className="fixed top-0 z-30 w-full overflow-hidden border-0 border-b border-solid border-b-stone-100"
+      className={`fixed top-0 z-30 w-full overflow-hidden border-0 border-b border-solid ${
+        practiceSurface
+          ? "border-b-[#e6e5e0] text-[#26251e]"
+          : "border-b-stone-100"
+      }`}
       style={{
         height: "var(--app-header-offset)",
-        background: "rgba(255,255,255,.5)",
+        background: practiceSurface
+          ? "rgba(247,247,244,.92)"
+          : "rgba(255,255,255,.5)",
         backdropFilter: "blur(8px)",
         paddingTop: "var(--safe-area-inset-top, 0px)",
       }}
@@ -263,7 +275,12 @@ export const Header: React.FC = () => {
         </Link>
 
         <Space align="center">
-          <Link href="/today" className="mr-1 text-primary md:hidden">
+          <Link
+            href="/today"
+            className={`mr-1 md:hidden ${
+              practiceSurface ? "text-[#26251e]" : "text-primary"
+            }`}
+          >
             今日
           </Link>
           <Menu

@@ -83,6 +83,12 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
     "/metronome",
     "/tuner",
   ].includes(router.pathname);
+  const practiceSurface = [
+    "/today",
+    "/calendar",
+    "/metronome",
+    "/tuner",
+  ].includes(router.pathname);
   const [loading, setLoading] = useState(true);
 
   // Ref to access current router in callbacks
@@ -426,7 +432,7 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
           {t("加载过久可尝试刷新或重启app")}
         </div>
         <div
-          className="root"
+          className={practiceSurface ? "root practice-surface" : "root"}
           style={
             {
               // height: checkPWA() ? "100vh" : "",
@@ -456,7 +462,7 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
           {!practiceRoute && !mobile && <GlobalPiano />}
           <div className="h-20"></div>
           <div className="h-16 md:hidden" aria-hidden />
-          <Footer />
+          <Footer dark={practiceSurface} />
         </div>
 
         {/* iOS音频重新激活蒙层 */}

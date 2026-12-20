@@ -10,6 +10,11 @@ import { LoginOrRegist } from "@/components/LoginOrRegist";
 import { RecordingPlayer } from "@/components/PracticeCheckin/RecordingPlayer";
 import { localDateStr } from "@/utils/practiceDate";
 import { practiceGet } from "@/utils/practiceApi";
+import {
+  summarizeDay,
+  visibleNote,
+  type DayActivity,
+} from "@/utils/practiceSummary";
 
 const WEEK = ["一", "二", "三", "四", "五", "六", "日"];
 
@@ -26,7 +31,9 @@ type MonthData = {
     practiced_on: string;
     kind: string;
     title: string;
+    duration_seconds: number | null;
   }[];
+  activities: (DayActivity & { practiced_on: string })[];
 };
 
 export default function CalendarPage() {
@@ -68,6 +75,11 @@ export default function CalendarPage() {
   const selectedRecordings = (data?.recordings ?? []).filter(
     (row) => row.practiced_on === selected
   );
+  const selectedActivities = (data?.activities ?? []).filter(
+    (row) => row.practiced_on === selected
+  );
+  const summary = summarizeDay(selectedActivities, selectedRecordings);
+  const note = visibleNote(selectedCheckin?.note);
 
   return (
     <div className="mx-auto max-w-lg px-4 pb-6 pt-5 md:max-w-5xl md:px-6">
@@ -87,29 +99,33 @@ export default function CalendarPage() {
         <div className="md:grid md:grid-cols-[minmax(0,1fr)_280px] md:items-start md:gap-8">
           <div>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xl">连续 {data?.streak ?? 0}</p>
+              <p className="text-lg text-[#26251e]">连续 {data?.streak ?? 0}</p>
               <div className="flex items-center gap-2">
-                <Button
-                  className="h-10"
+                <button
+                  type="button"
+                  className="h-9 rounded-md border border-[#e6e5e0] px-3 text-sm text-[#26251e]"
                   onClick={() => setMonth((value) => shiftMonth(value, -1))}
                 >
                   上月
-                </Button>
-                <span className="min-w-16 text-center">{month}</span>
-                <Button
-                  className="h-10"
+                </button>
+                <span className="min-w-16 text-center text-sm text-[#8a8880]">
+                  {month}
+                </span>
+                <button
+                  type="button"
+                  className="h-9 rounded-md border border-[#e6e5e0] px-3 text-sm text-[#26251e] disabled:text-[#b0aea6]"
                   disabled={month >= today.slice(0, 7)}
                   onClick={() => setMonth((value) => shiftMonth(value, 1))}
                 >
                   下月
-                </Button>
+                </button>
               </div>
             </div>
-            <div className="grid grid-cols-7 gap-px overflow-hidden rounded-2xl border border-stone-200 bg-stone-200">
+            <div className="grid grid-cols-7 gap-px overflow-hidden rounded-lg border border-[#e6e5e0] bg-[#e6e5e0]">
               {WEEK.map((label) => (
                 <div
                   key={label}
-                  className="bg-white py-2 text-center text-xs text-stone-500"
+                  className="bg-[#f2f1ed] py-2 text-center text-xs text-[#26251e]"
                 >
                   {label}
                 </div>
@@ -119,7 +135,7 @@ export default function CalendarPage() {
                   return (
                     <div
                       key={`blank-${index}`}
-                      className="aspect-square w-full bg-white"
+                      className="aspect-square w-full bg-[#f7f7f4]"
                     />
                   );
                 const practiced = checkinByDate.has(date);
@@ -128,27 +144,44 @@ export default function CalendarPage() {
                     key={date}
                     disabled={date > today}
                     onClick={() => setSelected(date)}
-                    className={`aspect-square w-full border-0 text-sm ${practiced ? "bg-stone-900 text-white" : "bg-white"} ${
+                    className={`relative aspect-square w-full border-0 bg-[#f2f1ed] text-sm text-[#26251e] ${
                       date === selected
-                        ? "ring-2 ring-inset ring-stone-500"
+                        ? "ring-1 ring-inset ring-[#26251e]"
                         : ""
-                    } ${date > today ? "text-stone-300" : ""}`}
+                    } ${date > today ? "text-[#c4c2ba]" : ""}`}
                   >
                     {Number(date.slice(8))}
+                    {practiced && (
+                      <span className="absolute bottom-1.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-[#f54e00]" />
+                    )}
                   </button>
                 );
               })}
             </div>
           </div>
           <div className="mt-5 space-y-3 md:mt-12">
-            <h2 className="text-lg">{selected.slice(5)}</h2>
+            <h2 className="text-lg text-[#26251e]">{selected.slice(5)}</h2>
             {selectedCheckin ? (
-              <p className="leading-6">
-                {selectedCheckin.minutes} 分钟
-                {selectedCheckin.note ? ` · ${selectedCheckin.note}` : ""}
-              </p>
+              <div className="rounded-lg border border-[#e6e5e0] bg-[#f2f1ed] p-3">
+                <p className="text-sm text-[#26251e]">
+                  {summary.practiced.join(" · ") || "已练"}
+                </p>
+                <p className="mt-1 text-xs text-[#8a8880]">
+                  {[
+                    summary.exerciseCount > 0
+                      ? `${summary.exerciseCount} 项练习`
+                      : "",
+                    summary.videoMinutes > 0
+                      ? `录像 ${summary.videoMinutes} 分钟`
+                      : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+                {note && <p className="mt-2 text-sm text-[#8a8880]">{note}</p>}
+              </div>
             ) : (
-              <p className="text-stone-400">—</p>
+              <p className="text-[#b0aea6]">—</p>
             )}
             {selectedRecordings.map((recording) => (
               <RecordingPlayer
@@ -156,6 +189,7 @@ export default function CalendarPage() {
                 id={recording.id}
                 kind={recording.kind}
                 title={recording.title}
+                durationSeconds={recording.duration_seconds}
               />
             ))}
           </div>

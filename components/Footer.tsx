@@ -5,7 +5,7 @@ import { Alert, Button, Drawer, message } from "antd";
 import { useEffect, useState } from "react";
 import { useTranslation } from "next-i18next";
 
-export const Footer = () => {
+export const Footer = ({ dark = false }: { dark?: boolean }) => {
   const [isPWA, setIsPWA] = useState(false);
   const [drawerVisible, setDrawerVisible] = useState(false);
   const { t, i18n } = useTranslation("common");
@@ -87,63 +87,69 @@ export const Footer = () => {
   }, []);
 
   return (
-    <div className="flex px-4 flex-col items-center justify-center">
-      <div
-        style={{
-          fontSize: 13,
-          textAlign: "center",
-        }}
-        className="text-gray-500"
-      >
-        <div>
-          <span>{t("有任何疑问/建议，可以联系")} </span>
-          <a
-            href="mailto:874706277@qq.com"
-            onClick={(e) => {
-              navigator.clipboard.writeText("874706277@qq.com");
-              message.success(t("邮箱已复制到剪贴板"));
-            }}
-            className="text-primary"
-            style={{ cursor: "pointer" }}
-          >
-            {t("邮箱")}
-          </a>{" "}
-          {t("或")}{" "}
-          <a
-            className="text-primary"
-            target="__blank"
-            href="https://qm.qq.com/q/pg9r0NBoYK"
-          >
-            {t("群聊")}
-          </a>
-        </div>
-        {!process.env.NEXT_PUBLIC_BUILD_MODE && (
-          <div className="mt-4">
-            <div>
-              {t("学习进阶的系统乐理，可尝试")}{" "}
-              <a
-                target="_blank"
-                className="text-primary"
-                href="https://music-theory.aizcutei.com/"
-              >
-                自由派音乐理论
-              </a>
-            </div>
-            <div>
-              {t("学习和讨论编曲知识，可尝试")}{" "}
-              <a
-                className="text-primary"
-                target="_blank"
-                href="https://dtmwiki.cn/"
-              >
-                DTMwiki
-              </a>
-            </div>
+    <div
+      className={`flex px-4 flex-col items-center justify-center ${
+        dark ? "bg-[#f7f7f4]" : ""
+      }`}
+    >
+      {!dark && (
+        <div
+          style={{
+            fontSize: 13,
+            textAlign: "center",
+          }}
+          className="text-gray-500"
+        >
+          <div>
+            <span>{t("有任何疑问/建议，可以联系")} </span>
+            <a
+              href="mailto:874706277@qq.com"
+              onClick={(e) => {
+                navigator.clipboard.writeText("874706277@qq.com");
+                message.success(t("邮箱已复制到剪贴板"));
+              }}
+              className="text-primary"
+              style={{ cursor: "pointer" }}
+            >
+              {t("邮箱")}
+            </a>{" "}
+            {t("或")}{" "}
+            <a
+              className="text-primary"
+              target="__blank"
+              href="https://qm.qq.com/q/pg9r0NBoYK"
+            >
+              {t("群聊")}
+            </a>
           </div>
-        )}
-      </div>
+          {!process.env.NEXT_PUBLIC_BUILD_MODE && (
+            <div className="mt-4">
+              <div>
+                {t("学习进阶的系统乐理，可尝试")}{" "}
+                <a
+                  target="_blank"
+                  className="text-primary"
+                  href="https://music-theory.aizcutei.com/"
+                >
+                  自由派音乐理论
+                </a>
+              </div>
+              <div>
+                {t("学习和讨论编曲知识，可尝试")}{" "}
+                <a
+                  className="text-primary"
+                  target="_blank"
+                  href="https://dtmwiki.cn/"
+                >
+                  DTMwiki
+                </a>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
-      {!process.env.NEXT_PUBLIC_BUILD_MODE && !isPWA && (
+      {!dark && !process.env.NEXT_PUBLIC_BUILD_MODE && !isPWA && (
         <div className="text-center mt-4 mb-2 flex justify-center gap-4">
           <Button onClick={() => setDrawerVisible(true)}>
             {t("添加到桌面")}

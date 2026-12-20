@@ -1,4 +1,4 @@
-import { Button, Segmented, message } from "antd";
+import { message } from "antd";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMetronome } from "@/hooks/useMetronome";
 import { fixMp4Duration } from "@/utils/fixMp4Duration";
@@ -226,20 +226,24 @@ export function PracticeRecorder({
   const ss = String(seconds % 60).padStart(2, "0");
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-white">
+    <div className="fixed inset-0 z-50 flex flex-col bg-[#f7f7f4] text-[#26251e]">
       <div
-        className="flex h-14 items-center justify-between border-b border-stone-200 px-4"
+        className="flex h-14 items-center justify-between border-b border-[#e6e5e0] px-4"
         style={{ paddingTop: "var(--safe-area-inset-top, 0px)" }}
       >
-        <span className="text-lg">
-          {phase === "preview" || phase === "uploading" ? "回看" : "录一段"}
+        <span className="text-sm text-[#8a8880]">
+          {phase === "preview" || phase === "uploading" ? "回看" : "录制"}
         </span>
-        <Button className="h-10" onClick={onClose}>
+        <button
+          type="button"
+          className="h-10 border-0 bg-transparent px-1 text-sm text-[#26251e]"
+          onClick={onClose}
+        >
           关闭
-        </Button>
+        </button>
       </div>
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <div className="relative flex min-h-[240px] flex-1 items-center justify-center bg-black">
+        <div className="relative m-3 flex min-h-[240px] flex-1 items-center justify-center overflow-hidden rounded border border-[#e6e5e0] bg-[#26251e] md:m-4">
           <video
             ref={videoRef}
             muted
@@ -254,102 +258,122 @@ export function PracticeRecorder({
             }`}
           />
           {mode === "audio" && (phase === "ready" || phase === "recording") && (
-            <p className="font-mono text-3xl text-white">
-              {phase === "recording" ? `${mm}:${ss}` : "录音"}
-            </p>
+            <div className="practice-staff flex h-28 w-4/5 items-center justify-center">
+              <p className="bg-[#26251e] px-3 font-mono text-4xl text-[#f7f7f4]">
+                {phase === "recording" ? `${mm}:${ss}` : "00:00"}
+              </p>
+            </div>
           )}
           {previewUrl &&
             (phase === "preview" || phase === "uploading") &&
             mode === "video" && (
               <video
                 src={previewUrl}
-                controls
                 autoPlay
                 playsInline
                 className="absolute inset-0 h-full w-full object-contain"
+                onClick={(event) => {
+                  const media = event.currentTarget;
+                  if (media.paused) void media.play();
+                  else media.pause();
+                }}
               />
             )}
           {previewUrl &&
             (phase === "preview" || phase === "uploading") &&
             mode === "audio" && (
-              <audio src={previewUrl} controls autoPlay className="w-4/5" />
+              <div className="practice-staff flex h-28 w-4/5 items-center justify-center">
+                <audio src={previewUrl} autoPlay className="hidden" />
+                <p className="bg-[#26251e] px-3 font-mono text-4xl text-[#f7f7f4]">
+                  {mm}:{ss}
+                </p>
+              </div>
             )}
           {error && (
-            <p className="relative z-10 max-w-xs px-6 text-center text-white">
+            <p className="relative z-10 max-w-xs px-6 text-center text-sm text-[#f7f7f4]">
               {error}
             </p>
           )}
           {phase === "recording" && mode === "video" && (
-            <span className="absolute left-1/2 top-4 -translate-x-1/2 bg-black/60 px-3 py-1 font-mono text-white">
+            <span className="absolute left-1/2 top-4 -translate-x-1/2 rounded bg-[#26251e]/80 px-3 py-1 font-mono text-sm text-[#f7f7f4]">
               {mm}:{ss}
             </span>
           )}
         </div>
-        <div className="space-y-4 border-t border-stone-200 p-4 pb-6 md:w-72 md:border-l md:border-t-0">
-          <Segmented
-            block
-            value={mode}
-            disabled={phase === "recording" || phase === "uploading"}
-            onChange={(value) => switchMode(value as Mode)}
-            options={[
-              { label: "视频", value: "video" },
-              { label: "音频", value: "audio" },
-            ]}
-          />
+        <div className="space-y-4 border-t border-[#e6e5e0] p-4 pb-6 md:w-72 md:border-l md:border-t-0">
+          <div className="grid grid-cols-2 gap-2">
+            {(
+              [
+                ["video", "录像"],
+                ["audio", "录音"],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                disabled={phase === "recording" || phase === "uploading"}
+                onClick={() => switchMode(value)}
+                className={`flex h-16 items-center justify-center rounded border text-sm ${
+                  mode === value
+                    ? "border-[#26251e] bg-[#f2f1ed] text-[#26251e]"
+                    : "border-[#e6e5e0] bg-[#f7f7f4] text-[#8a8880]"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           {phase !== "preview" && phase !== "uploading" && (
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-mono">{metro.bpm}</span>
-              <Button
-                className="h-11 w-11"
-                onClick={() => metro.setBpm(metro.bpm - 1)}
-              >
-                -
-              </Button>
-              <Button
-                className="h-11 w-11"
-                onClick={() => metro.setBpm(metro.bpm + 1)}
-              >
-                +
-              </Button>
-              <Button
-                className="h-11"
-                type={metro.playing ? "primary" : "default"}
+            <div className="space-y-2">
+              <button
+                type="button"
                 onClick={metro.toggle}
+                className={`flex h-12 w-full items-center justify-center rounded border font-mono text-2xl ${
+                  metro.playing
+                    ? "border-[#26251e] bg-[#f2f1ed]"
+                    : "border-[#e6e5e0] bg-[#f7f7f4]"
+                }`}
+                aria-label={metro.playing ? "停止节拍" : "开始节拍"}
+                aria-pressed={metro.playing}
               >
-                {metro.playing ? "停" : "开"}
-              </Button>
+                {metro.bpm}
+              </button>
+              <input
+                type="range"
+                min={30}
+                max={240}
+                value={metro.bpm}
+                className="practice-range"
+                aria-label="速度"
+                onChange={(event) => metro.setBpm(Number(event.target.value))}
+              />
             </div>
           )}
-          {phase === "ready" && (
-            <Button
-              type="primary"
-              block
-              size="large"
-              className="h-12"
-              onClick={startRecording}
-            >
-              录
-            </Button>
-          )}
-          {phase === "recording" && (
-            <Button
-              danger
-              block
-              size="large"
-              className="h-12"
-              onClick={stopRecording}
-            >
-              停
-            </Button>
+          {(phase === "ready" || phase === "recording") && (
+            <div className="flex justify-center pt-2">
+              <button
+                type="button"
+                onClick={phase === "recording" ? stopRecording : startRecording}
+                className="flex h-16 w-16 items-center justify-center rounded-full border border-[#26251e] bg-[#f7f7f4]"
+                aria-label={phase === "recording" ? "停止录制" : "开始录制"}
+                aria-pressed={phase === "recording"}
+              >
+                {phase === "recording" ? (
+                  <span className="h-5 w-5 rounded-sm bg-[#26251e]" />
+                ) : (
+                  <span className="h-8 w-8 rounded-full bg-[#f54e00]" />
+                )}
+              </button>
+            </div>
           )}
           {(phase === "preview" || phase === "uploading") && (
             <div className="space-y-2">
-              <p className="text-center font-mono text-sm text-gray-500">
+              <p className="text-center font-mono text-sm text-[#8a8880]">
                 {mm}:{ss}
               </p>
-              <Button
-                block
-                className="h-11"
+              <button
+                type="button"
+                className="h-11 w-full rounded border border-[#e6e5e0] text-sm disabled:text-[#c4c2ba]"
                 disabled={phase === "uploading"}
                 onClick={() => {
                   clearPreview();
@@ -362,22 +386,25 @@ export function PracticeRecorder({
                 }}
               >
                 重录
-              </Button>
-              <Button
-                type="primary"
-                block
-                className="h-12"
-                loading={phase === "uploading"}
+              </button>
+              <button
+                type="button"
+                className="h-12 w-full rounded bg-[#26251e] text-sm text-[#f7f7f4] disabled:opacity-60"
+                disabled={phase === "uploading"}
                 onClick={upload}
               >
                 保存
-              </Button>
+              </button>
             </div>
           )}
           {error && (
-            <Button block onClick={() => openDevice(mode)}>
+            <button
+              type="button"
+              className="h-11 w-full rounded border border-[#e6e5e0] text-sm"
+              onClick={() => openDevice(mode)}
+            >
               重试
-            </Button>
+            </button>
           )}
         </div>
       </div>
