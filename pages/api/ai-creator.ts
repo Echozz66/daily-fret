@@ -1,4 +1,10 @@
 import { authErrorMiddleware } from "@/services/api";
+import { readAuthUser } from "@/services/auth";
+import {
+  allowAiRequest,
+  getServerAiAuthorization,
+  requestIp,
+} from "@/services/aiToken";
 import axios from "axios";
 import type { NextApiRequest, NextApiResponse } from "next";
 
@@ -42,13 +48,49 @@ export default async function handler(
     return;
   }
 
+  if (!(await readAuthUser(req))) {
+    return res.status(401).json({ error: "USER NOT LOGIN" });
+  }
+
+  if (!allowAiRequest(requestIp(req))) {
+    res.writeHead(429, {
+      "Content-Type": "text/event-stream; charset=utf-8",
+      "Cache-Control": "no-cache, no-transform",
+      Connection: "keep-alive",
+    });
+    res.write(
+      `data: ${JSON.stringify({
+        type: "error",
+        message: "请求过于频繁，请稍后再试",
+      })}\n\n`
+    );
+    res.end();
+    return;
+  }
+
+  const authorization = getServerAiAuthorization();
+  if (!authorization) {
+    res.writeHead(200, {
+      "Content-Type": "text/event-stream; charset=utf-8",
+      "Cache-Control": "no-cache, no-transform",
+      Connection: "keep-alive",
+    });
+    res.write(
+      `data: ${JSON.stringify({
+        type: "error",
+        message:
+          "此非官方副本未配置原项目的智谱 AI_API_KEY，无法连接原云端服务。",
+      })}\n\n`
+    );
+    res.end();
+    return;
+  }
+
   // 设置 SSE 响应头
   res.writeHead(200, {
     "Content-Type": "text/event-stream; charset=utf-8",
     "Cache-Control": "no-cache, no-transform",
     Connection: "keep-alive",
-    "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Headers": "Cache-Control",
   });
 
   // 发送 SSE 数据的辅助函数
@@ -185,7 +227,7 @@ export default async function handler(
       {
         headers: {
           "Content-Type": "application/json",
-          Authorization: req.headers["authorization-ai"],
+          Authorization: authorization,
         },
         response_format: {
           type: "json_object",

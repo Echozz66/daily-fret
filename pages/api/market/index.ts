@@ -1,3 +1,4 @@
+import { readAuthUser } from "@/services/auth";
 import { client } from "@/services/client";
 import { response } from "@/services/utils";
 import { NextApiRequest, NextApiResponse } from "next";
@@ -83,16 +84,23 @@ const getMarketList = async (req: NextApiRequest, res: NextApiResponse) => {
 
 const createMarketItem = async (req: NextApiRequest, res: NextApiResponse) => {
   try {
-    const { content, type, userId, isPublic } = req.body;
+    const { content, type, isPublic } = req.body;
 
     if (!content || !type) {
       return res.status(400).json({ error: "Missing content or type" });
     }
 
+    const serialized =
+      typeof content === "string" ? content : JSON.stringify(content);
+    if (serialized.length > 500_000) {
+      return res.status(400).json({ error: "Content too large" });
+    }
+
+    const user = await readAuthUser(req);
     const insertData = {
-      content: typeof content === "string" ? content : JSON.stringify(content),
+      content: serialized,
       type,
-      created_by: userId ?? null, // Assuming userId is passed or null
+      created_by: user?.id ?? null,
       is_public: isPublic ?? false,
     };
 

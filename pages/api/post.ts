@@ -18,9 +18,24 @@ export default async function handler(req, res) {
   }
 }
 
-const editPost = async (req: NextApiRequest, res) => {
+const editPost = async (req, res) => {
   const { content, title, id } = req.body;
+  if (typeof content === "string" && content.length > 500_000) {
+    return res.status(400).json({ error: "CONTENT_TOO_LARGE" });
+  }
   try {
+    const existing = await client
+      .from("post")
+      .select("id, user_id")
+      .eq("id", id)
+      .single();
+    if (
+      existing.error ||
+      !existing.data ||
+      existing.data.user_id !== req.user.id
+    ) {
+      return res.status(403).json({ error: "FORBIDDEN" });
+    }
     const { data, error } = await client
       .from("post")
       .update({ content, title })
@@ -63,11 +78,14 @@ const getPost = async (req: NextApiRequest, res) => {
   }
 };
 const addPost = async (req, res) => {
-  const { content, userId = 0, title } = req.body;
+  const { content, title } = req.body;
+  if (typeof content === "string" && content.length > 500_000) {
+    return res.status(400).json({ error: "CONTENT_TOO_LARGE" });
+  }
   try {
     const { data, error } = await client
       .from("post")
-      .insert({ content, title, user_id: userId })
+      .insert({ content, title, user_id: req.user.id })
       .select("id")
       .single();
 
@@ -87,6 +105,18 @@ const addPost = async (req, res) => {
 const delePost = async (req, res) => {
   const { id } = req.query;
   try {
+    const existing = await client
+      .from("post")
+      .select("id, user_id")
+      .eq("id", id)
+      .single();
+    if (
+      existing.error ||
+      !existing.data ||
+      existing.data.user_id !== req.user.id
+    ) {
+      return res.status(403).json({ error: "FORBIDDEN" });
+    }
     const { data, error } = await client
       .from("post")
       .delete()

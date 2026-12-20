@@ -21,3 +21,10 @@ This copy is not the original author's official site.
 - Defaulted API calls to the same origin so login, market, and share work without a separate backend host.
 - Restored login state after mount to avoid a hydration mismatch in the header.
 - Persisted replica-local auth secrets in the replica database.
+- Stopped sending AI provider tokens to the browser; AI routes sign requests on the server.
+- Limited user lookup and deletion to the signed-in account, and omitted password hashes from user responses.
+- Removed the sample plaintext password from `scripts/genUser.ts`.
+- Restricted editor links, images, and Bilibili embeds to safe URL schemes.
+- Required a signed-in account before AI routes call the paid provider.
+- Limited user sync updates to `user_data` and `plan_data`.
+- Restricted uploads to common image types and a size limit.

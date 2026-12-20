@@ -44,8 +44,6 @@ const refreshToken = async (req, res) => {
       .eq("id", decoded.id)
       .single();
 
-    console.log("decoded", decoded, decoded.id);
-
     if (error || !user) {
       return res.status(401).json({ error: "USER NOT FOUND" });
     }

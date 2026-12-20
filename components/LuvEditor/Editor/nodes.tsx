@@ -8,6 +8,7 @@ import { Element, Transforms } from "slate";
 import { Note } from "./plugins/Note";
 import { MODE } from "./constants";
 import { BiliBlock } from "./plugins/Bili";
+import { safeHref, safeMediaUrl } from "@/utils/safeUrl";
 
 export const DefaultElement = (props) => {
   return <p {...props.attributes}>{props.children}</p>;
@@ -123,12 +124,12 @@ const ImageBlock = (config) => {
         >
           <h3>error</h3>
         </div>
-      ) : url ? (
+      ) : safeMediaUrl(url) ? (
         <img
           style={{
             maxHeight: 480,
           }}
-          src={url}
+          src={safeMediaUrl(url)}
         />
       ) : (
         <div
@@ -151,18 +152,21 @@ export const Leaf = ({ attributes, children, leaf }) => {
 
   const config = useContext(ConfigContext);
   if (leaf.link) {
-    if (config.linkComp) {
+    const href = safeHref(leaf.text);
+    if (!href) {
+      children = <span>{children}</span>;
+    } else if (config.linkComp) {
       children = React.createElement(
         config.linkComp,
         {
-          href: leaf.text,
           ...leaf,
+          href,
         },
         children
       );
     } else
       children = (
-        <a target="_blank" href={leaf.text}>
+        <a target="_blank" rel="noopener noreferrer" href={href}>
           {children}
         </a>
       );

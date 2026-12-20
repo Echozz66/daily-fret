@@ -178,6 +178,7 @@ export default function UniversalSearch({
           headers: {
             "Content-Type": "text/event-stream",
             "authorization-ai": apiState.moonToken,
+            "authorization-auth": apiState.authToken,
           },
           body: JSON.stringify({ prompt: createText }),
           signal: abortControllerRef.current.signal,

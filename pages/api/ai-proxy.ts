@@ -1,5 +1,11 @@
 // Next.js API route support: https://nextjs.org/docs/api-routes/introduction
 import { aiApi, authErrorMiddleware } from "@/services/api";
+import { readAuthUser } from "@/services/auth";
+import {
+  allowAiRequest,
+  getServerAiAuthorization,
+  requestIp,
+} from "@/services/aiToken";
 import { AIResponse } from "@/typings/response";
 import _ from "lodash";
 import type { NextApiRequest, NextApiResponse } from "next";
@@ -22,6 +28,26 @@ export default async function handler(
     return;
   }
 
+  if (!(await readAuthUser(req))) {
+    res.status(401).json({ error: "USER NOT LOGIN" } as any);
+    return;
+  }
+
+  if (!allowAiRequest(requestIp(req))) {
+    res.status(429).json("请求过于频繁，请稍后再试" as any);
+    return;
+  }
+
+  const authorization = getServerAiAuthorization();
+  if (!authorization) {
+    res
+      .status(200)
+      .json(
+        "此非官方副本未配置原项目的智谱 AI_API_KEY，无法连接原云端服务。" as any
+      );
+    return;
+  }
+
   let result;
   try {
     const response = await aiApi.post(
@@ -34,7 +60,7 @@ export default async function handler(
       {
         headers: {
           "Content-Type": "application/json",
-          Authorization: req.headers["authorization-ai"],
+          Authorization: authorization,
         },
       }
     );

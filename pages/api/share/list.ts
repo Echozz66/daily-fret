@@ -29,7 +29,9 @@ const getShareList = async (req: NextApiRequest, res: NextApiResponse) => {
     const offset = (pageNum - 1) * limit;
 
     // 构建优化的查询条件
-    const searchTerm = search?.toString().trim() || "";
+    const searchTerm = (search?.toString().trim() || "")
+      .replace(/[%_,]/g, "")
+      .slice(0, 80);
 
     let query = client
       .from("share")

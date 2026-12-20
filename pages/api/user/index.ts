@@ -1,3 +1,7 @@
+/**
+ * Modified 2026-12-20 for an unofficial MoonBox replica.
+ * Original work: moayuisuda/two-moons (GPL-3.0).
+ */
 import { jwtAuth } from "@/services/auth";
 import { client } from "@/services/client";
 import { response } from "@/services/utils";
@@ -17,8 +21,8 @@ const getUser = async (req, res) => {
   try {
     const { data, error } = await client
       .from("user")
-      .select("*")
-      .eq("id", req.query.body);
+      .select("id, name")
+      .eq("id", req.user.id);
 
     if (error) throw error;
     response(res, data);
@@ -26,17 +30,21 @@ const getUser = async (req, res) => {
     res.status(500).json({ error: error.message });
   }
 };
+
 const deleUser = async (req, res) => {
-  const { id } = req.body;
   try {
     const { data, error } = await client
       .from("user")
       .delete()
-      .eq("id", id)
-      .select();
+      .eq("id", req.user.id)
+      .select("id, name");
 
     if (error) throw error;
-    response(res, data, 200);
+    const safe = (Array.isArray(data) ? data : []).map((row) => ({
+      id: row.id,
+      name: row.name,
+    }));
+    response(res, safe, 200);
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

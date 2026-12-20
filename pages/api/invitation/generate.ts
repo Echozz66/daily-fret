@@ -32,9 +32,9 @@ const generateInvitations = async (
     return res.status(401).json({ error: "Token无效" });
   }
 
-  const { count = 100 } = req.body;
+  const count = Number(req.body?.count ?? 100);
 
-  if (count > 1000) {
+  if (!Number.isInteger(count) || count < 1 || count > 1000) {
     return res.status(400).json({ error: "一次最多生成1000个邀请码" });
   }
 

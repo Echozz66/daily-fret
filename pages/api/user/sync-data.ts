@@ -45,21 +45,26 @@ const updateUserData = async (req: any, res: NextApiResponse) => {
   try {
     const userId = req.user.id; // 从JWT中获取用户ID
     const { userData, field } = req.body;
+    const column = field || "user_data";
 
     if (!userData || typeof userData !== "object") {
       return res.status(400).json({ error: "Invalid userData format" });
     }
 
+    if (column !== "user_data" && column !== "plan_data") {
+      return res.status(400).json({ error: "Invalid field" });
+    }
+
     // 构建更新对象
     const updateData: any = {
-      [field || "user_data"]: userData,
+      [column]: userData,
     };
 
     const { data, error } = await client
       .from("user")
       .update(updateData)
       .eq("id", userId)
-      .select(field || "user_data")
+      .select(column)
       .single();
 
     if (error) throw error;

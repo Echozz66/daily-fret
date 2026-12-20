@@ -22,6 +22,12 @@ const createShare = async (req: NextApiRequest, res: NextApiResponse) => {
     return res.status(400).json({ error: "NO_SHARE_CONTENT" });
   }
 
+  const serialized =
+    typeof content === "string" ? content : JSON.stringify(content);
+  if (serialized.length > 500_000) {
+    return res.status(400).json({ error: "SHARE_CONTENT_TOO_LARGE" });
+  }
+
   try {
     let shareUuid: string;
     let operation: string;

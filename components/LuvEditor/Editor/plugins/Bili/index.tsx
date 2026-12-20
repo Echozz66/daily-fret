@@ -6,6 +6,7 @@ import { Commands } from "../../commands";
 import { BlockWrapper } from "../../nodes";
 import { isUndefined } from "lodash";
 import styles from "./style.module.scss";
+import { safeBilibiliEmbedUrl } from "@/utils/safeUrl";
 
 export const withBili = (editor: Editor) => {
   const { isVoid } = editor;
@@ -25,7 +26,7 @@ const getUrl = (iframeStr: string) => {
 };
 
 export const BiliBlock = (config) => {
-  const { url } = config.element;
+  const url = safeBilibiliEmbedUrl(config.element.url);
   const inputRef = useRef(null);
   const { editor, refocus } = useContext(CommandsContext);
   useEffect(() => {
@@ -53,7 +54,9 @@ export const BiliBlock = (config) => {
               e.stopPropagation();
               e.preventDefault();
 
-              const newUrl = getUrl((e.target as any).value);
+              const newUrl = safeBilibiliEmbedUrl(
+                getUrl((e.target as any).value)
+              );
               if (newUrl) {
                 Transforms.setNodes(
                   editor,

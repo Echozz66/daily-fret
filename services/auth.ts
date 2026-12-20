@@ -25,6 +25,19 @@ async function verify(req: NextApiRequest, res) {
   }
 }
 
+export async function readAuthUser(req: NextApiRequest) {
+  const tokenHeaderKey = "authorization-auth";
+  const token = req.headers[tokenHeaderKey] as string;
+  if (!token) return null;
+
+  try {
+    await ensureReplicaSecrets();
+    return jwt.verify(token, getAuthSecret()) as any;
+  } catch {
+    return null;
+  }
+}
+
 export function jwtAuth(handler) {
   return async (req: NextApiRequest & { user?: any }, res) => {
     const user = await verify(req, res);

@@ -189,6 +189,7 @@ class LocalQuery implements PromiseLike<Result> {
           for (const part of parts) {
             const match = part.match(/^([a-z0-9_]+)\.ilike\.(.*)$/i);
             if (!match) continue;
+            if (match[1] !== "name" && match[1] !== "content") continue;
             params.push(match[2]);
             orClauses.push(`${quoteIdent(match[1])} ILIKE $${params.length}`);
           }
@@ -215,6 +216,13 @@ class LocalQuery implements PromiseLike<Result> {
       }
       return next;
     });
+  }
+
+  private returningSql() {
+    if (!(this.returning || this.wantSingle)) return "";
+    const { fields } = parseSelect(this.selectColumns);
+    if (!fields.length || fields[0] === "*") return " RETURNING *";
+    return ` RETURNING ${fields.map(quoteIdent).join(", ")}`;
   }
 
   private finish(rows: Row[], count: number | null): Result {
@@ -285,7 +293,7 @@ class LocalQuery implements PromiseLike<Result> {
       const params = keys.map((key) => serializeValue(row[key]));
       const columns = keys.map(quoteIdent).join(", ");
       const placeholders = keys.map((_, i) => `$${i + 1}`).join(", ");
-      const returning = this.returning || this.wantSingle ? " RETURNING *" : "";
+      const returning = this.returningSql();
       const result = await sql<Row>(
         `INSERT INTO ${quoteIdent(this.table)} (${columns}) VALUES (${placeholders})${returning}`,
         params
@@ -306,7 +314,7 @@ class LocalQuery implements PromiseLike<Result> {
       .map((key, i) => `${quoteIdent(key)} = $${i + 1}`)
       .join(", ");
     const where = this.whereClause(params);
-    const returning = this.returning || this.wantSingle ? " RETURNING *" : "";
+    const returning = this.returningSql();
     const rows = await sql<Row>(
       `UPDATE ${quoteIdent(this.table)} SET ${sets}${where}${returning}`,
       params
@@ -320,7 +328,7 @@ class LocalQuery implements PromiseLike<Result> {
   private async runDelete(): Promise<Result> {
     const params: unknown[] = [];
     const where = this.whereClause(params);
-    const returning = this.returning || this.wantSingle ? " RETURNING *" : "";
+    const returning = this.returningSql();
     const rows = await sql<Row>(
       `DELETE FROM ${quoteIdent(this.table)}${where}${returning}`,
       params
