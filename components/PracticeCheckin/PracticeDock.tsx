@@ -4,16 +4,22 @@ import { useRouter } from "next/router";
 const ITEMS = [
   { href: "/", label: "首页", match: (path: string) => path === "/" },
   {
-    href: "/?record=1",
-    label: "录制",
-    match: () => false,
+    href: "/practice",
+    label: "练习",
+    match: (path: string) =>
+      path === "/practice" || path === "/guitar-practice" || path === "/chord",
   },
   {
-    href: "/metronome",
-    label: "节拍",
-    match: (path: string) => path === "/metronome",
+    href: "/record",
+    label: "录制",
+    match: (path: string) => path === "/record",
   },
-  { href: "/tuner", label: "调音", match: (path: string) => path === "/tuner" },
+  {
+    href: "/tools",
+    label: "工具",
+    match: (path: string) =>
+      path === "/tools" || path === "/metronome" || path === "/tuner",
+  },
 ] as const;
 
 export function PracticeDock() {

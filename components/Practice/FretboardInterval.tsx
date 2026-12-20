@@ -1,4 +1,8 @@
-import { GuitarEditor } from "@/components/ChordEditor/GuitarEditor";
+import {
+  GuitarEditor,
+  displayFretRange,
+} from "@/components/ChordEditor/GuitarEditor";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import {
   getAbsoluteInterval,
   absoluteIntervalToNote,
@@ -26,6 +30,7 @@ import { appStore } from "@/stores/store";
 
 export const Fretboard = () => {
   const { t } = useTranslation("practice");
+  const mobile = useIsMobile();
   const { state, synthRef, resetStats } = usePracticeState(
     () => ({
       intervals: [3, 4, 5, 7, 10, 11], // 默认选择小三、纯五、小七
@@ -313,24 +318,18 @@ export const Fretboard = () => {
   );
 
   const renderGuitarFretboard = () => {
-    // 计算最优指法组合，选择纵向距离最小的
-    let minFret = Math.min(...guitarPositions.map((p) => p.fret)) - 1;
-    minFret = minFret < 0 ? 0 : minFret;
-    const maxFret = minFret + 5;
-
-    // 创建 InstrumentData 对象
     const instrumentData = {
       instrument: "guitar" as const,
-      range: {
-        start: minFret,
-        end: maxFret,
-      },
+      range: displayFretRange(
+        guitarPositions.map((position) => position.fret),
+        mobile
+      ),
       guitarData: guitarPositions,
       userSelectedRoot: null,
     };
 
     return (
-      <div className="guitar-display text-center">
+      <div className="guitar-display w-full text-center">
         <h2>{t("选择两个音的音程")}</h2>
         {/* <button onClick={() => update({})}>update</button> */}
         <div className="pr-4">

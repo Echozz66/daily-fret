@@ -81,10 +81,10 @@ export function buildHistoryPlan(input: {
       href: ACTIVITY_HREF[key] ?? "/practice",
       primary: true,
     });
-    actions.push({ label: "调音", href: "/tuner" });
+    actions.push({ label: "调音", href: "/tools" });
   } else if (recordingDays === 0) {
     actions.push({ label: "和弦图", href: "/chord", primary: true });
-    actions.push({ label: "调音", href: "/tuner" });
+    actions.push({ label: "调音", href: "/tools" });
   } else {
     actions.push({ label: "视唱练耳", href: "/practice" });
     actions.push({ label: "和弦图", href: "/chord" });

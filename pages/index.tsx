@@ -8,7 +8,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSnapshot } from "valtio";
 import { appStore } from "@/stores/store";
 import { LoginOrRegist } from "@/components/LoginOrRegist";
-import { PracticeRecorder } from "@/components/PracticeCheckin/PracticeRecorder";
 import { RecordingPlayer } from "@/components/PracticeCheckin/RecordingPlayer";
 import { localDateStr } from "@/utils/practiceDate";
 import { practiceGet, practicePost } from "@/utils/practiceApi";
@@ -60,9 +59,6 @@ export default function Home() {
   const [data, setData] = useState<MonthData | null>(null);
   const [plan, setPlan] = useState<PlanData | null>(null);
   const [note, setNote] = useState("");
-  const [recorderMode, setRecorderMode] = useState<"video" | "audio" | null>(
-    null
-  );
   const loggedIn = Boolean(user?.name);
 
   const reload = useCallback(async () => {
@@ -96,10 +92,12 @@ export default function Home() {
 
   useEffect(() => {
     const record = router.query.record;
-    if (!loggedIn) return;
-    if (record === "1" || record === "video") setRecorderMode("video");
-    if (record === "audio") setRecorderMode("audio");
-  }, [router.query.record, loggedIn]);
+    if (record === "audio") {
+      router.replace("/record?mode=audio").catch(() => undefined);
+    } else if (record === "1" || record === "video") {
+      router.replace("/record?mode=video").catch(() => undefined);
+    }
+  }, [router, router.query.record]);
 
   const cells = useMemo(() => {
     const [y, m] = month.split("-").map(Number);
@@ -132,13 +130,6 @@ export default function Home() {
       await reload();
     } catch (err) {
       message.error(err instanceof Error ? err.message : "保存失败");
-    }
-  }
-
-  function closeRecorder() {
-    setRecorderMode(null);
-    if (router.query.record) {
-      router.replace("/", undefined, { shallow: true }).catch(() => undefined);
     }
   }
 
@@ -270,20 +261,18 @@ export default function Home() {
 
             {selected === today && (
               <div className="mt-4 grid grid-cols-2 gap-3">
-                <button
-                  type="button"
+                <Link
+                  href="/record?mode=video"
                   className="flex h-16 items-center justify-center rounded border border-[#e6e5e0] bg-[#f2f1ed] text-[#26251e]"
-                  onClick={() => setRecorderMode("video")}
                 >
                   录像
-                </button>
-                <button
-                  type="button"
+                </Link>
+                <Link
+                  href="/record?mode=audio"
                   className="flex h-16 items-center justify-center rounded border border-[#e6e5e0] bg-[#f2f1ed] text-[#26251e]"
-                  onClick={() => setRecorderMode("audio")}
                 >
                   录音
-                </button>
+                </Link>
               </div>
             )}
 
@@ -374,28 +363,21 @@ export default function Home() {
                 </Link>
               ))}
               <Link
-                href="/metronome"
+                href="/record"
                 className="flex h-11 items-center justify-center rounded-md border border-[#e6e5e0] bg-[#f2f1ed] text-sm text-[#26251e]"
               >
-                节拍
+                录制
               </Link>
               <Link
-                href="/tuner"
+                href="/tools"
                 className="flex h-11 items-center justify-center rounded-md border border-[#e6e5e0] bg-[#f2f1ed] text-sm text-[#26251e]"
               >
-                调音
+                节拍调音
               </Link>
             </div>
           </aside>
         </div>
       )}
-
-      <PracticeRecorder
-        open={recorderMode !== null}
-        initialMode={recorderMode ?? "video"}
-        onClose={closeRecorder}
-        onUploaded={() => reload().catch(() => undefined)}
-      />
     </div>
   );
 }

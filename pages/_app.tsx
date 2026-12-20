@@ -76,10 +76,14 @@ type AppPropsWithLayout = AppProps & {
 function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
   const isHome = router.route === "/";
   const mobile = useIsMobile();
-  const practiceRoute = ["/", "/metronome", "/tuner"].includes(router.pathname);
-  const practiceSurface = ["/", "/metronome", "/tuner"].includes(
-    router.pathname
-  );
+  const practiceRoute = [
+    "/",
+    "/tools",
+    "/record",
+    "/metronome",
+    "/tuner",
+  ].includes(router.pathname);
+  const practiceSurface = practiceRoute;
   const [loading, setLoading] = useState(true);
 
   // Ref to access current router in callbacks
@@ -451,8 +455,6 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
           <UniversalSearchFloat />
           {!practiceRoute && !mobile && <GlobalShare />}
           {!practiceRoute && !mobile && <GlobalPiano />}
-          <div className="h-20"></div>
-          <div className="h-16 md:hidden" aria-hidden />
           <Footer dark={practiceSurface} />
         </div>
 

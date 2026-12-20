@@ -53,6 +53,29 @@ body {
   margin: 0;
 }
 
+.root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.guitar-display,
+.fret-panel {
+  width: min(920px, calc(100vw - 32px));
+}
+
+.ant-space-item:has(.guitar-display) {
+  width: 100%;
+}
+
+@media (max-width: 767px) {
+  .root > footer {
+    padding-bottom: calc(
+      5.75rem + var(--safe-area-inset-bottom, 0px)
+    ) !important;
+  }
+}
+
 .practice-surface {
   min-height: 100vh;
   background: #f7f7f4;

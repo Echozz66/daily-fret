@@ -15,7 +15,7 @@ import { useTranslation } from "next-i18next";
 import _ from "lodash";
 import styles from "./index.module.scss";
 import classNames from "classnames";
-import { isMobile } from "@/utils/env";
+import { useIsMobile } from "@/hooks/useIsMobile";
 
 import AbcStaffNotation from "@/components/StaffNotation";
 import { planActions, planStore } from "@/stores/planStore";
@@ -159,6 +159,7 @@ export const PracticeComponent = ({
   const locale = i18n.language;
   const { all, pass, current } = useSnapshot(state);
   const [settingsVisible, setSettingsVisible] = useState(false);
+  const mobile = useIsMobile();
   const correctAnswer = getCorrectAnswer();
   const currentAnswer = getCurrentAnswer();
 
@@ -183,7 +184,7 @@ export const PracticeComponent = ({
           </span>
         }
         extra={
-          isMobile() ? (
+          mobile ? (
             <Button
               icon={<SettingOutlined />}
               onClick={() => setSettingsVisible(true)}
@@ -276,7 +277,7 @@ export const PracticeComponent = ({
           ) : null}
         </div>
       </Card>
-      {isMobile() && (
+      {mobile && (
         <Modal
           title={t("设置")}
           open={settingsVisible}

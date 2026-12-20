@@ -1,4 +1,8 @@
-import { GuitarEditor } from "@/components/ChordEditor/GuitarEditor";
+import {
+  GuitarEditor,
+  displayFretRange,
+} from "@/components/ChordEditor/GuitarEditor";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import { getNoteByStringAndFret, NOTES } from "@/utils/calc";
 import { useEffect, useMemo } from "react";
 import { getRandom } from "@/utils/number";
@@ -38,6 +42,7 @@ export const NoteIdentification = () => {
   );
 
   const { fretRange, current } = useSnapshot(state);
+  const mobile = useIsMobile();
   usePlanProgressTracker("guitar.note", state);
 
   // 获取所有可能的音符选项
@@ -96,23 +101,15 @@ export const NoteIdentification = () => {
   const renderGuitarFretboard = () => {
     if (!guitarPosition) return null;
 
-    // 计算显示范围
-    const minFret = Math.max(guitarPosition.fret - 3, 0);
-    const maxFret = guitarPosition.fret + 2;
-
-    // 创建 InstrumentData 对象
     const instrumentData = {
       instrument: "guitar" as const,
-      range: {
-        start: minFret,
-        end: maxFret,
-      },
+      range: displayFretRange([guitarPosition.fret], mobile),
       guitarData: [guitarPosition],
       userSelectedRoot: null,
     };
 
     return (
-      <div className="guitar-display text-center">
+      <div className="guitar-display w-full text-center">
         <h2>{t("识别指板上的音符")}</h2>
         <div className="pr-4">
           <GuitarEditor

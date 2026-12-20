@@ -24,7 +24,12 @@ import AbcStaffNotation from "../StaffNotation";
 import { chordStore, chordActions } from "@/stores/chordStore";
 import { useSnapshot } from "valtio";
 
-import { GuitarEditor, getNoteByStringAndFret } from "./GuitarEditor";
+import {
+  GuitarEditor,
+  displayFretRange,
+  getNoteByStringAndFret,
+} from "./GuitarEditor";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import { PianoEditor } from "./PianoEditor";
 import { appStore } from "@/stores/store";
 import { InstrumentData, AutoAccompanimentConfig } from "@/typings/chordEditor";
@@ -255,6 +260,7 @@ const getCurrentChordName = (
 
 export function ChordEditor() {
   const { t } = useTranslation("common");
+  const mobile = useIsMobile();
 
   // 本地状态
   const [newCollectionName, setNewCollectionName] = useState("");
@@ -632,7 +638,7 @@ export function ChordEditor() {
 
           <Select
             virtual={false}
-            showSearch={isMobile() ? false : true}
+            showSearch={mobile ? false : true}
             className="max-w-32 md:max-w-none"
             value={currentCollectionId}
             onChange={(value) => chordActions.setCurrentCollection(value)}
@@ -687,7 +693,7 @@ export function ChordEditor() {
             ]}
           />
           {/* 导出MIDI按钮 */}
-          {!isMobile() && currentCollectionId && (
+          {!mobile && currentCollectionId && (
             <Button
               icon={<DownloadOutlined />}
               className="w-8 md:w-auto"
@@ -865,20 +871,37 @@ export function ChordEditor() {
           <GuitarEditor
             instrumentData={currentInstrumentData}
             onDataChange={handleInstrumentDataChange}
-            fretRange={currentInstrumentData.range}
+            fretRange={
+              mobile &&
+              (currentInstrumentData.range?.end ?? 0) -
+                (currentInstrumentData.range?.start ?? 0) ===
+                3
+                ? currentInstrumentData.range
+                : displayFretRange(
+                    (currentInstrumentData.guitarData ?? []).map(
+                      (note) => note.fret
+                    ),
+                    mobile
+                  )
+            }
             onDownFret={() => {
+              const start = currentInstrumentData?.range?.start ?? 0;
               chordActions.updateInstrumentData({
                 range: {
-                  start: (currentInstrumentData?.range?.start ?? 0) + 1,
-                  end: (currentInstrumentData?.range?.end ?? 5) + 1,
+                  start: start + 1,
+                  end: start + 4,
                 },
               });
             }}
             onUpFret={() => {
+              const start = Math.max(
+                0,
+                (currentInstrumentData?.range?.start ?? 0) - 1
+              );
               chordActions.updateInstrumentData({
                 range: {
-                  start: (currentInstrumentData?.range?.start ?? 0) - 1,
-                  end: (currentInstrumentData?.range?.end ?? 5) - 1,
+                  start,
+                  end: start + 3,
                 },
               });
             }}

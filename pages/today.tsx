@@ -6,9 +6,11 @@ export default function TodayRedirect() {
   useEffect(() => {
     const record = router.query.record;
     const target =
-      record === "1" || record === "video" || record === "audio"
-        ? `/?record=${record}`
-        : "/";
+      record === "audio"
+        ? "/record?mode=audio"
+        : record === "1" || record === "video"
+          ? "/record?mode=video"
+          : "/";
     router.replace(target).catch(() => undefined);
   }, [router]);
   return null;

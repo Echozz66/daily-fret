@@ -18,9 +18,13 @@ const MenuLink = ({ href, children }) => {
 
 export const Header: React.FC = () => {
   const router = useRouter();
-  const practiceSurface = ["/", "/metronome", "/tuner"].includes(
-    router.pathname
-  );
+  const practiceSurface = [
+    "/",
+    "/tools",
+    "/record",
+    "/metronome",
+    "/tuner",
+  ].includes(router.pathname);
   const state = useContext(StateContext);
   const { user } = useSnapshot(state);
   const { isInit, syncing } = useSnapshot(appStore);
@@ -57,7 +61,7 @@ export const Header: React.FC = () => {
       },
       {
         key: "practice",
-        label: "练耳指板",
+        label: "练习",
         children: [
           {
             key: "sight-singing",
@@ -71,19 +75,19 @@ export const Header: React.FC = () => {
             key: "plan",
             label: <MenuLink href="/plan">练习计划</MenuLink>,
           },
-          {
-            key: "metronome",
-            label: <MenuLink href="/metronome">节拍器</MenuLink>,
-          },
-          {
-            key: "tuner",
-            label: <MenuLink href="/tuner">调音器</MenuLink>,
-          },
         ],
       },
       {
         key: "chord",
         label: <MenuLink href="/chord">和弦图</MenuLink>,
+      },
+      {
+        key: "record",
+        label: <MenuLink href="/record">录制</MenuLink>,
+      },
+      {
+        key: "tools",
+        label: <MenuLink href="/tools">节拍调音</MenuLink>,
       },
       {
         key: "setting",
@@ -97,7 +101,7 @@ export const Header: React.FC = () => {
       },
       {
         key: "practice",
-        label: "练耳指板",
+        label: "练习",
         children: [
           {
             key: "sight-singing",
@@ -111,19 +115,19 @@ export const Header: React.FC = () => {
             key: "plan",
             label: <MenuLink href="/plan">练习计划</MenuLink>,
           },
-          {
-            key: "metronome",
-            label: <MenuLink href="/metronome">节拍器</MenuLink>,
-          },
-          {
-            key: "tuner",
-            label: <MenuLink href="/tuner">调音器</MenuLink>,
-          },
         ],
       },
       {
         key: "chord",
         label: <MenuLink href="/chord">和弦图</MenuLink>,
+      },
+      {
+        key: "record",
+        label: <MenuLink href="/record">录制</MenuLink>,
+      },
+      {
+        key: "tools",
+        label: <MenuLink href="/tools">节拍调音</MenuLink>,
       },
       {
         key: "setting",
@@ -149,20 +153,11 @@ export const Header: React.FC = () => {
       }}
     >
       <div
-        className="relative flex items-center justify-between px-4 text-sm"
+        className="relative flex items-center justify-end px-4 text-sm"
         style={{
           height: "var(--app-header-height)",
         }}
       >
-        <a
-          href="https://github.com/moayuisuda"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="hidden font-mono font-thin text-inherit md:block"
-        >
-          BY MOAYUISUDA
-        </a>
-
         <Space align="center">
           <Menu
             overflowedIndicator={<UnorderedListOutlined />}

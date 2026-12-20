@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useRef } from "react";
-import _ from "lodash";
 import { Button } from "antd";
 
 import { Note } from "./index";
@@ -11,7 +10,7 @@ import {
   getScaleDegree,
   playChord,
 } from "@/utils/calc";
-import { DownOutlined, UpOutlined } from "@ant-design/icons";
+import { LeftOutlined, RightOutlined } from "@ant-design/icons";
 import { isMobile } from "@/utils/env";
 
 // 定义吉他标准调弦（带八度信息）
@@ -216,80 +215,50 @@ export function GuitarEditor({
     return getScaleDegree(currentNote, rootNote);
   };
 
-  // 左侧操作按钮
-  const getFretItem = (fretIndex) => {
-    if (fretIndex === 0)
-      return (
-        <div
-          key={fretIndex}
-          className="h-12 flex items-center justify-center text-sm font-medium"
-        >
-          {showFretBtn && (
-            <Button
-              style={{
-                marginBottom: -40,
-              }}
-              className="do-not-screenshot"
-              onClick={onUpFret}
-              size="small"
-              icon={<UpOutlined />}
-            ></Button>
-          )}
-        </div>
-      );
-    if (fretIndex === fretCount + 1)
-      return (
-        <div
-          key={fretIndex}
-          className="h-0 flex items-center justify-center text-sm font-medium"
-        >
-          {showFretBtn && (
-            <Button
-              style={{
-                marginTop: 10,
-              }}
-              className="do-not-screenshot"
-              onClick={onDownFret}
-              size="small"
-              icon={<DownOutlined />}
-            ></Button>
-          )}
-        </div>
-      );
-    return (
-      <div
-        key={fretIndex}
-        className="h-12 flex items-center justify-center text-sm font-medium text-amber-800"
-      >
-        {fretIndex + startFret}
-      </div>
-    );
-  };
+  const visibleFrets = Array.from(
+    { length: fretCount },
+    (_, fretIndex) => fretIndex + startFret + 1
+  );
+  const showShiftButtons = showFretBtn && fretCount < 12;
 
   return (
-    <div className="editor flex flex-col justify-center items-center">
-      <div className="fret-panel bg-white w-80 mx-auto px-8">
-        {/* 指板 - 垂直布局 */}
-        <div className="flex relative">
-          {/* 品位数字 - 现在在左侧 */}
-          <div className="flex flex-col border-r border-amber-300 w-10">
-            {Array.from({ length: fretCount + 2 }).map((_, fretIndex) =>
-              getFretItem(fretIndex)
-            )}
+    <div className="editor flex w-full flex-col items-center justify-center">
+      <div className="fret-panel bg-white px-2 md:px-4">
+        {showShiftButtons && (
+          <div className="mb-2 flex justify-end gap-2 do-not-screenshot">
+            <Button
+              size="small"
+              icon={<LeftOutlined />}
+              onClick={onUpFret}
+              aria-label="上一品"
+            />
+            <Button
+              size="small"
+              icon={<RightOutlined />}
+              onClick={onDownFret}
+              aria-label="下一品"
+            />
           </div>
-
-          {/* 弦 - 现在作为列 */}
-          <div className="fretboard w-40 border border-amber-200 rounded-md flex-1 flex">
-            {customTuning.map((string, stringIndex) => (
-              <div
-                key={stringIndex}
-                className="flex-1 flex flex-col border-r border-amber-200 last:border-r-0"
-              >
-                {/* 空弦（0品） */}
+        )}
+        <div className="flex pl-8 text-xs text-amber-800">
+          {visibleFrets.map((fret) => (
+            <div key={fret} className="flex-1 text-center">
+              {fret}
+            </div>
+          ))}
+        </div>
+        <div className="relative flex border border-amber-200">
+          <div className="flex w-8 flex-col">
+            {customTuning.map((string, stringIndex) => {
+              const openSelected = selectedNotes.some(
+                (note) => note.string === stringIndex && note.fret === 0
+              );
+              return (
                 <div
-                  className="relative h-12 border-t-0 border-l-0 border-r-0 border-b-2 border-solid"
+                  key={stringIndex}
+                  className="relative h-8"
                   onClick={() =>
-                    isMobile() ? _.noop : toggleNote(stringIndex, 0)
+                    isMobile() ? undefined : toggleNote(stringIndex, 0)
                   }
                   onTouchEnd={() => toggleNote(stringIndex, 0)}
                   onDoubleClick={(e) => {
@@ -300,7 +269,7 @@ export function GuitarEditor({
                   <div className="absolute inset-0 flex items-center justify-center">
                     {editingString === stringIndex ? (
                       <input
-                        className="w-8 h-8 text-center border border-amber-500 rounded-md text-sm"
+                        className="h-7 w-7 rounded-md border border-amber-500 text-center text-sm"
                         value={customTuning[stringIndex].name}
                         autoFocus
                         onClick={(e) => e.stopPropagation()}
@@ -319,16 +288,20 @@ export function GuitarEditor({
                           }
                         }}
                       />
-                    ) : selectedNotes.some(
-                        (note) => note.string === stringIndex && note.fret === 0
-                      ) ? (
-                      <div className="absolute z-10 w-6 h-6 rounded-full bg-primary flex items-center justify-center text-white text-xs">
-                        {displayNoteName(
-                          getNoteByStringAndFret(stringIndex, 0, customTuning)
-                        )}
+                    ) : openSelected ? (
+                      <div className="z-10 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-xs text-white">
+                        {showNoteName
+                          ? displayNoteName(
+                              getNoteByStringAndFret(
+                                stringIndex,
+                                0,
+                                customTuning
+                              )
+                            )
+                          : ""}
                       </div>
                     ) : (
-                      <div className="text-sm text-gray-600 font-bold">
+                      <div className="text-xs font-bold text-gray-600">
                         {displayNoteName(
                           getNoteByStringAndFret(stringIndex, 0, customTuning)
                         )}
@@ -336,114 +309,80 @@ export function GuitarEditor({
                     )}
                   </div>
                 </div>
-
-                {/* 其他品位 */}
-                {Array.from({ length: fretCount }).map((_v, fretIndex) => {
-                  const actualFret = fretIndex + startFret + 1;
+              );
+            })}
+          </div>
+          <div className="w-1.5 bg-stone-700" />
+          <div className="relative flex min-w-0 flex-1">
+            {visibleFrets.map((actualFret) => (
+              <div
+                key={actualFret}
+                className="flex flex-1 flex-col border-r border-amber-300 last:border-r-0"
+              >
+                {customTuning.map((_note, stringIndex) => {
                   const isSelected = selectedNotes.some(
                     (note) =>
                       note.string === stringIndex && note.fret === actualFret
                   );
-
                   return (
                     <div
-                      key={fretIndex}
-                      className={`relative h-12`}
+                      key={stringIndex}
+                      className="relative h-8"
                       onClick={() =>
                         isMobile()
-                          ? _.noop
+                          ? undefined
                           : toggleNote(stringIndex, actualFret)
                       }
                       onTouchEnd={() => toggleNote(stringIndex, actualFret)}
                     >
-                      <div className="absolute border-l-0 border-r-0 border-t-0 border-solid border-primary inset-0 flex items-center justify-center">
-                        <>
-                          <div className="absolute h-full w-[2px] bg-amber-700 opacity-30"></div>
-                          {isSelected ? (
-                            <div className="absolute z-10 w-6 h-6 rounded-full bg-primary flex items-center justify-center text-white text-xs">
-                              {showNoteName
-                                ? displayNoteName(
-                                    getNoteByStringAndFret(
-                                      stringIndex,
-                                      actualFret,
-                                      customTuning
-                                    )
-                                  )
-                                : ""}
-                            </div>
-                          ) : null}
-                        </>
-                      </div>
+                      <div className="absolute inset-x-0 top-1/2 h-[2px] -translate-y-1/2 bg-amber-700 opacity-40" />
+                      {isSelected ? (
+                        <div className="absolute left-1/2 top-1/2 z-10 flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-primary text-xs text-white">
+                          {showNoteName
+                            ? displayNoteName(
+                                getNoteByStringAndFret(
+                                  stringIndex,
+                                  actualFret,
+                                  customTuning
+                                )
+                              )
+                            : ""}
+                        </div>
+                      ) : null}
                     </div>
                   );
                 })}
               </div>
             ))}
-          </div>
-
-          {/* 品位标记图层 - 独立于弦的图层 */}
-          <div className="absolute inset-0 pointer-events-none">
-            <div className="flex">
-              {/* 占位品位数字区域 */}
-              <div className="w-10"></div>
-
-              {/* 品位标记区域 */}
-              <div className="flex-1 flex flex-col">
-                {/* 空弦区域占位 */}
-                <div className="h-12"></div>
-
-                {/* 品位标记 */}
-                {Array.from({ length: fretCount }).map((_v, fretIndex) => {
-                  const actualFret = fretIndex + startFret + 1;
-
-                  return (
-                    <div
-                      key={fretIndex}
-                      className="relative h-12 flex items-center justify-center"
-                    >
-                      {/* 3、5、7品单点 */}
-                      {[3, 5, 7, 9].includes(actualFret) && (
-                        <div className="w-3 h-3 rounded-full bg-amber-600 opacity-50"></div>
-                      )}
-
-                      {/* 9品双点 */}
-                      {actualFret === 12 && (
-                        <div className="flex gap-24">
-                          <div className="w-3 h-3 rounded-full bg-amber-600 opacity-50"></div>
-                          <div className="w-3 h-3 rounded-full bg-amber-600 opacity-50"></div>
-                        </div>
-                      )}
+            <div className="pointer-events-none absolute inset-0 flex">
+              {visibleFrets.map((actualFret) => (
+                <div
+                  key={actualFret}
+                  className="flex flex-1 items-center justify-center"
+                >
+                  {[3, 5, 7, 9].includes(actualFret) && (
+                    <div className="h-2.5 w-2.5 rounded-full bg-amber-600 opacity-40" />
+                  )}
+                  {actualFret === 12 && (
+                    <div className="flex flex-col gap-6">
+                      <div className="h-2.5 w-2.5 rounded-full bg-amber-600 opacity-40" />
+                      <div className="h-2.5 w-2.5 rounded-full bg-amber-600 opacity-40" />
                     </div>
-                  );
-                })}
-              </div>
+                  )}
+                </div>
+              ))}
             </div>
           </div>
-        </div>
-
-        {/* 度数显示区域 - 底部 */}
-        <div className="flex mt-1 border border-amber-200 rounded-md">
-          {/* 占位 */}
           {showInterval && (
-            <div className="w-10 flex items-center justify-center border-r border-amber-300 text-sm font-medium text-amber-800"></div>
-          )}
-
-          {showInterval && (
-            <div className="flex-1 flex">
-              {customTuning.map((_, stringIndex) => {
-                const currNote = selectedNotes.find(
-                  (note) => note.string === stringIndex
-                );
-
-                if (currNote)
-                  return (
-                    <div className="p-1 text-center flex-1" key={stringIndex}>
-                      {getStringDegree(stringIndex)}
-                    </div>
-                  );
-                else
-                  return <div className="p-1 flex-1" key={stringIndex}></div>;
-              })}
+            <div className="flex w-8 flex-col">
+              {customTuning.map((_, stringIndex) => (
+                <div
+                  key={stringIndex}
+                  className="flex h-8 items-center justify-center text-xs text-amber-800"
+                >
+                  {getStringDegree(stringIndex)}
+                </div>
+              ))}
             </div>
           )}
         </div>
@@ -485,6 +424,23 @@ export function GuitarEditor({
       )}
     </div>
   );
+}
+
+export function displayFretRange(frets: number[], mobile: boolean) {
+  const fretted = frets.filter((fret) => fret > 0);
+  const highest = fretted.length ? Math.max(...fretted) : 0;
+  if (!mobile) {
+    if (highest <= 12) return { start: 0, end: 12 };
+    return { start: highest - 12, end: highest };
+  }
+  const span = 3;
+  if (!fretted.length) return { start: 0, end: span };
+  const min = Math.min(...fretted);
+  const max = Math.max(...fretted);
+  let firstVisible = min;
+  if (max - min + 1 > span) firstVisible = max - span + 1;
+  const start = Math.max(0, firstVisible - 1);
+  return { start, end: start + span };
 }
 
 // 导出getNoteByStringAndFret函数供其他组件使用
