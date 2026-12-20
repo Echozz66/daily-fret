@@ -3,11 +3,7 @@ import { IncomingForm } from "formidable";
 import { readFile } from "node:fs/promises";
 import { v4 } from "uuid";
 import { readAuthUser } from "@/services/auth";
-import {
-  insertRecording,
-  saveRecordingFile,
-  upsertCheckin,
-} from "@/services/practiceStore";
+import { insertRecording, upsertCheckin } from "@/services/practiceStore";
 import { acceptPracticeDay } from "@/utils/practiceDate";
 import { allowRequest } from "@/services/rateLimit";
 
@@ -80,11 +76,6 @@ export default async function handler(
     return res.status(400).json({ error: "INVALID_SIZE" });
   }
 
-  try {
-    await saveRecordingFile(storageName, bytes);
-  } catch {
-    return res.status(500).json({ error: "SAVE_FAILED" });
-  }
   const recording = await insertRecording({
     userId: Number(user.id),
     practicedOn,
@@ -94,6 +85,7 @@ export default async function handler(
     size: bytes.byteLength,
     durationSeconds,
     storageName,
+    content: bytes,
   });
 
   const minutes = durationSeconds

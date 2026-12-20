@@ -1,5 +1,3 @@
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { sql } from "./db";
 import { calcStreak, todayShanghai } from "@/utils/practiceDate";
 
@@ -22,6 +20,7 @@ export type RecordingRow = {
   size: number;
   duration_seconds: number | null;
   storage_name: string;
+  content?: Buffer | Uint8Array | null;
   created_at: string;
 };
 
@@ -31,21 +30,8 @@ export type ActivityRow = {
   seconds: number;
 };
 
-const RECORDING_DIR = path.join(process.cwd(), ".data", "practice-recordings");
-
-export function recordingPath(storageName: string) {
-  const filePath = path.resolve(RECORDING_DIR, storageName);
-  if (!filePath.startsWith(path.resolve(RECORDING_DIR) + path.sep)) {
-    throw new Error("INVALID_STORAGE_NAME");
-  }
-  return filePath;
-}
-
-export async function saveRecordingFile(storageName: string, bytes: Buffer) {
-  const filePath = recordingPath(storageName);
-  await mkdir(path.dirname(filePath), { recursive: true });
-  await writeFile(filePath, bytes);
-}
+const RECORDING_COLUMNS =
+  "id, user_id, practiced_on, kind, title, mime, size, duration_seconds, storage_name, created_at";
 
 export async function getToday(userId: number, day: string) {
   const [checkins, recordings] = await Promise.all([
@@ -54,7 +40,7 @@ export async function getToday(userId: number, day: string) {
       [userId, day]
     ),
     sql<RecordingRow>(
-      "select * from practice_recording where user_id = $1 and practiced_on = $2 order by created_at desc",
+      `select ${RECORDING_COLUMNS} from practice_recording where user_id = $1 and practiced_on = $2 order by created_at desc`,
       [userId, day]
     ),
   ]);
@@ -71,7 +57,7 @@ export async function getMonth(userId: number, month: string) {
       [userId, start, end]
     ),
     sql<RecordingRow>(
-      "select * from practice_recording where user_id = $1 and practiced_on >= $2 and practiced_on < $3 order by created_at desc",
+      `select ${RECORDING_COLUMNS} from practice_recording where user_id = $1 and practiced_on >= $2 and practiced_on < $3 order by created_at desc`,
       [userId, start, end]
     ),
     sql<{ practiced_on: string }>(
@@ -157,12 +143,13 @@ export async function insertRecording(input: {
   size: number;
   durationSeconds: number | null;
   storageName: string;
+  content: Buffer;
 }) {
   const rows = await sql<RecordingRow>(
     `insert into practice_recording
-      (user_id, practiced_on, kind, title, mime, size, duration_seconds, storage_name)
-     values ($1, $2, $3, $4, $5, $6, $7, $8)
-     returning *`,
+      (user_id, practiced_on, kind, title, mime, size, duration_seconds, storage_name, content)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+     returning ${RECORDING_COLUMNS}`,
     [
       input.userId,
       input.practicedOn,
@@ -172,6 +159,7 @@ export async function insertRecording(input: {
       input.size,
       input.durationSeconds,
       input.storageName,
+      input.content,
     ]
   );
   return rows[0];
@@ -179,7 +167,7 @@ export async function insertRecording(input: {
 
 export async function getRecording(userId: number, id: number) {
   const rows = await sql<RecordingRow>(
-    "select * from practice_recording where id = $1 and user_id = $2 limit 1",
+    `select ${RECORDING_COLUMNS}, content from practice_recording where id = $1 and user_id = $2 limit 1`,
     [id, userId]
   );
   return rows[0] ?? null;
@@ -192,7 +180,7 @@ export async function recentHistory(userId: number) {
       [userId]
     ),
     sql<RecordingRow>(
-      "select * from practice_recording where user_id = $1 order by practiced_on desc, created_at desc limit 30",
+      `select ${RECORDING_COLUMNS} from practice_recording where user_id = $1 order by practiced_on desc, created_at desc limit 30`,
       [userId]
     ),
     sql<ActivityRow>(

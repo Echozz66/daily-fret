@@ -1,8 +1,8 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { createReadStream } from "node:fs";
-import { stat } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { readAuthUser } from "@/services/auth";
-import { getRecording, recordingPath } from "@/services/practiceStore";
+import { getRecording } from "@/services/practiceStore";
 
 export default async function handler(
   req: NextApiRequest,
@@ -22,14 +22,22 @@ export default async function handler(
   const recording = await getRecording(Number(user.id), id);
   if (!recording) return res.status(404).json({ error: "NOT_FOUND" });
 
-  const filePath = recordingPath(recording.storage_name);
-  try {
-    const info = await stat(filePath);
-    res.setHeader("Content-Type", recording.mime);
-    res.setHeader("Content-Length", String(info.size));
-    res.setHeader("Cache-Control", "private, max-age=60");
-    createReadStream(filePath).pipe(res);
-  } catch {
-    return res.status(404).json({ error: "FILE_MISSING" });
+  let bytes: Buffer | null = null;
+  if (recording.content) {
+    bytes = Buffer.isBuffer(recording.content)
+      ? recording.content
+      : Buffer.from(recording.content);
+  } else if (recording.storage_name) {
+    const root = path.resolve(process.cwd(), ".data", "practice-recordings");
+    const filePath = path.resolve(root, recording.storage_name);
+    if (filePath.startsWith(root + path.sep)) {
+      bytes = await readFile(filePath).catch(() => null);
+    }
   }
+  if (!bytes) return res.status(404).json({ error: "FILE_MISSING" });
+
+  res.setHeader("Content-Type", recording.mime);
+  res.setHeader("Content-Length", String(bytes.byteLength));
+  res.setHeader("Cache-Control", "private, max-age=60");
+  res.status(200).send(bytes);
 }
