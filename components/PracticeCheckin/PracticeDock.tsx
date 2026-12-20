@@ -2,14 +2,9 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 
 const ITEMS = [
-  { href: "/today", label: "打卡", match: (path: string) => path === "/today" },
+  { href: "/", label: "首页", match: (path: string) => path === "/" },
   {
-    href: "/calendar",
-    label: "日历",
-    match: (path: string) => path === "/calendar",
-  },
-  {
-    href: "/today?record=1",
+    href: "/?record=1",
     label: "录制",
     match: () => false,
   },
@@ -31,7 +26,7 @@ export function PracticeDock() {
       style={{ paddingBottom: "var(--safe-area-inset-bottom, 0px)" }}
       aria-label="练习"
     >
-      <div className="grid grid-cols-5">
+      <div className="grid grid-cols-4">
         {ITEMS.map((item) => {
           const active = item.match(path);
           return (

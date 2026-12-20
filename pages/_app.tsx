@@ -76,19 +76,10 @@ type AppPropsWithLayout = AppProps & {
 function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
   const isHome = router.route === "/";
   const mobile = useIsMobile();
-  const practiceRoute = [
-    "/",
-    "/today",
-    "/calendar",
-    "/metronome",
-    "/tuner",
-  ].includes(router.pathname);
-  const practiceSurface = [
-    "/today",
-    "/calendar",
-    "/metronome",
-    "/tuner",
-  ].includes(router.pathname);
+  const practiceRoute = ["/", "/metronome", "/tuner"].includes(router.pathname);
+  const practiceSurface = ["/", "/metronome", "/tuner"].includes(
+    router.pathname
+  );
   const [loading, setLoading] = useState(true);
 
   // Ref to access current router in callbacks

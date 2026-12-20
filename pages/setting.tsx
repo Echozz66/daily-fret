@@ -1,6 +1,6 @@
 import { Together } from "@/components/Together";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
-import { Card, Divider, Button, Modal, message, Select, Switch } from "antd";
+import { Card, Divider, Button, Modal, message, Switch } from "antd";
 import { useTranslation } from "next-i18next";
 import { serverSideTranslations } from "next-i18next/serverSideTranslations";
 import { GetStaticProps } from "next";
@@ -16,7 +16,7 @@ export default function SettingPage() {
   const [isForcing, setIsForcing] = useState(false);
   const [isClearModalVisible, setIsClearModalVisible] = useState(false);
   const [isClearing, setIsClearing] = useState(false);
-  const { practiceSkin, nightMode } = useSnapshot(appStore);
+  const { nightMode } = useSnapshot(appStore);
 
   // 强制推送版本功能
   const handleForcePushVersion = async () => {
@@ -73,26 +73,6 @@ export default function SettingPage() {
           <Switch
             checked={nightMode}
             onChange={(v) => (appStore.nightMode = v)}
-          />
-        </div>
-      </Card>
-
-      <Card className="mb-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <div>{t("练习皮肤")}</div>
-            <div className="text-sm text-gray-500 mt-1 pr-4">
-              {t("用于练习界面外观切换")}
-            </div>
-          </div>
-          <Select
-            value={practiceSkin}
-            onChange={(v) => (appStore.practiceSkin = v as any)}
-            options={[
-              { value: "default", label: t("默认") },
-              { value: "roshengy", label: "roshengy" },
-            ]}
-            style={{ width: 160 }}
           />
         </div>
       </Card>

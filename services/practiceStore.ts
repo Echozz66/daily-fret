@@ -83,6 +83,7 @@ export async function getMonth(
       allDates.map((row) => row.practiced_on),
       today
     ),
+    days: allDates.length,
     checkins,
     recordings,
     activities,

@@ -9,13 +9,12 @@ import {
   Modal,
 } from "antd";
 import { QuestionCircleOutlined, SettingOutlined } from "@ant-design/icons";
-import { useEffect, useRef, useState, useLayoutEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { proxy, subscribe, useSnapshot } from "valtio";
 import { useTranslation } from "next-i18next";
 import _ from "lodash";
 import styles from "./index.module.scss";
 import classNames from "classnames";
-import { appStore } from "@/stores/store";
 import { isMobile } from "@/utils/env";
 
 import AbcStaffNotation from "@/components/StaffNotation";
@@ -30,13 +29,6 @@ const commonStyles = {
     flexShrink: 0,
     marginRight: 8,
   },
-};
-
-const resolvePracticeImageSrc = (src: string, skin: string) => {
-  if (!src || !src.startsWith("/pics/")) return src;
-  if (!skin || skin === "default") return src;
-  const filename = src.split("/").pop() as string;
-  return `/pics/${skin}/${filename}`;
 };
 
 export const CorrectStatus = ({ all, pass }) => {
@@ -166,8 +158,6 @@ export const PracticeComponent = ({
   const { t, i18n } = useTranslation("practice");
   const locale = i18n.language;
   const { all, pass, current } = useSnapshot(state);
-  const { practiceSkin } = useSnapshot(appStore);
-  const [imgSrc, setImgSrc] = useState<string>("");
   const [settingsVisible, setSettingsVisible] = useState(false);
   const correctAnswer = getCorrectAnswer();
   const currentAnswer = getCurrentAnswer();
@@ -178,9 +168,6 @@ export const PracticeComponent = ({
     currentAnswer !== undefined &&
     currentAnswer !== "" &&
     currentAnswer !== 0;
-  useLayoutEffect(() => {
-    setImgSrc(resolvePracticeImageSrc(imageSrc, practiceSkin));
-  }, [imageSrc, practiceSkin]);
   return (
     <div className={classNames("flex flex-col", styles["practice-single"])}>
       <Card
@@ -288,28 +275,6 @@ export const PracticeComponent = ({
             </Space>
           ) : null}
         </div>
-        {imageSrc && (
-          <div
-            style={
-              {
-                // marginBottom: -24,
-              }
-            }
-            className={classNames("flex justify-center mt-8", {
-              [styles.imageFeather]: practiceSkin !== "default",
-            })}
-          >
-            <img
-              className="block"
-              src={imgSrc || ""}
-              onError={(e) => {
-                if (imgSrc !== imageSrc) setImgSrc(imageSrc as string);
-              }}
-              height={300}
-              alt={imageAlt}
-            />
-          </div>
-        )}
       </Card>
       {isMobile() && (
         <Modal

@@ -48,7 +48,11 @@ export async function getStaticProps({ params: { slug }, locale }) {
     }
   }
 
-  if (!fs.existsSync(filePath)) {
+  if (
+    !fs.existsSync(filePath) ||
+    slug.join("/") === "basic/a-song" ||
+    slug.join("/") === "basic/a-song_en"
+  ) {
     return {
       notFound: true,
     };
@@ -67,11 +71,13 @@ export async function getStaticProps({ params: { slug }, locale }) {
 //获取文件路径
 export async function getStaticPaths() {
   const files = getAllPostFiles();
-  const paths = files.map((filename) => ({
-    params: {
-      slug: filename.replace(".lv", "").split(path.sep).slice(2), // 搞掉文件路径前面的"sources/posts",
-    },
-  }));
+  const paths = files
+    .filter((filename) => !filename.endsWith(`${path.sep}a-song.lv`))
+    .map((filename) => ({
+      params: {
+        slug: filename.replace(".lv", "").split(path.sep).slice(2), // 搞掉文件路径前面的"sources/posts",
+      },
+    }));
 
   return {
     paths,

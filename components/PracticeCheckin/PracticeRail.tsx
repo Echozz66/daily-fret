@@ -2,15 +2,14 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 
 const ITEMS = [
-  { href: "/today", label: "打卡" },
-  { href: "/calendar", label: "日历" },
-  { href: "/today?record=video", label: "录像" },
-  { href: "/today?record=audio", label: "录音" },
+  { href: "/", label: "首页" },
+  { href: "/?record=video", label: "录像" },
+  { href: "/?record=audio", label: "录音" },
   { href: "/metronome", label: "节拍" },
   { href: "/tuner", label: "调音" },
 ] as const;
 
-const PATHS = new Set(["/today", "/calendar", "/metronome", "/tuner"]);
+const PATHS = new Set(["/", "/metronome", "/tuner"]);
 
 export function PracticeRail() {
   const router = useRouter();

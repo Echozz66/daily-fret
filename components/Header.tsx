@@ -16,15 +16,11 @@ const MenuLink = ({ href, children }) => {
   );
 };
 
-const AUTH_PATHS = ["/post/edit", "/post/list"];
 export const Header: React.FC = () => {
   const router = useRouter();
-  const practiceSurface = [
-    "/today",
-    "/calendar",
-    "/metronome",
-    "/tuner",
-  ].includes(router.pathname);
+  const practiceSurface = ["/", "/metronome", "/tuner"].includes(
+    router.pathname
+  );
   const state = useContext(StateContext);
   const { user } = useSnapshot(state);
   const { isInit, syncing } = useSnapshot(appStore);
@@ -56,8 +52,8 @@ export const Header: React.FC = () => {
   const menuItemsMap = {
     zh: [
       {
-        key: "today",
-        label: <MenuLink href="/today">打卡</MenuLink>,
+        key: "home",
+        label: <MenuLink href="/">首页</MenuLink>,
       },
       {
         key: "practice",
@@ -76,10 +72,6 @@ export const Header: React.FC = () => {
             label: <MenuLink href="/plan">练习计划</MenuLink>,
           },
           {
-            key: "calendar",
-            label: <MenuLink href="/calendar">打卡日历</MenuLink>,
-          },
-          {
             key: "metronome",
             label: <MenuLink href="/metronome">节拍器</MenuLink>,
           },
@@ -92,16 +84,6 @@ export const Header: React.FC = () => {
       {
         key: "chord",
         label: <MenuLink href="/chord">和弦图</MenuLink>,
-      },
-      {
-        key: "lab",
-        label: t("实验室"),
-        children: [
-          {
-            key: "editor",
-            label: <MenuLink href="/post/edit">{t("编辑器")}</MenuLink>,
-          },
-        ],
       },
       {
         key: "setting",
@@ -110,8 +92,8 @@ export const Header: React.FC = () => {
     ],
     en: [
       {
-        key: "today",
-        label: <MenuLink href="/today">打卡</MenuLink>,
+        key: "home",
+        label: <MenuLink href="/">首页</MenuLink>,
       },
       {
         key: "practice",
@@ -130,10 +112,6 @@ export const Header: React.FC = () => {
             label: <MenuLink href="/plan">练习计划</MenuLink>,
           },
           {
-            key: "calendar",
-            label: <MenuLink href="/calendar">打卡日历</MenuLink>,
-          },
-          {
             key: "metronome",
             label: <MenuLink href="/metronome">节拍器</MenuLink>,
           },
@@ -146,20 +124,6 @@ export const Header: React.FC = () => {
       {
         key: "chord",
         label: <MenuLink href="/chord">和弦图</MenuLink>,
-      },
-      {
-        key: "lab",
-        label: t("实验室"),
-        children: [
-          {
-            key: "editor",
-            label: <MenuLink href="/post/edit">{t("编辑器")}</MenuLink>,
-          },
-          // {
-          //   key: "phrase",
-          //   label: <MenuLink href="/phrase">{t("乐句")}</MenuLink>,
-          // },
-        ],
       },
       {
         key: "setting",
@@ -198,19 +162,6 @@ export const Header: React.FC = () => {
         >
           BY MOAYUISUDA
         </a>
-
-        {!practiceSurface && (
-          <Link legacyBehavior href="/">
-            <img
-              className="static block h-9 w-auto cursor-pointer md:absolute"
-              src="/pics/logo.svg"
-              alt=""
-              style={{
-                left: "calc(50% - 70px)",
-              }}
-            />
-          </Link>
-        )}
 
         <Space align="center">
           <Menu
