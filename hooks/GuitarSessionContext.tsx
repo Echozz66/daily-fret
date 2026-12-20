@@ -20,11 +20,11 @@ const GuitarSessionContext = createContext<GuitarSession | null>(null);
 
 function PracticeClockBar() {
   const router = useRouter();
+  const { user } = useSnapshot(appStore);
   const session = useSharedGuitarSession();
+  if (!user?.name) return null;
   if (router.pathname === "/session") return null;
   if (!KEEP_ROUTES.has(router.pathname)) return null;
-  if (!session.running && session.seconds <= 0) return null;
-
   return (
     <div className="flex items-center justify-between gap-3 border-b border-[#e6e5e0] bg-[#f7f7f4] px-4 py-2">
       <Link href="/session" className="font-mono text-sm text-[#26251e]">
@@ -35,7 +35,7 @@ function PracticeClockBar() {
         className="h-9 rounded-full bg-[#f2f1ed] px-4 text-sm text-[#26251e]"
         onClick={() => (session.running ? session.pause() : session.start())}
       >
-        {session.running ? "暂停" : "继续"}
+        {session.running ? "暂停" : session.seconds > 0 ? "继续" : "开始"}
       </button>
     </div>
   );

@@ -1,4 +1,4 @@
-import { sql } from "./db";
+import { sql, withSqlTransaction } from "./db";
 import { calcStreak, todayShanghai } from "@/utils/practiceDate";
 import {
   GUITAR_DAY_SECONDS,
@@ -54,13 +54,20 @@ export type FretStats = {
 };
 
 function spotLabel(row: FretAttemptRow): string {
-  if (row.direction === "name" && row.string_index !== null && row.fret !== null) {
+  if (
+    row.direction === "name" &&
+    row.string_index !== null &&
+    row.fret !== null
+  ) {
     return `${6 - row.string_index}弦${row.fret}品`;
   }
   if (row.direction === "find") {
     const asked = /^([0-5]):/.exec(row.prompt);
     const stringIndex = asked ? Number(asked[1]) : row.string_index;
-    return stringIndex === null ? row.prompt : `${6 - stringIndex}弦`;
+    if (stringIndex === null) return row.prompt;
+    return row.fret === null
+      ? `${6 - stringIndex}弦`
+      : `${6 - stringIndex}弦${row.fret}品`;
   }
   return row.prompt;
 }
@@ -139,63 +146,86 @@ export async function addSessionSeconds(input: {
   seconds: number;
   beatId: string;
 }) {
-  const existingBeat = await sql<{ seconds: number }>(
-    "select seconds from practice_session_beat where user_id = $1 and beat_id = $2 limit 1",
-    [input.userId, input.beatId]
-  );
-  if (existingBeat[0]) {
-    const session = await getSession(input.userId, input.practicedOn);
-    return {
-      session,
-      complete: isGuitarDayComplete(session.seconds),
-      accepted: existingBeat[0].seconds,
-    };
-  }
+  return withSqlTransaction(async (query) => {
+    await query("select pg_advisory_xact_lock($1)", [input.userId]);
 
-  const current = await getSession(input.userId, input.practicedOn);
-  const elapsed =
-    current.updated_at == null
-      ? null
-      : (Date.now() - new Date(current.updated_at).getTime()) / 1000;
-  const accepted = clampSessionByElapsed(input.seconds, elapsed) ?? 0;
-  if (accepted < 1) {
-    return {
-      session: current,
-      complete: isGuitarDayComplete(current.seconds),
-      accepted: 0,
-    };
-  }
+    const existingBeat = await query<{ seconds: number }>(
+      "select seconds from practice_session_beat where user_id = $1 and beat_id = $2 limit 1",
+      [input.userId, input.beatId]
+    );
+    if (existingBeat[0]) {
+      const session = await readSession(query, input.userId, input.practicedOn);
+      return {
+        session,
+        complete: isGuitarDayComplete(session.seconds),
+        accepted: existingBeat[0].seconds,
+      };
+    }
 
-  const inserted = await sql<{ beat_id: string }>(
-    `insert into practice_session_beat (user_id, beat_id, practiced_on, seconds)
-     values ($1, $2, $3, $4)
-     on conflict (user_id, beat_id) do nothing
-     returning beat_id`,
-    [input.userId, input.beatId, input.practicedOn, accepted]
-  );
-  if (!inserted[0]) {
-    const session = await getSession(input.userId, input.practicedOn);
+    const current = await readSession(query, input.userId, input.practicedOn);
+    const lastBeat = await query<{ created_at: string }>(
+      `select created_at from practice_session_beat
+       where user_id = $1 and practiced_on = $2
+       order by created_at desc
+       limit 1`,
+      [input.userId, input.practicedOn]
+    );
+    const elapsed =
+      lastBeat[0] == null
+        ? null
+        : (Date.now() - new Date(lastBeat[0].created_at).getTime()) / 1000;
+    const accepted = clampSessionByElapsed(input.seconds, elapsed) ?? 0;
+    if (accepted < 1) {
+      return {
+        session: current,
+        complete: isGuitarDayComplete(current.seconds),
+        accepted: 0,
+      };
+    }
+
+    const inserted = await query<{ seconds: number }>(
+      `insert into practice_session_beat (user_id, beat_id, practiced_on, seconds)
+       values ($1, $2, $3, $4)
+       on conflict (user_id, beat_id) do nothing
+       returning seconds`,
+      [input.userId, input.beatId, input.practicedOn, accepted]
+    );
+    if (!inserted[0]) {
+      const stored = await query<{ seconds: number }>(
+        "select seconds from practice_session_beat where user_id = $1 and beat_id = $2 limit 1",
+        [input.userId, input.beatId]
+      );
+      const session = await readSession(query, input.userId, input.practicedOn);
+      return {
+        session,
+        complete: isGuitarDayComplete(session.seconds),
+        accepted: stored[0]?.seconds ?? 0,
+      };
+    }
+
+    const rows = await query<SessionRow>(
+      `insert into practice_session (user_id, practiced_on, seconds)
+       values ($1, $2, $3)
+       on conflict (user_id, practiced_on)
+       do update set seconds = practice_session.seconds + excluded.seconds, updated_at = now()
+       returning practiced_on, seconds, updated_at`,
+      [input.userId, input.practicedOn, accepted]
+    );
+    const session = rows[0];
     return {
       session,
       complete: isGuitarDayComplete(session.seconds),
       accepted,
     };
-  }
+  });
+}
 
-  const rows = await sql<SessionRow>(
-    `insert into practice_session (user_id, practiced_on, seconds)
-     values ($1, $2, $3)
-     on conflict (user_id, practiced_on)
-     do update set seconds = practice_session.seconds + excluded.seconds, updated_at = now()
-     returning practiced_on, seconds, updated_at`,
-    [input.userId, input.practicedOn, accepted]
+async function readSession(query: typeof sql, userId: number, day: string) {
+  const rows = await query<SessionRow>(
+    "select practiced_on, seconds, updated_at from practice_session where user_id = $1 and practiced_on = $2 limit 1",
+    [userId, day]
   );
-  const session = rows[0];
-  return {
-    session,
-    complete: isGuitarDayComplete(session.seconds),
-    accepted,
-  };
+  return rows[0] ?? { practiced_on: day, seconds: 0, updated_at: null };
 }
 
 export async function logScale(input: {

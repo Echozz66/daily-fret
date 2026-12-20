@@ -79,7 +79,7 @@ export const Header: React.FC = () => {
           练琴打卡
         </Link>
         <p className="page-title m-0 text-base text-[#26251e] md:hidden">
-          {router.pathname === "/" ? "练琴" : pageTitle}
+          {router.pathname === "/" ? "今天练琴" : pageTitle}
         </p>
         <Space align="center">
           {router.pathname !== "/" && (

@@ -74,10 +74,10 @@ export default function SessionPage() {
       </Head>
       {!loggedIn ? (
         <div className="mt-8 flex items-center gap-2">
-          <LoginOrRegist buttonClassName="!h-8 !w-16 !px-0 text-sm" />
+          <LoginOrRegist buttonClassName="!h-11 !w-16 !px-0 text-sm" />
           <Link
             href="/regist"
-            className="inline-flex h-8 w-16 items-center justify-center rounded-full border border-[#e6e5e0] bg-[#f2f1ed] text-sm text-[#26251e]"
+            className="inline-flex h-11 w-16 items-center justify-center rounded-full border border-[#e6e5e0] bg-[#f2f1ed] text-sm text-[#26251e]"
           >
             注册
           </Link>
@@ -92,11 +92,13 @@ export default function SessionPage() {
           <p className="page-title mt-1 font-mono text-6xl tracking-tight text-[#26251e]">
             {formatClock(session.seconds)}
           </p>
-          {session.running && (
+          {session.running ? (
             <p className="mt-2 text-xs text-[#8a8880]">
               {session.wakeOk ? "屏幕保持常亮" : "屏幕可能会灭"}
             </p>
-          )}
+          ) : session.seconds > 0 ? (
+            <p className="mt-2 text-xs text-[#8a8880]">已暂停</p>
+          ) : null}
           <button
             type="button"
             className="mt-5 h-12 w-full rounded-full bg-[#26251e] text-base text-[#f7f7f4]"
@@ -156,24 +158,30 @@ export default function SessionPage() {
                 上次干净 {lastCleanBpm}
               </button>
             )}
-            <input
-              type="range"
-              min={MIN_BPM}
-              max={MAX_BPM}
-              value={metro.bpm}
-              className="practice-range mt-3 w-full"
-              aria-label="速度"
-              onChange={(event) => metro.setBpm(Number(event.target.value))}
-            />
-            <input
-              type="range"
-              min={0}
-              max={100}
-              value={metro.volume}
-              className="practice-range mt-2 w-full"
-              aria-label="音量"
-              onChange={(event) => metro.setVolume(Number(event.target.value))}
-            />
+            <label className="mt-3 block text-xs text-[#8a8880]">
+              速度
+              <input
+                type="range"
+                min={MIN_BPM}
+                max={MAX_BPM}
+                value={metro.bpm}
+                className="practice-range mt-1 w-full"
+                onChange={(event) => metro.setBpm(Number(event.target.value))}
+              />
+            </label>
+            <label className="mt-2 block text-xs text-[#8a8880]">
+              音量
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={metro.volume}
+                className="practice-range mt-1 w-full"
+                onChange={(event) =>
+                  metro.setVolume(Number(event.target.value))
+                }
+              />
+            </label>
           </section>
 
           <section className="mt-8 border-t border-[#e6e5e0] pt-5">
@@ -212,7 +220,10 @@ export default function SessionPage() {
             </button>
           </section>
 
-          <section id="fretboard" className="mt-8 border-t border-[#e6e5e0] pt-5">
+          <section
+            id="fretboard"
+            className="mt-8 border-t border-[#e6e5e0] pt-5"
+          >
             <h2 className="mb-3 text-sm text-[#8a8880]">指板</h2>
             <FretboardDetect />
           </section>

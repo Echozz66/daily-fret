@@ -415,25 +415,39 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
           }
         >
           <GuitarSessionProvider>
-          <Header />
-          <div
-            style={{
-              height: "var(--app-header-offset)",
-            }}
-          ></div>
-          <PracticeClockBar />
-          <TheoryCheckinTracker />
-          {Component.getLayout ? (
-            Component.getLayout(
-              <Component key={router.asPath} {...pageProps} />
-            )
-          ) : (
-            <Component key={router.asPath} {...pageProps} />
-          )}
-          {/* <UniversalSearchFloat /> */}
-          {!practiceRoute && !mobile && <GlobalShare />}
-          {!practiceRoute && !mobile && <GlobalPiano />}
-          <Footer dark />
+            <Header />
+            <div
+              style={{
+                height: "var(--app-header-offset)",
+              }}
+            ></div>
+            <PracticeClockBar />
+            <TheoryCheckinTracker />
+            {Component.getLayout ? (
+              Component.getLayout(
+                <Component
+                  key={
+                    router.pathname === "/session"
+                      ? router.pathname
+                      : router.asPath
+                  }
+                  {...pageProps}
+                />
+              )
+            ) : (
+              <Component
+                key={
+                  router.pathname === "/session"
+                    ? router.pathname
+                    : router.asPath
+                }
+                {...pageProps}
+              />
+            )}
+            {/* <UniversalSearchFloat /> */}
+            {!practiceRoute && !mobile && <GlobalShare />}
+            {!practiceRoute && !mobile && <GlobalPiano />}
+            <Footer dark />
           </GuitarSessionProvider>
         </div>
 

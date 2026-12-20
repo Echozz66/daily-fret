@@ -41,7 +41,9 @@ function formatDirection(label: string, stats: DirectionStats | undefined) {
   if (!stats || stats.attempts === 0) return "";
   return [
     `${label} ${stats.correct}/${stats.attempts}`,
-    stats.medianMs !== null ? `大约 ${(stats.medianMs / 1000).toFixed(1)} 秒` : "",
+    stats.medianMs !== null
+      ? `大约 ${(stats.medianMs / 1000).toFixed(1)} 秒`
+      : "",
     stats.slowest ? `慢的是 ${stats.slowest.label}` : "",
   ]
     .filter(Boolean)
@@ -62,7 +64,9 @@ function StringNeck({
         <div
           key={row[0]}
           className="grid gap-1.5"
-          style={{ gridTemplateColumns: `repeat(${row.length}, minmax(0, 1fr))` }}
+          style={{
+            gridTemplateColumns: `repeat(${row.length}, minmax(0, 1fr))`,
+          }}
         >
           {row.map((fret) => {
             const marked = marks.has(fret);
@@ -161,7 +165,8 @@ export function FretboardDetect() {
   useEffect(() => {
     const onHide = () => {
       if (document.hidden) {
-        if (pausedAtRef.current === null) pausedAtRef.current = performance.now();
+        if (pausedAtRef.current === null)
+          pausedAtRef.current = performance.now();
         return;
       }
       if (pausedAtRef.current !== null) {
@@ -172,7 +177,8 @@ export function FretboardDetect() {
     document.addEventListener("visibilitychange", onHide);
     return () => {
       document.removeEventListener("visibilitychange", onHide);
-      if (nextTimerRef.current !== null) window.clearTimeout(nextTimerRef.current);
+      if (nextTimerRef.current !== null)
+        window.clearTimeout(nextTimerRef.current);
     };
   }, []);
 
@@ -201,12 +207,19 @@ export function FretboardDetect() {
       if (lockRef.current || startedAtRef.current === 0) return;
       lockRef.current = true;
       const hidden =
-        pausedAtRef.current === null ? 0 : performance.now() - pausedAtRef.current;
+        pausedAtRef.current === null
+          ? 0
+          : performance.now() - pausedAtRef.current;
       const reactionMs = Math.min(
         60000,
         Math.max(
           0,
-          Math.round(performance.now() - startedAtRef.current - pausedMsRef.current - hidden)
+          Math.round(
+            performance.now() -
+              startedAtRef.current -
+              pausedMsRef.current -
+              hidden
+          )
         )
       );
       const prompt =
@@ -261,10 +274,10 @@ export function FretboardDetect() {
   if (!loggedIn) {
     return (
       <div className="mt-4 flex items-center gap-2">
-        <LoginOrRegist buttonClassName="!h-8 !w-16 !px-0 text-sm" />
+        <LoginOrRegist buttonClassName="!h-11 !w-16 !px-0 text-sm" />
         <Link
           href="/regist"
-          className="inline-flex h-8 w-16 items-center justify-center rounded-full border border-[#e6e5e0] bg-[#f2f1ed] text-sm text-[#26251e]"
+          className="inline-flex h-11 w-16 items-center justify-center rounded-full border border-[#e6e5e0] bg-[#f2f1ed] text-sm text-[#26251e]"
         >
           注册
         </Link>
@@ -359,7 +372,10 @@ export function FretboardDetect() {
       </div>
       {stats && (stats.name.attempts > 0 || stats.find.attempts > 0) && (
         <p className="mt-2 flex flex-wrap justify-center gap-x-2 gap-y-1 text-center text-xs text-[#8a8880]">
-          {[formatDirection("说音名", stats.name), formatDirection("找位置", stats.find)]
+          {[
+            formatDirection("说音名", stats.name),
+            formatDirection("找位置", stats.find),
+          ]
             .filter(Boolean)
             .map((item) => (
               <span key={item} className="whitespace-nowrap">

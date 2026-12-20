@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSnapshot } from "valtio";
 import { appStore } from "@/stores/store";
 import { LoginOrRegist } from "@/components/LoginOrRegist";
+import { useSharedGuitarSession } from "@/hooks/GuitarSessionContext";
 import { RecordingPlayer } from "@/components/PracticeCheckin/RecordingPlayer";
 import { todayShanghai } from "@/utils/practiceDate";
 import { practiceGet, practicePost } from "@/utils/practiceApi";
@@ -115,12 +116,14 @@ function fretSummary(fret: DetectData["fret"] | undefined) {
 }
 
 function TodayPractice({ detect }: { detect: DetectData | null }) {
-  const seconds = detect?.session.seconds ?? 0;
+  const live = useSharedGuitarSession();
+  const seconds = Math.max(detect?.session.seconds ?? 0, live.seconds);
   const started = seconds > 0;
+  const complete = Boolean(detect?.complete || live.complete);
   return (
     <section>
       <p className="text-sm leading-6 text-[#26251e]">
-        {detect?.complete
+        {complete
           ? `已满 10 分钟 · ${formatClock(seconds)}`
           : started
             ? formatClock(seconds)
@@ -161,6 +164,7 @@ export default function Home() {
   const [dayDetect, setDayDetect] = useState<DetectData | null>(null);
   const [note, setNote] = useState("");
   const loggedIn = Boolean(user?.name);
+  const live = useSharedGuitarSession();
 
   const reload = useCallback(async () => {
     if (!loggedIn) return;
@@ -230,6 +234,14 @@ export default function Home() {
   const selectedActivities = (data?.activities ?? []).filter(
     (row) => row.practiced_on === selected
   );
+  const selectedSeconds =
+    selected === today
+      ? Math.max(dayDetect?.session.seconds ?? 0, live.seconds)
+      : (dayDetect?.session.seconds ?? 0);
+  const selectedComplete =
+    selected === today
+      ? Boolean(dayDetect?.complete || live.complete)
+      : Boolean(dayDetect?.complete);
   const summary = summarizeDay(selectedActivities, selectedRecordings);
   const monthDays = (data?.sessions ?? []).filter(
     (row) => row.seconds >= 600
@@ -243,7 +255,7 @@ export default function Home() {
   }
 
   async function saveNote() {
-    if (selected !== today || (dayDetect?.session.seconds ?? 0) <= 0) return;
+    if (selected !== today || selectedSeconds <= 0) return;
     try {
       await practicePost("note", { practicedOn: today, note });
       await reload();
@@ -260,10 +272,10 @@ export default function Home() {
 
       {!loggedIn ? (
         <div className="mt-8 flex items-center gap-2">
-          <LoginOrRegist buttonClassName="!h-8 !w-16 !px-0 text-sm" />
+          <LoginOrRegist buttonClassName="!h-11 !w-16 !px-0 text-sm" />
           <Link
             href="/regist"
-            className="inline-flex h-8 w-16 items-center justify-center rounded-full border border-[#e6e5e0] bg-[#f2f1ed] text-sm text-[#26251e]"
+            className="inline-flex h-11 w-16 items-center justify-center rounded-full border border-[#e6e5e0] bg-[#f2f1ed] text-sm text-[#26251e]"
           >
             注册
           </Link>
@@ -356,14 +368,14 @@ export default function Home() {
 
             <div className="mt-5 border-t border-[#e6e5e0] pt-4">
               <p className="text-sm text-[#26251e]">{selected.slice(5)}</p>
-              {(dayDetect?.session.seconds ?? 0) > 0 ||
+              {selectedSeconds > 0 ||
               selectedRecordings.length > 0 ||
               selectedActivities.length > 0 ? (
                 <>
                   <p className="mt-1 text-sm text-[#26251e]">
-                    {(dayDetect?.session.seconds ?? 0) > 0
-                      ? `练琴 ${formatClock(dayDetect?.session.seconds ?? 0)}${
-                          dayDetect?.complete ? " · 已满 10 分钟" : ""
+                    {selectedSeconds > 0
+                      ? `练琴 ${formatClock(selectedSeconds)}${
+                          selectedComplete ? " · 已满 10 分钟" : ""
                         }`
                       : "这天没有满 10 分钟练琴"}
                   </p>
@@ -395,7 +407,7 @@ export default function Home() {
               </div>
             ))}
 
-            {selected === today && (dayDetect?.session.seconds ?? 0) > 0 && (
+            {selected === today && selectedSeconds > 0 && (
               <div className="mt-4 flex gap-2">
                 <input
                   value={note}

@@ -8,6 +8,11 @@ import {
   takeFlushableSeconds,
 } from "../utils/guitarDay";
 import {
+  acceptPracticeDay,
+  addDaysStr,
+  todayShanghai,
+} from "../utils/practiceDate";
+import {
   gradeFretAttempt,
   summarizeFretAttempts,
 } from "../services/practiceDetect";
@@ -33,6 +38,16 @@ describe("guitar day", () => {
     expect(clampSessionByElapsed(12, null)).toBe(12);
     expect(clampSessionByElapsed(12, 0.2)).toBe(0);
     expect(clampSessionByElapsed(12, 8.9)).toBe(8);
+  });
+
+  it("accepts yesterday and today in Shanghai, not a two-day jump", () => {
+    const today = todayShanghai();
+    expect(acceptPracticeDay(today)).toBe(today);
+    expect(acceptPracticeDay(addDaysStr(today, -1))).toBe(
+      addDaysStr(today, -1)
+    );
+    expect(acceptPracticeDay(addDaysStr(today, 1))).toBe(addDaysStr(today, 1));
+    expect(acceptPracticeDay(addDaysStr(today, -2))).toBe(today);
   });
 });
 
@@ -135,5 +150,23 @@ describe("fret grading", () => {
     expect(stats.name.attempts).toBe(2);
     expect(stats.name.slowest?.label).toBe("6弦5品");
     expect(stats.find.attempts).toBe(0);
+  });
+
+  it("labels the slowest find spot with string and fret", () => {
+    const stats = summarizeFretAttempts([
+      {
+        id: 3,
+        practiced_on: "2026-12-20",
+        direction: "find",
+        string_index: 4,
+        fret: 1,
+        prompt: "4:C",
+        answer: "4-1",
+        correct: true,
+        reaction_ms: 1800,
+        created_at: "",
+      },
+    ]);
+    expect(stats.find.slowest?.label).toBe("2弦1品");
   });
 });

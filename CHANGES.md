@@ -45,3 +45,5 @@ This copy is not the original author's official site.
 - Counted practice time from foreground timestamps, paused the session and metronome when the page hides, and split fretboard stats by naming and finding.
 - Limited practice heartbeats to elapsed wall time with an idempotent beat id, kept the timer running across the session, tuner, and fretboard pages, and asked for a named note on one specified string.
 - Opened the home practice day instead of jumping back to the last tool page, kept the session clock visible while tuning, and put all 0-12 frets on screen for the phone drill.
+- Kept hidden-page flushes from dropping the last foreground seconds, wrote each practice beat in one transaction, and labeled metronome speed and volume on the session page.
+- Showed 今天练琴 on the phone home header so the title and the 练琴 link are not the same word.
