@@ -1,4 +1,28 @@
 .practice {
+  overflow-x: hidden;
+  max-width: 100%;
+
+  @media (max-width: 767px) {
+    :global {
+      .ant-card-head-wrapper {
+        flex-wrap: wrap;
+        row-gap: 8px;
+      }
+
+      .ant-space {
+        flex-wrap: wrap;
+      }
+
+      .ant-tabs-nav-wrap {
+        overflow-x: auto !important;
+      }
+
+      .ant-tabs-nav-operations {
+        display: none !important;
+      }
+    }
+  }
+
   :global {
     .roll-notes {
       max-width: calc(100vw - 100px);

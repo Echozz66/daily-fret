@@ -15,12 +15,12 @@ export default function RecordPage() {
   const mode = router.query.mode === "audio" ? "audio" : "video";
 
   return (
-    <div className="mx-auto max-w-lg px-4 pb-6 pt-8">
+    <div className="bg-[#f7f7f4] text-[#26251e]">
       <Head>
         <title>录制</title>
       </Head>
       {!loggedIn ? (
-        <div className="flex items-center gap-2">
+        <div className="mx-auto flex max-w-lg items-center gap-2 px-4 pb-6 pt-8">
           <LoginOrRegist buttonClassName="!h-8 !w-16 !px-0 text-sm" />
           <Link
             href="/regist"

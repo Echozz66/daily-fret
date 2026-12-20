@@ -1,4 +1,7 @@
 .tab {
+  overflow-x: hidden;
+  max-width: 100%;
+
   :global {
     .roll-notes {
       max-width: calc(100vw - 100px);

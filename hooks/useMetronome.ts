@@ -5,6 +5,8 @@ export const MAX_BPM = 240;
 
 const BPM_KEY = "metro-bpm";
 const VOLUME_KEY = "metro-volume";
+const TAP_RESET_MS = 2000;
+const TAP_WINDOW = 8;
 
 function loadNumber(key: string): number | null {
   try {
@@ -36,6 +38,7 @@ export function useMetronome(initialBpm = 80) {
   const nextTimeRef = useRef(0);
   const bpmRef = useRef(bpm);
   const volumeRef = useRef(volume);
+  const tapsRef = useRef<number[]>([]);
   bpmRef.current = bpm;
   volumeRef.current = volume;
 
@@ -111,5 +114,33 @@ export function useMetronome(initialBpm = 80) {
     else start();
   }, [playing, start, stop]);
 
-  return { bpm, setBpm, playing, tick, volume, setVolume, start, stop, toggle };
+  const tap = useCallback(() => {
+    const now = performance.now();
+    const taps = tapsRef.current;
+    const last = taps[taps.length - 1];
+    if (last !== undefined && now - last > TAP_RESET_MS) {
+      taps.length = 0;
+    }
+    taps.push(now);
+    if (taps.length > TAP_WINDOW) taps.shift();
+    if (taps.length < 2) return;
+    let sum = 0;
+    for (let i = 1; i < taps.length; i++) sum += taps[i] - taps[i - 1];
+    const avg = sum / (taps.length - 1);
+    if (avg <= 0) return;
+    setBpm(60000 / avg);
+  }, [setBpm]);
+
+  return {
+    bpm,
+    setBpm,
+    playing,
+    tick,
+    volume,
+    setVolume,
+    start,
+    stop,
+    toggle,
+    tap,
+  };
 }

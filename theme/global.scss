@@ -10,10 +10,15 @@
     var(--app-header-height) + var(--safe-area-inset-top)
   );
   --adm-toast-top: calc(12px + env(safe-area-inset-top));
+  --accent: #f54e00;
+  --ink: #26251e;
+  --muted: #6f6d66;
+  --line: #e6e5e0;
+  --paper: #f7f7f4;
+  --panel: #f2f1ed;
   font-family:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",
-    Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
-    "Segoe UI Symbol", "Noto Color Emoji";
+    -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC",
+    "PingFang SC", "Microsoft YaHei", sans-serif;
 }
 
 $scroll-bar-w: 8px;
@@ -51,17 +56,22 @@ $scroll-bar-w: 8px;
 body {
   @apply text-primary;
   margin: 0;
+  background: #f7f7f4;
+  color: #26251e;
 }
 
 .root {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  background: #f7f7f4;
+  color: #26251e;
 }
 
 .guitar-display,
 .fret-panel {
-  width: min(920px, calc(100vw - 32px));
+  width: 100%;
+  max-width: 100%;
 }
 
 .ant-space-item:has(.guitar-display) {
@@ -71,7 +81,7 @@ body {
 @media (max-width: 767px) {
   .root > footer {
     padding-bottom: calc(
-      1.25rem + var(--safe-area-inset-bottom, 0px)
+      0.75rem + var(--safe-area-inset-bottom, 0px)
     ) !important;
   }
 }
@@ -81,10 +91,57 @@ body {
   background: #f7f7f4;
   color: #26251e;
   font-family:
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    sans-serif;
+    -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC",
+    "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+.page-title,
+.practice-surface h1,
+.practice-surface h2 {
+  font-family: "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  font-weight: 500;
+  color: #26251e;
+}
+
+.practice-surface .ant-card {
+  background: #f2f1ed;
+  border: 0;
+  box-shadow: none;
+}
+
+.practice-surface .ant-card-head {
+  border-bottom: 0;
+  color: #26251e;
+}
+
+.practice-surface .ant-tabs-card > .ant-tabs-nav .ant-tabs-tab {
+  background: #f2f1ed;
+  border-color: #e6e5e0;
+  border-radius: 999px;
+  color: #26251e;
+}
+
+.practice-surface .ant-tabs-card > .ant-tabs-nav .ant-tabs-tab-active {
+  background: #26251e;
+  border-color: #26251e;
+}
+
+.practice-surface
+  .ant-tabs-card
+  > .ant-tabs-nav
+  .ant-tabs-tab-active
+  .ant-tabs-tab-btn {
+  color: #f7f7f4;
+}
+
+.practice-surface .ant-btn {
+  border-radius: 999px;
+}
+
+.practice-surface .ant-input,
+.practice-surface .ant-input-affix-wrapper,
+.practice-surface .ant-select-selector {
+  border-radius: 12px !important;
 }
 
 .practice-staff {
@@ -155,11 +212,11 @@ iframe {
 }
 
 a {
-  color: #1d87da;
+  color: #26251e;
   text-decoration: inherit;
   @apply transition-colors;
-  @apply hover:text-gray-500;
-  transition-duration: 0.35s;
+  @apply hover:text-[#6f6d66];
+  transition-duration: 0.2s;
 }
 
 h1,
@@ -182,57 +239,33 @@ pre {
   border-bottom: none;
 }
 
-html.night-mode::before {
-  content: "";
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  pointer-events: none;
-  z-index: 2147483647;
-  background: rgba(0, 0, 0, 0.7);
-}
-
 .default-audio-preset-toast {
   .ant-message-notice-content {
     padding: 12px 16px;
-    background: linear-gradient(
-      135deg,
-      rgba(255, 250, 241, 0.96),
-      rgba(255, 255, 255, 0.98)
-    );
-    border: 1px solid rgba(33, 41, 55, 0.08);
+    background: #f7f7f4;
+    border: 1px solid #e6e5e0;
     border-radius: 16px;
-    box-shadow:
-      0 18px 48px rgba(33, 41, 55, 0.12),
-      0 2px 10px rgba(33, 41, 55, 0.08);
-    backdrop-filter: blur(16px);
-    color: #212937;
+    color: #26251e;
   }
 
   .anticon-loading {
-    color: #212937 !important;
+    color: #26251e !important;
   }
 }
 
-html.night-mode {
-  .default-audio-preset-toast {
-    .ant-message-notice-content {
-      background: linear-gradient(
-        135deg,
-        rgba(22, 27, 37, 0.94),
-        rgba(34, 40, 54, 0.96)
-      );
-      border-color: rgba(255, 255, 255, 0.08);
-      box-shadow:
-        0 18px 48px rgba(0, 0, 0, 0.35),
-        0 2px 10px rgba(0, 0, 0, 0.28);
-      color: #f8f4ec;
-    }
+.practice-surface .ant-btn-dangerous,
+.practice-surface .ant-btn-dangerous.ant-btn-primary {
+  color: #26251e;
+  background: #f7f7f4;
+  border-color: #e6e5e0;
+}
 
-    .anticon-loading {
-      color: #f1dfc3 !important;
-    }
-  }
+.practice-surface .ant-slider.ant-slider-horizontal.ant-slider-with-marks {
+  margin-bottom: 28px;
+}
+
+.practice-surface
+  .ant-slider-horizontal.ant-slider-with-marks
+  .ant-slider-mark {
+  top: 24px;
 }

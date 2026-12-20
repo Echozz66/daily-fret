@@ -71,6 +71,24 @@ type PlanData = {
   actions?: { label: string; href: string; primary?: boolean }[];
 };
 
+function TodayPractice({ plan }: { plan: PlanData }) {
+  const action = plan.actions?.find((item) => item.primary) ??
+    plan.actions?.[0] ?? { label: "视唱练耳", href: "/practice" };
+
+  return (
+    <section>
+      <h2 className="text-sm text-[#8a8880]">今天练什么</h2>
+      <p className="mt-2 text-sm leading-6 text-[#26251e]">{plan.summary}</p>
+      <Link
+        href={action.href}
+        className="mt-3 flex h-11 items-center justify-center rounded-full bg-[#26251e] text-sm text-[#f7f7f4]"
+      >
+        {action.label}
+      </Link>
+    </section>
+  );
+}
+
 export default function Home() {
   const router = useRouter();
   const { user } = useSnapshot(appStore);
@@ -173,7 +191,7 @@ export default function Home() {
   return (
     <div className="mx-auto max-w-lg px-4 pb-6 pt-5 md:max-w-5xl md:px-6 md:pt-6">
       <Head>
-        <title>练习</title>
+        <title>练琴打卡</title>
       </Head>
 
       {!loggedIn ? (
@@ -187,12 +205,12 @@ export default function Home() {
           </Link>
         </div>
       ) : (
-        <div className="md:grid md:grid-cols-[minmax(0,1fr)_300px] md:items-start md:gap-8">
+        <div className="md:grid md:grid-cols-[minmax(0,420px)_minmax(260px,1fr)] md:items-start md:gap-8">
           <div>
             <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
               <div>
                 <p className="text-sm text-[#8a8880]">{today}</p>
-                <h1 className="text-[26px] font-normal tracking-tight text-[#26251e]">
+                <h1 className="page-title text-[26px] tracking-tight text-[#26251e]">
                   打卡 {data?.days ?? 0} 天
                 </h1>
               </div>
@@ -201,6 +219,12 @@ export default function Home() {
                 {month === today.slice(0, 7) ? "本月" : month} {monthDays}
               </p>
             </div>
+
+            {plan && (
+              <div className="mb-6 border-t border-[#e6e5e0] pt-4 md:hidden">
+                <TodayPractice plan={plan} />
+              </div>
+            )}
 
             <div className="mb-3 flex items-center justify-end gap-2">
               <button
@@ -256,7 +280,7 @@ export default function Home() {
                     key={date}
                     disabled={date > today}
                     onClick={() => setSelected(date)}
-                    className={`aspect-square w-full rounded-2xl border-0 text-sm ${HEAT[level]} ${
+                    className={`aspect-square w-full rounded-md border-0 text-sm ${HEAT[level]} ${
                       date === selected
                         ? "ring-2 ring-[#26251e] ring-offset-1 ring-offset-[#f7f7f4]"
                         : ""
@@ -268,7 +292,7 @@ export default function Home() {
               })}
             </div>
 
-            <div className="mt-4 rounded-2xl bg-[#f2f1ed] p-3">
+            <div className="mt-5 border-t border-[#e6e5e0] pt-4">
               <p className="text-sm text-[#26251e]">{selected.slice(5)}</p>
               {selectedCheckin ? (
                 <>
@@ -342,18 +366,7 @@ export default function Home() {
           </div>
 
           <aside className="mt-6 hidden md:mt-0 md:block">
-            {plan && (
-              <section className="rounded-2xl bg-[#f2f1ed] p-4">
-                <div className="flex items-baseline justify-between gap-3">
-                  <h2 className="text-sm text-[#26251e]">接下来</h2>
-                  {plan.mode !== "model" && (
-                    <span className="text-xs text-[#8a8880]">
-                      {plan.summary}
-                    </span>
-                  )}
-                </div>
-              </section>
-            )}
+            {plan && <TodayPractice plan={plan} />}
           </aside>
         </div>
       )}

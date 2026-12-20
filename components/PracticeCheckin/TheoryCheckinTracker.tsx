@@ -73,47 +73,46 @@ export function TheoryCheckinTracker() {
   if (!active || !user?.name) return null;
 
   const progress = done ? 1 : elapsed / CHECKIN_SECONDS;
-  const radius = 16;
+  const radius = 10;
   const circ = 2 * Math.PI * radius;
 
   return (
     <div
-      className="pointer-events-none fixed right-4 bottom-20 z-30 md:right-6 md:bottom-6"
+      className="pointer-events-none fixed left-3 z-20"
+      style={{ bottom: "calc(5.75rem + var(--safe-area-inset-bottom, 0px))" }}
       aria-hidden
     >
-      <div className="md:bottom-auto">
-        <svg width="44" height="44" viewBox="0 0 44 44">
-          <circle
-            cx="22"
-            cy="22"
-            r={radius}
-            fill="#f2f1ed"
-            stroke="#e6e5e0"
-            strokeWidth="3"
-          />
-          <circle
-            cx="22"
-            cy="22"
-            r={radius}
+      <svg width="28" height="28" viewBox="0 0 28 28">
+        <circle
+          cx="14"
+          cy="14"
+          r={radius}
+          fill="#f2f1ed"
+          stroke="#e6e5e0"
+          strokeWidth="2.5"
+        />
+        <circle
+          cx="14"
+          cy="14"
+          r={radius}
+          fill="none"
+          stroke="#f54e00"
+          strokeWidth="2.5"
+          strokeDasharray={circ}
+          strokeDashoffset={circ * (1 - progress)}
+          strokeLinecap="round"
+          transform="rotate(-90 14 14)"
+        />
+        {done && (
+          <path
+            d="M9.5 14.2 12.4 17.2 18.6 10.8"
             fill="none"
             stroke="#f54e00"
-            strokeWidth="3"
-            strokeDasharray={circ}
-            strokeDashoffset={circ * (1 - progress)}
+            strokeWidth="2"
             strokeLinecap="round"
-            transform="rotate(-90 22 22)"
           />
-          {done && (
-            <path
-              d="M15 22.5 19.5 27 29 17"
-              fill="none"
-              stroke="#f54e00"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-            />
-          )}
-        </svg>
-      </div>
+        )}
+      </svg>
     </div>
   );
 }

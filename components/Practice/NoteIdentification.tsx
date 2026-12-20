@@ -111,16 +111,14 @@ export const NoteIdentification = () => {
     return (
       <div className="guitar-display w-full text-center">
         <h2>{t("识别指板上的音符")}</h2>
-        <div className="pr-4">
-          <GuitarEditor
-            instrumentData={instrumentData}
-            onDataChange={() => {}} // 只读模式，不允许修改
-            fretRange={instrumentData.range}
-            showNoteName={!!current.answer}
-            showInterval={false}
-            showFretBtn={false}
-          />
-        </div>
+        <GuitarEditor
+          instrumentData={instrumentData}
+          onDataChange={() => {}} // 只读模式，不允许修改
+          fretRange={instrumentData.range}
+          showNoteName={!!current.answer}
+          showInterval={false}
+          showFretBtn={false}
+        />
         <div className="mb-4"></div>
       </div>
     );
@@ -137,8 +135,9 @@ export const NoteIdentification = () => {
 
   return (
     <PracticeComponent
-      title={t("音符识别")}
+      title={t("指板音符")}
       imageAlt="note identification practice"
+      splitOptions
       state={state}
       answerTip={t("选择正确的音符名称")}
       onNewQuestion={nextQuestion}

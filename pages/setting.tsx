@@ -1,14 +1,18 @@
-import { Together } from "@/components/Together";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
-import { Card, Divider, Button, Modal, message, Switch } from "antd";
+import { Button, Modal, message } from "antd";
 import { useTranslation } from "next-i18next";
 import { serverSideTranslations } from "next-i18next/serverSideTranslations";
 import { GetStaticProps } from "next";
+import Head from "next/head";
 import { dbManager } from "@/utils/indexedDB";
 import { useState } from "react";
 import { useSnapshot } from "valtio";
 import { appStore } from "@/stores/store";
 import { Preset } from "@/components/Preset";
+import { LoginOrRegist } from "@/components/LoginOrRegist";
+
+const ghostBtn =
+  "!rounded-full !border-[#e6e5e0] !bg-transparent !text-[#26251e] hover:!border-[#26251e] hover:!text-[#26251e]";
 
 export default function SettingPage() {
   const { t } = useTranslation("common");
@@ -16,7 +20,6 @@ export default function SettingPage() {
   const [isForcing, setIsForcing] = useState(false);
   const [isClearModalVisible, setIsClearModalVisible] = useState(false);
   const [isClearing, setIsClearing] = useState(false);
-  const { nightMode } = useSnapshot(appStore);
 
   // 强制推送版本功能
   const handleForcePushVersion = async () => {
@@ -52,83 +55,54 @@ export default function SettingPage() {
   const { user } = useSnapshot(appStore);
 
   return (
-    <div className="p-8 max-w-4xl mx-auto">
-      {process.env.NEXT_PUBLIC_BUILD_MODE !== "EXPORT" && (
-        <Card className="mb-6">
-          <div className="flex items-center justify-between">
-            <span>{t("语言 / Language")}</span>
-            <LanguageSwitcher />
-          </div>
-        </Card>
-      )}
+    <div className="mx-auto max-w-4xl px-4 py-5 md:px-8 md:py-8">
+      <Head>
+        <title>{t("设置")}</title>
+      </Head>
 
-      <Card className="mb-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <div>{t("关灯")}</div>
-            <div className="text-sm text-gray-500 mt-1 pr-4">
-              {t("开启后整体变暗")}
-            </div>
-          </div>
-          <Switch
-            checked={nightMode}
-            onChange={(v) => (appStore.nightMode = v)}
-          />
-        </div>
-      </Card>
+      {process.env.NEXT_PUBLIC_BUILD_MODE !== "EXPORT" && (
+        <section className="flex items-center justify-between border-b border-[#e6e5e0] py-5">
+          <span>{t("语言 / Language")}</span>
+          <LanguageSwitcher />
+        </section>
+      )}
 
       {user.token && (
-        <Card className="mb-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <div>{t("一键推送版本")}</div>
-              <div className="text-sm text-gray-500 mt-1 pr-4">
-                {t(
-                  "常用于新设备登录，推送所有本地数据到服务器并标记为最新，防止新设备数据覆盖当前数据"
-                )}
-              </div>
-            </div>
-            <Button
-              type="primary"
-              danger
-              onClick={() => setIsForceModalVisible(true)}
-            >
-              {t("推送")}
-            </Button>
-          </div>
-        </Card>
+        <section className="flex items-center justify-between gap-4 border-b border-[#e6e5e0] py-5">
+          <div className="min-w-0">{t("一键推送版本")}</div>
+          <Button
+            className={ghostBtn}
+            onClick={() => setIsForceModalVisible(true)}
+          >
+            {t("推送")}
+          </Button>
+        </section>
       )}
 
-      <Card className="mb-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <div>{t("清空本地数据")}</div>
-            <div className="text-sm text-gray-500 mt-1 pr-4">
-              {t("清空本地数据后将自动重载页面")}
-            </div>
-          </div>
-          <Button
-            type="primary"
-            danger
-            onClick={() => setIsClearModalVisible(true)}
-          >
-            {t("清空")}
-          </Button>
-        </div>
-      </Card>
+      <section className="flex items-center justify-between gap-4 border-b border-[#e6e5e0] py-5">
+        <div className="min-w-0">{t("清空本地数据")}</div>
+        <Button
+          className={ghostBtn}
+          onClick={() => setIsClearModalVisible(true)}
+        >
+          {t("清空")}
+        </Button>
+      </section>
 
       <Preset />
 
       {/* 版本信息 */}
       {process.env.NEXT_PUBLIC_VERSION && (
-        <div className="text-sm text-gray-500 mt-4 pr-4 flex justify-end">
+        <div className="mt-6 text-right text-sm text-[#6f6d66]">
           {t(`当前版本：V${process.env.NEXT_PUBLIC_VERSION}`)}
         </div>
       )}
 
-      <Divider />
-
-      <Together />
+      {user.token && (
+        <div className="mt-6">
+          <LoginOrRegist />
+        </div>
+      )}
 
       <Modal
         title={t("确认强制推送")}
@@ -138,7 +112,6 @@ export default function SettingPage() {
         confirmLoading={isForcing}
         okText={t("确认")}
         cancelText={t("取消")}
-        okButtonProps={{ danger: true }}
       >
         <p>
           {t(
@@ -169,7 +142,6 @@ export default function SettingPage() {
         confirmLoading={isClearing}
         okText={t("确认")}
         cancelText={t("取消")}
-        okButtonProps={{ danger: true }}
       >
         <p>{t("清空后无法恢复，是否继续？")}</p>
       </Modal>

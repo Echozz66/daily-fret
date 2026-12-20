@@ -146,8 +146,8 @@ export function TunerPanel() {
   const inTune = reading !== null && Math.abs(cents) <= 5;
 
   return (
-    <div className="rounded-2xl bg-[#f2f1ed] p-5 md:p-6">
-      <p className="mb-3 text-sm text-[#8a8880]">调音器</p>
+    <section className="flex flex-col items-center">
+      <h2 className="page-title mb-5 text-xl md:mb-6 md:text-2xl">调音器</h2>
       {status === "starting" && (
         <p className="py-10 text-center font-mono text-[#8a8880]">···</p>
       )}
@@ -164,13 +164,13 @@ export function TunerPanel() {
       {(status === "listening" ||
         status === "denied" ||
         status === "unsupported") && (
-        <div className="space-y-6">
+        <div className="w-full max-w-sm space-y-6">
           {status === "listening" && (
             <>
-              <div className="practice-staff min-h-28 rounded-2xl px-2 py-6 text-center">
+              <div className="min-h-28 py-4 text-center">
                 {reading ? (
                   <p
-                    className={`font-mono text-7xl font-normal ${
+                    className={`font-mono text-7xl font-normal md:text-8xl ${
                       inTune ? "text-[#f54e00]" : "text-[#26251e]"
                     }`}
                   >
@@ -242,6 +242,6 @@ export function TunerPanel() {
           </div>
         </div>
       )}
-    </div>
+    </section>
   );
 }

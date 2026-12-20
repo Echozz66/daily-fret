@@ -25,7 +25,7 @@ export const RegistInvitation: React.FC = () => {
 
       setVisible(false);
     } catch (e) {
-      message.error("注册失败，请检查邀请码或用户信息");
+      message.error("注册失败，请检查用户名或密码");
     } finally {
       setValidating(false);
     }
@@ -54,7 +54,7 @@ export const RegistInvitation: React.FC = () => {
           });
         }}
         onCancel={() => setVisible(false)}
-        title="注册邀请函"
+        title="注册"
         open={visible}
       >
         <Form form={form} onFinish={onFinish}>
@@ -74,24 +74,12 @@ export const RegistInvitation: React.FC = () => {
           >
             <Input.Password placeholder="密码"></Input.Password>
           </Form.Item>
-          <Form.Item
-            labelCol={{ span: 4 }}
-            name="invitationCode"
-            label="邀请码"
-            rules={[{ required: true, message: "请输入邀请码" }]}
-          >
-            <Input placeholder="邀请码"></Input>
-          </Form.Item>
         </Form>
 
         <Alert
           showIcon
           type="info"
-          message={
-            <div className="text-sm">
-              请确保邀请码有效且未被使用。注册成功后将自动登录。
-            </div>
-          }
+          message={<div className="text-sm">注册成功后将自动登录。</div>}
         />
       </Modal>
     </div>

@@ -27,7 +27,12 @@ const Practice = () => {
   }, [mod]);
 
   return (
-    <div className={classNames("pt-4 md:p-12", styles.practice)}>
+    <div
+      className={classNames(
+        "overflow-x-hidden px-4 pb-24 pt-4 md:px-8 md:pb-20 md:pt-8",
+        styles.practice
+      )}
+    >
       <Head>
         <title>{t("指板练习")}</title>
       </Head>

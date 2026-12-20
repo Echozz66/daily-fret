@@ -25,7 +25,6 @@ export interface AppState {
     piano: keyof typeof soundPresets;
   };
   practiceSkin: "default" | "roshengy";
-  nightMode: boolean;
 }
 
 export const DEFAULT_AUDIO_PRESET: AppState["audioPreset"] = {
@@ -90,19 +89,11 @@ export const appStore = proxy<AppState>({
     typeof window !== "undefined"
       ? (localStorage.getItem("practiceSkin") as any) || "default"
       : "default",
-  nightMode:
-    typeof window !== "undefined"
-      ? localStorage.getItem("nightMode") === "true"
-      : false,
 });
 
 // 将状态暴露到全局，供API拦截器使用
 if (typeof window !== "undefined") {
   (window as any).globalState = appStore;
-
-  subscribeKey(appStore, "nightMode", (val) => {
-    localStorage.setItem("nightMode", String(val));
-  });
 }
 
 // 订阅audioPreset变化，保存到IndexedDB

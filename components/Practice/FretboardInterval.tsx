@@ -332,16 +332,14 @@ export const Fretboard = () => {
       <div className="guitar-display w-full text-center">
         <h2>{t("选择两个音的音程")}</h2>
         {/* <button onClick={() => update({})}>update</button> */}
-        <div className="pr-4">
-          <GuitarEditor
-            instrumentData={instrumentData}
-            onDataChange={() => {}} // 只读模式，不允许修改
-            fretRange={instrumentData.range}
-            showNoteName={!!current.answer}
-            showInterval={false}
-            showFretBtn={false}
-          />
-        </div>
+        <GuitarEditor
+          instrumentData={instrumentData}
+          onDataChange={() => {}} // 只读模式，不允许修改
+          fretRange={instrumentData.range}
+          showNoteName={!!current.answer}
+          showInterval={false}
+          showFretBtn={false}
+        />
         <div className="mb-4"></div>
       </div>
     );
@@ -352,6 +350,7 @@ export const Fretboard = () => {
       title={t("指板音程")}
       // imageSrc="/pics/interval.jpg"
       imageAlt="fretboard practice"
+      splitOptions
       state={state}
       answerTip={t("点击选项/指板可以听对应的音频")}
       onNewQuestion={nextQuestion}

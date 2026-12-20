@@ -100,7 +100,9 @@ export function PracticeRecorder({
         }
         const name = err instanceof DOMException ? err.name : "";
         setError(
-          name === "NotAllowedError" ? "麦克风权限被拒绝了。" : "打不开麦克风。"
+          name === "NotAllowedError"
+            ? "没有麦克风权限。请在浏览器设置里允许后重试。"
+            : "打不开麦克风。请检查设备后重试。"
         );
         setPhase("starting");
       }
@@ -226,24 +228,9 @@ export function PracticeRecorder({
   const ss = String(seconds % 60).padStart(2, "0");
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-[#f7f7f4] text-[#26251e]">
-      <div
-        className="flex h-14 items-center justify-between border-b border-[#e6e5e0] px-4"
-        style={{ paddingTop: "var(--safe-area-inset-top, 0px)" }}
-      >
-        <span className="text-sm text-[#8a8880]">
-          {phase === "preview" || phase === "uploading" ? "回看" : "录制"}
-        </span>
-        <button
-          type="button"
-          className="h-10 border-0 bg-transparent px-1 text-sm text-[#26251e]"
-          onClick={onClose}
-        >
-          关闭
-        </button>
-      </div>
+    <div className="flex min-h-[calc(100dvh-var(--app-header-offset)-5.5rem)] flex-col bg-[#f7f7f4] text-[#26251e]">
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <div className="relative m-3 flex min-h-[240px] flex-1 items-center justify-center overflow-hidden rounded-2xl bg-[#26251e] md:m-4">
+        <div className="relative m-3 flex min-h-[220px] flex-1 items-center justify-center overflow-hidden rounded-2xl bg-[#26251e] md:m-4 md:min-h-[360px]">
           <video
             ref={videoRef}
             muted
@@ -290,9 +277,16 @@ export function PracticeRecorder({
               </div>
             )}
           {error && (
-            <p className="relative z-10 max-w-xs px-6 text-center text-sm text-[#f7f7f4]">
-              {error}
-            </p>
+            <div className="relative z-10 flex max-w-xs flex-col items-center gap-3 px-6 text-center">
+              <p className="text-sm text-[#f7f7f4]">{error}</p>
+              <button
+                type="button"
+                className="h-10 rounded-full border border-[#e6e5e0] bg-[#f7f7f4] px-5 text-sm text-[#26251e]"
+                onClick={() => openDevice(mode)}
+              >
+                重试
+              </button>
+            </div>
           )}
           {phase === "recording" && mode === "video" && (
             <span className="absolute left-1/2 top-4 -translate-x-1/2 rounded bg-[#26251e]/80 px-3 py-1 font-mono text-sm text-[#f7f7f4]">
@@ -396,15 +390,6 @@ export function PracticeRecorder({
                 保存
               </button>
             </div>
-          )}
-          {error && (
-            <button
-              type="button"
-              className="h-11 w-full rounded-full border border-solid border-[#e6e5e0] text-sm"
-              onClick={() => openDevice(mode)}
-            >
-              重试
-            </button>
           )}
         </div>
       </div>

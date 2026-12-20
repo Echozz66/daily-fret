@@ -5,7 +5,6 @@ import { ensureReplicaSecrets } from "@/services/replicaSecrets";
 import { client } from "@/services/client";
 import { response } from "@/services/utils";
 import { genHash } from "@/utils/crypto";
-import { ensureReplicaInvites } from "@/services/replicaInvites";
 import { allowRequest, socketKey } from "@/services/rateLimit";
 import jwt from "jsonwebtoken";
 
@@ -19,10 +18,10 @@ export default async function handler(req, res) {
 }
 
 const regist = async (req, res) => {
-  const { password, name, invitationCode } = req.body;
+  const { password, name } = req.body;
 
-  if (!password || !name || !invitationCode) {
-    return res.status(400).json({ error: "用户名、密码和邀请码都是必填项" });
+  if (!password || !name) {
+    return res.status(400).json({ error: "用户名和密码都是必填项" });
   }
 
   if (!allowRequest(`regist:${socketKey(req)}`, 10, 10 * 60 * 1000)) {
@@ -31,21 +30,7 @@ const regist = async (req, res) => {
 
   try {
     await ensureReplicaSecrets();
-    await ensureReplicaInvites();
-    // 验证邀请码
-    const { data: invitation, error: invitationError } = await client
-      .from("invitation")
-      .select("*")
-      .eq("code", invitationCode)
-      .eq("used", false)
-      .single();
-
-    if (invitationError || !invitation) {
-      return res.status(400).json({ error: "邀请码无效或已被使用" });
-    }
-
-    // 检查用户名是否已存在
-    const { data: existingUser, error: userCheckError } = await client
+    const { data: existingUser } = await client
       .from("user")
       .select("*")
       .eq("name", name)
@@ -55,7 +40,6 @@ const regist = async (req, res) => {
       return res.status(400).json({ error: "用户名已存在" });
     }
 
-    // 创建新用户
     const hashedPassword = genHash(password);
     const { data: newUser, error: createError } = await client
       .from("user")
@@ -70,17 +54,6 @@ const regist = async (req, res) => {
       throw createError;
     }
 
-    // 标记邀请码为已使用
-    const { error: updateInvitationError } = await client
-      .from("invitation")
-      .update({ used: true })
-      .eq("code", invitationCode);
-
-    if (updateInvitationError) {
-      console.error("Failed to update invitation:", updateInvitationError);
-    }
-
-    // 生成JWT token
     const { id } = newUser;
     const headers = { alg: "HS256", sign_type: "SIGN" };
     const payload = {

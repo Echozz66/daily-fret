@@ -327,20 +327,26 @@ export const Beat = () => {
   return (
     <div className="relative">
       {/* 正确率显示 - 左上角 */}
-      <div className="absolute top-4 left-4 z-10 bg-white/90 backdrop-blur-sm rounded-lg p-3 shadow-lg border">
-        <div className="text-sm font-medium text-gray-700 mb-2">正确率统计</div>
-        <div className="space-y-1 text-xs">
-          <div className="flex justify-between items-center">
-            <span className="text-blue-600">左手 (Q):</span>
-            <span className="font-mono font-bold">{accuracy.left}%</span>
+      <div className="absolute top-4 left-4 z-10 rounded-lg p-3 text-[#26251e]">
+        <div className="text-sm font-medium mb-2">正确率</div>
+        <div className="space-y-1 text-xs text-[#6f6d66]">
+          <div className="flex justify-between items-center gap-4">
+            <span>左手 (Q)</span>
+            <span className="font-mono font-bold text-[#26251e]">
+              {accuracy.left}%
+            </span>
           </div>
-          <div className="flex justify-between items-center">
-            <span className="text-green-600">右手 (P):</span>
-            <span className="font-mono font-bold">{accuracy.right}%</span>
+          <div className="flex justify-between items-center gap-4">
+            <span>右手 (P)</span>
+            <span className="font-mono font-bold text-[#26251e]">
+              {accuracy.right}%
+            </span>
           </div>
-          <div className="flex justify-between items-center border-t pt-1">
-            <span className="text-purple-600">总计:</span>
-            <span className="font-mono font-bold">{accuracy.total}%</span>
+          <div className="flex justify-between items-center gap-4 border-t pt-1">
+            <span>总计</span>
+            <span className="font-mono font-bold text-[#26251e]">
+              {accuracy.total}%
+            </span>
           </div>
         </div>
       </div>
@@ -349,9 +355,6 @@ export const Beat = () => {
         title={
           <div className="flex items-center justify-between">
             <span className="text-lg font-semibold">{t("节奏对位")}</span>
-            <div className="text-sm text-gray-500">
-              按 Q 键 (左手) 和 P 键 (右手) 跟随节拍
-            </div>
           </div>
         }
         extra={
@@ -381,7 +384,7 @@ export const Beat = () => {
             </div>
             <div className="flex items-center space-x-3">
               <span className="text-sm font-medium">{t("bpm")}</span>
-              <div className="flex-1 max-w-xs">
+              <div className={`flex-1 ${styles["practice-settings"]}`}>
                 <Slider
                   min={40}
                   max={300}
@@ -413,7 +416,7 @@ export const Beat = () => {
                 onClick={startBeat}
                 className="px-8 py-2 h-12 text-lg font-medium"
               >
-                🎵 开始练习
+                开始练习
               </Button>
             ) : (
               <Button
@@ -422,7 +425,7 @@ export const Beat = () => {
                 onClick={stopBeat}
                 className="px-8 py-2 h-12 text-lg font-medium"
               >
-                ⏹️ 停止练习
+                停止练习
               </Button>
             )}
           </div>
@@ -466,24 +469,9 @@ export const Beat = () => {
             )}
           </div>
 
-          {/* 说明文字 */}
           {isPlaying && (
-            <div className="text-center text-sm text-gray-600 bg-gray-50 rounded-lg p-4">
-              <div className="mb-2">🎯 跟随节拍按键练习</div>
-              <div className="space-x-4">
-                <span className="inline-flex items-center">
-                  <kbd className="px-2 py-1 bg-gray-200 text-gray-800 rounded text-xs font-mono">
-                    Q
-                  </kbd>
-                  <span className="ml-1">左手节拍</span>
-                </span>
-                <span className="inline-flex items-center">
-                  <kbd className="px-2 py-1 bg-gray-800 text-white rounded text-xs font-mono">
-                    P
-                  </kbd>
-                  <span className="ml-1">右手节拍</span>
-                </span>
-              </div>
+            <div className="text-center text-sm text-[#6f6d66]">
+              Q 左手 · P 右手
             </div>
           )}
         </div>

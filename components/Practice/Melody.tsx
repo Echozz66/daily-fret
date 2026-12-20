@@ -33,6 +33,18 @@ const commonStyles = {
 const MELODY_OCTIVE_RANGE = [0];
 const MELODY_LEN = 5;
 
+const SCALE_LABELS: Record<string, string> = {
+  ionian: "自然大调",
+  dorian: "多利亚",
+  phrygian: "弗里几亚",
+  lydian: "利底亚",
+  mixolydian: "混合利底亚",
+  aeolian: "自然小调",
+  locrian: "洛克里亚",
+  melodicMinor: "旋律小调",
+  harmonicMinor: "和声小调",
+};
+
 // 使用统一的数据库实例
 
 function getRandom(min, max) {
@@ -232,16 +244,11 @@ export const Melody = () => {
         return null;
       }}
       isVerticalRadio={true}
-      customTitle={
-        <div className="text-center">
-          <h2>{t("选择你听到的旋律")}</h2>
-          <span>{t("第一个音为基音1，后面的音为旋律")}</span>
-        </div>
-      }
+      customTitle={<h2>{t("选择你听到的旋律")}</h2>}
       renderOptions={(hasAnswered, onOptionPlay) => {
         const correctAnswer = optionStr;
         return current.options.map((i) => (
-          <Radio
+          <Radio.Button
             key={i}
             value={i}
             className={
@@ -249,14 +256,14 @@ export const Melody = () => {
                 ? styles["checkbox--right"]
                 : ""
             }
-            onClick={() => hasAnswered && onOptionPlay && onOptionPlay(i)}
+            onClick={() => onOptionPlay && onOptionPlay(i)}
           >
             {i}
-          </Radio>
+          </Radio.Button>
         ));
       }}
       renderExtra={() => (
-        <span className="flex gap-2 ">
+        <div className={styles["settings-stack"]}>
           <RootInput
             value={staticRoot}
             onChange={(val) => (state.root = val)}
@@ -268,9 +275,13 @@ export const Melody = () => {
             label={t("音阶")}
             value={scales}
             onChange={(val) => (state.scales = val)}
-            options={SCALE_TYPES.map((value) => ({ value, label: value }))}
+            options={SCALE_TYPES.map((value) => ({
+              value,
+              label: t(SCALE_LABELS[value] || value),
+            }))}
+            className={styles["settings-select"]}
           />
-        </span>
+        </div>
       )}
     />
   );

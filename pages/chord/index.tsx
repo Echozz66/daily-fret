@@ -10,7 +10,7 @@ export default function ChordEditorPage() {
   return (
     <>
       <Head>
-        <title>{t("和弦编辑器 - 吉他钢琴和弦图表生成器")}</title>
+        <title>和弦图</title>
         <meta
           name="description"
           content={t(
@@ -22,7 +22,7 @@ export default function ChordEditorPage() {
           content={t("和弦编辑器,吉他和弦,钢琴和弦,和弦图表,音乐理论,音乐学习")}
         />
       </Head>
-      <div className="flex flex-col gap-8">
+      <div className="flex w-full max-w-full flex-col gap-8 overflow-x-hidden pb-28 md:pb-24">
         <ChordEditor />
       </div>
     </>

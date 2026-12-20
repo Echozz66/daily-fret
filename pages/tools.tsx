@@ -6,12 +6,17 @@ import { TunerPanel } from "@/components/PracticeTools/TunerPanel";
 
 export default function ToolsPage() {
   return (
-    <div className="mx-auto grid max-w-5xl gap-4 px-4 pb-6 pt-5 md:grid-cols-2 md:px-6">
+    <div className="mx-auto max-w-5xl px-4 pb-8 pt-5 md:px-6 md:pt-8">
       <Head>
         <title>节拍调音</title>
       </Head>
-      <MetronomePanel />
-      <TunerPanel />
+      <h1 className="page-title mb-8 hidden text-center text-3xl md:block md:text-4xl">
+        节拍调音
+      </h1>
+      <div className="grid gap-12 md:grid-cols-2 md:items-start md:gap-10">
+        <MetronomePanel />
+        <TunerPanel />
+      </div>
     </div>
   );
 }

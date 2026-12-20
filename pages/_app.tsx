@@ -7,7 +7,8 @@ import type { AppProps } from "next/app";
 import { Button, ConfigProvider, Divider, theme } from "antd";
 import { token } from "../theme/token";
 import { Header } from "@/components/Header";
-import { UniversalSearchFloat } from "@/components/UniversalSearchFloat";
+// Mooner 入口暂关，组件与接口保留，后续接入 AI 时再打开
+// import { UniversalSearchFloat } from "@/components/UniversalSearchFloat";
 import { createContext, useEffect, useState, useRef } from "react";
 import { api } from "@/services/api";
 import { useSnapshot } from "valtio";
@@ -80,8 +81,14 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
     "/record",
     "/metronome",
     "/tuner",
+    "/chord",
+    "/guitar-practice",
+    "/practice",
+    "/plan",
+    "/setting",
+    "/regist",
+    "/404",
   ].includes(router.pathname);
-  const practiceSurface = practiceRoute;
   const [loading, setLoading] = useState(true);
 
   // Ref to access current router in callbacks
@@ -90,17 +97,9 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
     routerRef.current = router;
   }, [router]);
 
-  const { user, nightMode } = useSnapshot(appStore);
+  const { user } = useSnapshot(appStore);
   const { t, i18n } = useTranslation("common");
   const locale = i18n.language;
-
-  useEffect(() => {
-    if (nightMode) {
-      document.documentElement.classList.add("night-mode");
-    } else {
-      document.documentElement.classList.remove("night-mode");
-    }
-  }, [nightMode]);
 
   useEffect(() => {
     // 仅客户端（Capacitor）才执行
@@ -343,7 +342,11 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
   };
 
   return (
-    <ConfigProvider theme={{ token, hashed: false }} locale={antdLocale}>
+    <ConfigProvider
+      theme={{ token, hashed: false }}
+      locale={antdLocale}
+      button={{ autoInsertSpace: false }}
+    >
       <StateContext.Provider value={appStore}>
         <Head>
           {/* <script type="text/javascript" src="//api.tongjiniao.com/c?_=622560626766118912" async></script> */}
@@ -353,9 +356,7 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
           />
           <meta
             name="description"
-            content={t(
-              "月盒MoonBox基于交互式教程与AI音乐助手，以全新方式来进行基础乐理教学。包含各种音乐实用工具，如和弦编辑，乐句记录，视唱练耳。"
-            )}
+            content="练琴打卡：视唱练耳、吉他指板、和弦图、节拍调音和练习记录。"
           />
 
           {/* Google Fonts */}
@@ -366,19 +367,19 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
             crossOrigin=""
           />
           <link
-            href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap"
+            href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@500;600&display=swap"
             rel="stylesheet"
           />
 
           {/* PWA Meta Tags */}
           <link rel="manifest" href="/manifest.json" />
-          <meta name="theme-color" content="#000000" />
+          <meta name="theme-color" content="#f7f7f4" />
           <meta name="apple-mobile-web-app-capable" content="yes" />
           <meta
             name="apple-mobile-web-app-status-bar-style"
             content="default"
           />
-          <meta name="apple-mobile-web-app-title" content="Luv Club" />
+          <meta name="apple-mobile-web-app-title" content="练琴打卡" />
           <meta name="mobile-web-app-capable" content="yes" />
           <meta name="msapplication-TileColor" content="#000000" />
           <meta name="msapplication-tap-highlight" content="no" />
@@ -388,7 +389,7 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
           <link rel="apple-touch-icon" sizes="180x180" href="/apple-icon.png" />
           <link rel="manifest" href="/manifest.json" />
 
-          <title>{t("月盒MoonBox")}</title>
+          <title>练琴打卡</title>
         </Head>
         {/* Replica change 2026-12-20: original site analytics omitted so this copy does not send traffic to the original author's property. */}
         <Script id="disable-scroll-auto">
@@ -411,21 +412,18 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
             top: 0,
             opacity: 0.9,
             left: 0,
-            backgroundColor: "white",
+            backgroundColor: "#f7f7f4",
+            color: "#26251e",
             display: loading ? "flex" : "none",
             alignItems: "center",
             justifyContent: "center",
             margin: "0 auto",
           }}
         >
-          {t("版本升级中...")} (ᕑᗢᓫ∗)˒🌙
-          <br />
-          {t("仅第一次会加载较慢")}
-          <br />
-          {t("加载过久可尝试刷新或重启app")}
+          加载中
         </div>
         <div
-          className={practiceSurface ? "root practice-surface" : "root"}
+          className="root practice-surface"
           style={
             {
               // height: checkPWA() ? "100vh" : "",
@@ -448,10 +446,10 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
           ) : (
             <Component key={router.asPath} {...pageProps} />
           )}
-          <UniversalSearchFloat />
+          {/* <UniversalSearchFloat /> */}
           {!practiceRoute && !mobile && <GlobalShare />}
           {!practiceRoute && !mobile && <GlobalPiano />}
-          <Footer dark={practiceSurface} />
+          <Footer dark />
         </div>
 
         {/* iOS音频重新激活蒙层 */}

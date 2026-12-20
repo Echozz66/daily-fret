@@ -1,4 +1,10 @@
 .practice {
+  padding-bottom: 120px;
+
+  @media (min-width: 768px) {
+    padding-bottom: 88px;
+  }
+
   @media (max-width: 767px) {
     overflow-x: hidden;
 
@@ -8,13 +14,43 @@
         row-gap: 8px;
       }
 
-      .ant-card-extra {
-        margin-inline-start: 0;
-        width: 100%;
-      }
-
       .ant-space {
         flex-wrap: wrap;
+      }
+
+      .ant-tabs-nav {
+        margin-bottom: 12px;
+      }
+
+      .ant-tabs-nav-wrap {
+        overflow: visible !important;
+      }
+
+      .ant-tabs-nav-wrap::before,
+      .ant-tabs-nav-wrap::after {
+        display: none !important;
+      }
+
+      .ant-tabs-nav-list {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        transform: none !important;
+        width: 100%;
+        gap: 8px;
+      }
+
+      .ant-tabs-nav-operations {
+        display: none !important;
+      }
+
+      .ant-tabs-tab {
+        margin: 0 !important;
+        padding: 6px 10px !important;
+        white-space: nowrap;
+      }
+
+      .ant-tabs-tab-btn {
+        white-space: nowrap;
       }
     }
   }

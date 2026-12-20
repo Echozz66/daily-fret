@@ -68,9 +68,10 @@ export const StaffNote = () => {
     <PracticeComponent
       title={t("五线谱")}
       imageAlt="staff note practice"
+      splitOptions
       state={state}
       renderExtra={() => (
-        <span className="flex gap-2">
+        <div className={styles["settings-row"]}>
           <span className="flex-col flex md:inline-block">
             {t("谱号")}{" "}
             <Select
@@ -82,7 +83,7 @@ export const StaffNote = () => {
               ]}
             />
           </span>
-        </span>
+        </div>
       )}
       onNewQuestion={nextQuestion}
       getCorrectAnswer={() => current.noteName}

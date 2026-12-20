@@ -167,6 +167,7 @@ export const Interval = () => {
       title={t("音程辨认")}
       imageSrc="/pics/interval.png"
       imageAlt="sing"
+      splitOptions
       state={state}
       onPlay={play}
       onNewQuestion={newNotes}
@@ -204,32 +205,35 @@ export const Interval = () => {
         ));
       }}
       renderExtra={() => (
-        <span className="flex gap-2">
-          <RootInput
-            value={root}
-            onChange={(val) => (state.root = val)}
-            tooltip={t(
-              '根音为空时随机生成根音，请按照形如"C4"、"Bb4"、"C#4"来填写音名'
-            )}
-          />
-          <div className="flex-col flex md:inline-block">
-            {t("方向")}{" "}
-            <Select
-              value={direction}
-              onChange={(val) => (state.direction = val)}
-              options={[
-                { value: "ascending", label: t("上行") },
-                { value: "descending", label: t("下行") },
-              ]}
+        <div className={styles["settings-stack"]}>
+          <div className={styles["settings-row"]}>
+            <RootInput
+              value={root}
+              onChange={(val) => (state.root = val)}
+              tooltip={t(
+                '根音为空时随机生成根音，请按照形如"C4"、"Bb4"、"C#4"来填写音名'
+              )}
             />
+            <div className="flex-col flex md:inline-block">
+              {t("方向")}{" "}
+              <Select
+                value={direction}
+                onChange={(val) => (state.direction = val)}
+                options={[
+                  { value: "ascending", label: t("上行") },
+                  { value: "descending", label: t("下行") },
+                ]}
+              />
+            </div>
           </div>
           <MultiSelect
             label={t("音程")}
             value={intervals}
             onChange={(val) => (state.intervals = val)}
             options={intervalLabels}
+            className={styles["settings-select"]}
           />
-        </span>
+        </div>
       )}
       customTitle={undefined}
     />

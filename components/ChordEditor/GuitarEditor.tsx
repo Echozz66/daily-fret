@@ -223,7 +223,7 @@ export function GuitarEditor({
 
   return (
     <div className="editor flex w-full flex-col items-center justify-center">
-      <div className="fret-panel rounded-2xl bg-white px-2 py-3 md:px-4">
+      <div className="fret-panel w-full rounded-2xl bg-[#f2f1ed] px-2 py-3 md:px-3">
         {showShiftButtons && (
           <div className="mb-2 flex justify-end gap-2 do-not-screenshot">
             <Button
@@ -240,15 +240,20 @@ export function GuitarEditor({
             />
           </div>
         )}
-        <div className="flex pl-8 text-xs text-amber-800">
-          {visibleFrets.map((fret) => (
-            <div key={fret} className="flex-1 text-center">
-              {fret}
-            </div>
-          ))}
+        <div className="flex text-xs text-[#6f6d66]">
+          <div className="w-8 shrink-0" />
+          <div className="w-1.5 shrink-0" />
+          <div className="flex min-w-0 flex-1">
+            {visibleFrets.map((fret) => (
+              <div key={fret} className="min-w-0 flex-1 text-center">
+                {fret}
+              </div>
+            ))}
+          </div>
+          {showInterval && <div className="w-8 shrink-0" />}
         </div>
-        <div className="relative flex overflow-hidden rounded-2xl border border-solid border-amber-200">
-          <div className="flex w-8 flex-col">
+        <div className="relative flex rounded-2xl border border-solid border-[#e6e5e0] bg-[#f7f7f4] py-2 pr-0.5">
+          <div className="flex w-8 shrink-0 flex-col">
             {customTuning.map((string, stringIndex) => {
               const openSelected = selectedNotes.some(
                 (note) => note.string === stringIndex && note.fret === 0
@@ -256,7 +261,7 @@ export function GuitarEditor({
               return (
                 <div
                   key={stringIndex}
-                  className="relative h-8"
+                  className="relative h-10 md:h-9"
                   onClick={() =>
                     isMobile() ? undefined : toggleNote(stringIndex, 0)
                   }
@@ -269,7 +274,7 @@ export function GuitarEditor({
                   <div className="absolute inset-0 flex items-center justify-center">
                     {editingString === stringIndex ? (
                       <input
-                        className="h-7 w-7 rounded-md border border-amber-500 text-center text-sm"
+                        className="h-7 w-7 rounded-md border border-[#e6e5e0] bg-[#f7f7f4] text-center text-sm text-[#26251e]"
                         value={customTuning[stringIndex].name}
                         autoFocus
                         onClick={(e) => e.stopPropagation()}
@@ -289,7 +294,7 @@ export function GuitarEditor({
                         }}
                       />
                     ) : openSelected ? (
-                      <div className="z-10 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-xs text-white">
+                      <div className="z-10 flex h-6 w-6 items-center justify-center rounded-full bg-[#26251e] text-xs text-[#f7f7f4]">
                         {showNoteName
                           ? displayNoteName(
                               getNoteByStringAndFret(
@@ -301,7 +306,7 @@ export function GuitarEditor({
                           : ""}
                       </div>
                     ) : (
-                      <div className="text-xs font-bold text-gray-600">
+                      <div className="text-xs font-bold text-[#26251e]">
                         {displayNoteName(
                           getNoteByStringAndFret(stringIndex, 0, customTuning)
                         )}
@@ -312,10 +317,10 @@ export function GuitarEditor({
               );
             })}
           </div>
-          <div className="w-1.5 bg-stone-700" />
+          <div className="w-1.5 shrink-0 bg-[#26251e]" />
           <div className="relative flex min-w-0 flex-1">
             {visibleFrets.map((actualFret) => (
-              <div key={actualFret} className="flex flex-1 flex-col">
+              <div key={actualFret} className="flex min-w-0 flex-1 flex-col">
                 {customTuning.map((_note, stringIndex) => {
                   const isSelected = selectedNotes.some(
                     (note) =>
@@ -324,7 +329,7 @@ export function GuitarEditor({
                   return (
                     <div
                       key={stringIndex}
-                      className="relative h-8"
+                      className="relative h-10 md:h-9"
                       onClick={() =>
                         isMobile()
                           ? undefined
@@ -332,9 +337,9 @@ export function GuitarEditor({
                       }
                       onTouchEnd={() => toggleNote(stringIndex, actualFret)}
                     >
-                      <div className="absolute inset-x-0 top-1/2 h-[2px] -translate-y-1/2 bg-amber-700 opacity-40" />
+                      <div className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-[#8a8880]" />
                       {isSelected ? (
-                        <div className="absolute left-1/2 top-1/2 z-10 flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-primary text-xs text-white">
+                        <div className="absolute left-1/2 top-1/2 z-10 flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#26251e] text-xs text-[#f7f7f4]">
                           {showNoteName
                             ? displayNoteName(
                                 getNoteByStringAndFret(
@@ -355,28 +360,28 @@ export function GuitarEditor({
               {visibleFrets.map((actualFret) => (
                 <div
                   key={actualFret}
-                  className="relative flex flex-1 items-center justify-center"
+                  className="relative flex min-w-0 flex-1 items-center justify-center"
                 >
                   {[3, 5, 7, 9].includes(actualFret) && (
-                    <div className="h-2.5 w-2.5 rounded-full bg-amber-600 opacity-40" />
+                    <div className="h-2.5 w-2.5 rounded-full bg-[#8a8880]" />
                   )}
                   {actualFret === 12 && (
                     <div className="flex flex-col gap-6">
-                      <div className="h-2.5 w-2.5 rounded-full bg-amber-600 opacity-40" />
-                      <div className="h-2.5 w-2.5 rounded-full bg-amber-600 opacity-40" />
+                      <div className="h-2.5 w-2.5 rounded-full bg-[#8a8880]" />
+                      <div className="h-2.5 w-2.5 rounded-full bg-[#8a8880]" />
                     </div>
                   )}
-                  <div className="absolute inset-y-0 right-0 w-[2px] bg-[#8a5a32]" />
+                  <div className="absolute inset-y-0 right-0 w-[2px] bg-[#26251e]" />
                 </div>
               ))}
             </div>
           </div>
           {showInterval && (
-            <div className="flex w-8 flex-col">
+            <div className="flex w-8 shrink-0 flex-col">
               {customTuning.map((_, stringIndex) => (
                 <div
                   key={stringIndex}
-                  className="flex h-8 items-center justify-center text-xs text-amber-800"
+                  className="flex h-10 items-center justify-center text-xs text-[#6f6d66] md:h-9"
                 >
                   {getStringDegree(stringIndex)}
                 </div>
@@ -388,7 +393,7 @@ export function GuitarEditor({
 
       {/* 度数显示区域 - 底部 */}
       {showInterval && (
-        <div className="w-full flex gap-2 do-not-screenshot mt-4">
+        <div className="mt-4 flex w-full flex-wrap gap-2 do-not-screenshot">
           {customTuning
             .map((_, stringIndex) => {
               const degree = getStringDegree(stringIndex);

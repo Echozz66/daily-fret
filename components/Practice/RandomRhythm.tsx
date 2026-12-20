@@ -193,7 +193,7 @@ export function RandomRhythm() {
         }}
         title={
           <span>
-            <span className="hidden md:inline">{t("随机节奏")}</span>
+            <span>{t("随机节奏")}</span>
           </span>
         }
         extra={
@@ -349,10 +349,6 @@ export function RandomRhythm() {
           <div className="text-center mb-6">
             {/* 正式练习显示 */}
 
-            <div className="mb-4">
-              <Text strong>{t("跟随节拍点击下方按钮：")}</Text>
-            </div>
-
             <Button
               type="primary"
               size="large"
@@ -398,11 +394,7 @@ export function RandomRhythm() {
                     </div>
                   ))}
                 </div>
-                <Text type="secondary">
-                  {t("跟随预备拍: {{count}}", {
-                    count: preparationBeatCount,
-                  })}
-                </Text>
+                <Text type="secondary">{preparationBeatCount}</Text>
               </div>
             )}
           </div>
@@ -410,22 +402,12 @@ export function RandomRhythm() {
 
         {/* 结果显示 */}
         {showResult && (
-          <div className="text-center">
-            <Card>
-              {t("准确率")}{" "}
-              <span
-                className={`text-xl font-bold ${
-                  accuracy < 60
-                    ? "text-red-500"
-                    : accuracy < 80
-                      ? "text-yellow-500"
-                      : "text-green-600"
-                }`}
-              >
-                {accuracy}%
-              </span>
-              <span>, {t(feedback)}</span>
-            </Card>
+          <div className="text-center text-[#26251e]">
+            {t("准确率")}{" "}
+            <span className="text-xl font-bold text-[#26251e]">
+              {accuracy}%
+            </span>
+            <span className="text-[#6f6d66]">, {t(feedback)}</span>
           </div>
         )}
       </Card>

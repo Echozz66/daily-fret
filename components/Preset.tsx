@@ -1,15 +1,6 @@
 "use client";
 
-import {
-  Button,
-  Card,
-  Progress,
-  Space,
-  Typography,
-  message,
-  Tooltip,
-  Radio,
-} from "antd";
+import { Button, Progress, Typography, message, Tooltip, Radio } from "antd";
 import { useSnapshot } from "valtio";
 import { appStore } from "@/stores/store";
 import { useTranslation } from "next-i18next";
@@ -18,13 +9,15 @@ import {
   PlayCircleOutlined,
   LoadingOutlined,
   CheckCircleOutlined,
-  DeleteOutlined,
   InfoCircleOutlined,
   DownloadOutlined,
 } from "@ant-design/icons";
 import { soundPresets } from "@/utils/soundPresets";
 
 const { Text } = Typography;
+
+const ghostBtn =
+  "!rounded-full !border-[#e6e5e0] !bg-transparent !text-[#26251e] hover:!border-[#26251e] hover:!text-[#26251e]";
 
 // 共享的预设显示名称函数
 const getPresetDisplayName = (key: string, t: (key: string) => string) => {
@@ -139,13 +132,17 @@ const PresetCard = ({
   const getStatusIcon = () => {
     switch (loadingStatus) {
       case "loading":
-        return <LoadingOutlined className="text-blue-500" />;
+        return <LoadingOutlined className="text-[#6f6d66]" />;
       case "ready":
-        return <CheckCircleOutlined className="text-green-500" />;
+        return <CheckCircleOutlined className="text-[#26251e]" />;
       case "error":
-        return <InfoCircleOutlined className="text-red-500" />;
-      default:
+        return <InfoCircleOutlined className="text-[#6f6d66]" />;
+      case "idle":
         return null;
+      default: {
+        const _exhaustive: never = loadingStatus;
+        return _exhaustive;
+      }
     }
   };
 
@@ -153,63 +150,54 @@ const PresetCard = ({
   const canTest = loadingStatus === "ready";
 
   return (
-    <Card
-      className={`cursor-pointer transition-all duration-200 ${
-        isSelected ? "border-gray-900 shadow-md" : "hover:border-gray-400"
+    <div
+      className={`flex min-w-[140px] flex-1 cursor-pointer items-center justify-between border-b border-[#e6e5e0] py-3 ${
+        isSelected ? "text-[#26251e]" : "text-[#6f6d66]"
       } ${!canSelect ? "opacity-60" : ""}`}
       onClick={() => canSelect && onSelect(presetKey)}
-      styles={{
-        body: {
-          padding: "8px",
-        },
-      }}
-      size="small"
     >
-      <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-2">
-          {getStatusIcon()}
-          <Text strong>{getPresetDisplayName(presetKey, t)}</Text>
-        </div>
+      <div className="flex items-center gap-2">
+        {getStatusIcon()}
+        <Text strong={isSelected}>{getPresetDisplayName(presetKey, t)}</Text>
+      </div>
 
-        <div className="flex items-center space-x-2">
-          {loadingStatus === "loading" && (
-            <Progress
-              type="circle"
-              size={24}
-              percent={loadingProgress}
-              showInfo={false}
-            />
-          )}
+      <div className="flex items-center gap-2">
+        {loadingStatus === "loading" && (
+          <Progress
+            type="circle"
+            size={24}
+            percent={loadingProgress}
+            showInfo={false}
+          />
+        )}
 
-          {loadingStatus === "idle" && hasRequiredResources && (
+        {loadingStatus === "idle" && hasRequiredResources && (
+          <Button
+            size="small"
+            className={ghostBtn}
+            icon={<DownloadOutlined />}
+            onClick={(e) => {
+              e.stopPropagation();
+              handleLoadResources();
+            }}
+          ></Button>
+        )}
+
+        {canTest && (
+          <Tooltip title={t("试听")}>
             <Button
               size="small"
-              className="ml-2"
-              type="primary"
-              icon={<DownloadOutlined />}
+              className={ghostBtn}
+              icon={<PlayCircleOutlined />}
               onClick={(e) => {
                 e.stopPropagation();
-                handleLoadResources();
+                onTest(presetKey);
               }}
-            ></Button>
-          )}
-
-          {canTest && (
-            <Tooltip title={t("试听")}>
-              <Button
-                size="small"
-                className="ml-2"
-                icon={<PlayCircleOutlined />}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onTest(presetKey);
-                }}
-              />
-            </Tooltip>
-          )}
-        </div>
+            />
+          </Tooltip>
+        )}
       </div>
-    </Card>
+    </div>
   );
 };
 
@@ -289,17 +277,11 @@ export const Preset = () => {
   };
 
   return (
-    <Card
-      title={t("音色设置")}
-      styles={{
-        header: {
-          fontSize: 14,
-          fontWeight: "normal",
-        },
-      }}
-    >
+    <section className="border-b border-[#e6e5e0] py-5">
+      <div className="mb-4">{t("音色设置")}</div>
+
       {/* 乐器选择 */}
-      <div className="inline-flex gap-2 mb-4">
+      <div className="mb-2 inline-flex gap-2">
         <Radio.Group
           value={selectedInstrument}
           onChange={(e) => setSelectedInstrument(e.target.value)}
@@ -318,7 +300,7 @@ export const Preset = () => {
         ></Radio.Group>
       </div>
 
-      <div className="flex flex-wrap gap-4 mb-6">
+      <div className="mb-4 flex flex-col md:flex-row md:flex-wrap md:gap-x-8">
         {Object.entries(soundPresets).map(([presetKey, preset]) => (
           <PresetCard
             key={presetKey}
@@ -331,26 +313,19 @@ export const Preset = () => {
         ))}
       </div>
 
-      {/* 缓存管理区域 */}
-      <Space direction="vertical" className="w-full">
-        <div className="flex justify-between items-center">
-          <span>
-            <Text>
-              {t("缓存大小")}: {formatBytes(cacheInfo.totalSize)}
-            </Text>
-            <Button
-              icon={<DeleteOutlined />}
-              onClick={handleClearCache}
-              className="ml-2"
-              disabled={cacheInfo.totalEntries === 0}
-              size="small"
-              danger
-            >
-              {t("清除")}
-            </Button>
-          </span>
-        </div>
-      </Space>
-    </Card>
+      <div className="flex items-center justify-between gap-3">
+        <Text>
+          {t("缓存大小")}: {formatBytes(cacheInfo.totalSize)}
+        </Text>
+        <Button
+          className={ghostBtn}
+          onClick={handleClearCache}
+          disabled={cacheInfo.totalEntries === 0}
+          size="small"
+        >
+          {t("清除")}
+        </Button>
+      </div>
+    </section>
   );
 };

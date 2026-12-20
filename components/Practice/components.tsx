@@ -1,13 +1,4 @@
-import {
-  Button,
-  Card,
-  Input,
-  Radio,
-  Select,
-  Space,
-  Tooltip,
-  Modal,
-} from "antd";
+import { Button, Card, Input, Radio, Select, Tooltip, Modal } from "antd";
 import { QuestionCircleOutlined, SettingOutlined } from "@ant-design/icons";
 import { useEffect, useRef, useState } from "react";
 import { proxy, subscribe, useSnapshot } from "valtio";
@@ -22,7 +13,7 @@ import { planActions, planStore } from "@/stores/planStore";
 
 const commonStyles = {
   body: {
-    paddingBottom: 0,
+    paddingBottom: 24,
   },
   title: {
     overflow: "visible",
@@ -35,16 +26,9 @@ export const CorrectStatus = ({ all, pass }) => {
   const { t } = useTranslation("practice");
   const percentage = (pass / (all || 1)) * 100;
   return (
-    <span className="font-thin text-sm">
+    <span className={classNames("text-sm", styles["correct-status"])}>
       <span>{t("共{all}个问题，正确率").replace("{all}", all)} </span>
-      <span
-        style={{
-          color: percentage > 80 ? "#8bc34a" : "#f44336",
-          fontWeight: "bold",
-        }}
-      >
-        <span>{percentage.toFixed(0)}%</span>
-      </span>
+      <span>{percentage.toFixed(0)}%</span>
     </span>
   );
 };
@@ -149,11 +133,13 @@ export const PracticeComponent = ({
   getCorrectAnswer,
   getCurrentAnswer,
   onAnswerChange,
-  onOptionPlay,
+  onOptionPlay = undefined,
   isVerticalRadio = false,
-  customTitle,
-  getStaffNotationData,
+  customTitle = undefined,
+  getStaffNotationData = undefined,
   staffNotationWidth = 96,
+  renderAnswerExtra = undefined,
+  splitOptions = true,
 }) => {
   const { t, i18n } = useTranslation("practice");
   const locale = i18n.language;
@@ -186,19 +172,21 @@ export const PracticeComponent = ({
         extra={
           mobile ? (
             <Button
+              className="h-10 w-10"
               icon={<SettingOutlined />}
               onClick={() => setSettingsVisible(true)}
             ></Button>
-          ) : (
-            renderExtra()
-          )
+          ) : null
         }
       >
         <div className="w-full">
+          {!mobile && renderExtra ? (
+            <div className={styles["practice-settings"]}>{renderExtra()}</div>
+          ) : null}
           {current && Object.keys(current).length > 0 ? (
-            <Space direction="vertical" className="w-full items-center">
+            <div className="flex w-full flex-col items-center gap-4">
               {onPlay && (
-                <Button className="w-48" onClick={onPlay}>
+                <Button type="primary" className="h-11 w-48" onClick={onPlay}>
                   {t("播放")}
                 </Button>
               )}
@@ -216,11 +204,12 @@ export const PracticeComponent = ({
               )}
               <Radio.Group
                 value={currentAnswer}
-                className={classNames({
+                className={classNames("w-full", {
                   [styles.checkbox]: true,
                   [styles["checkbox--vertical"]]: isVerticalRadio,
                   [styles["checkbox--wrong"]]: hasAnswered && !isCorrect,
                   [styles["checkbox--right"]]: hasAnswered && isCorrect,
+                  [styles["checkbox--split"]]: splitOptions,
                 })}
                 onChange={(e) => {
                   if (!hasAnswered) {
@@ -236,17 +225,15 @@ export const PracticeComponent = ({
               {hasAnswered ? (
                 <div className="text-center">
                   {isCorrect ? (
-                    <div className="text-green-600 mb-2">
+                    <div className={styles["answer-status"]}>
                       {t("✓ 回答正确！")}
                     </div>
                   ) : (
-                    <div className="text-red-600 mb-2">
+                    <div className={styles["answer-status-wrong"]}>
                       {t("✗ 回答错误，正确答案已标出")}
                     </div>
                   )}
-                  <div className="text-gray-600 text-sm mb-3">
-                    {answerTip ? answerTip : t("点击选项可以听对应的音频")}
-                  </div>
+                  {renderAnswerExtra ? renderAnswerExtra(correctAnswer) : null}
                   {getStaffNotationData && (
                     <div
                       className="m-auto mb-4"
@@ -261,7 +248,8 @@ export const PracticeComponent = ({
                     </div>
                   )}
                   <Button
-                    className="w-48"
+                    type="primary"
+                    className="h-11 w-48"
                     onClick={() => {
                       onNewQuestion();
                       if (onPlay) {
@@ -273,7 +261,7 @@ export const PracticeComponent = ({
                   </Button>
                 </div>
               ) : null}
-            </Space>
+            </div>
           ) : null}
         </div>
       </Card>
@@ -284,8 +272,16 @@ export const PracticeComponent = ({
           footer={null}
           onCancel={() => setSettingsVisible(false)}
           destroyOnClose
+          className={styles["practice-settings-modal"]}
         >
-          {renderExtra()}
+          <div
+            className={classNames(
+              "space-y-4 py-1",
+              styles["practice-settings"]
+            )}
+          >
+            {renderExtra()}
+          </div>
         </Modal>
       )}
     </div>
@@ -319,7 +315,7 @@ export const MultiSelect = ({
   value,
   onChange,
   options,
-  className = `w-auto ${styles.select}`,
+  className = "w-auto",
   ...others
 }) => {
   const handleChange = (val) => {

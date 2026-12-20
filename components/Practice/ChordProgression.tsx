@@ -1,7 +1,7 @@
 import { NOTES } from "@/utils/calc";
 import MoaTone from "@/utils/MoaTone";
 import { getRandom } from "@/utils/number";
-import { Radio, Select, Space, Switch } from "antd";
+import { Radio, Switch } from "antd";
 import { useEffect } from "react";
 import { sample, sampleSize, shuffle } from "lodash";
 import { useTranslation } from "react-i18next";
@@ -230,7 +230,7 @@ export const ChordProgression = () => {
       renderOptions={(hasAnswered, onOptionPlay) => {
         const correctAnswer = current.progression?.label;
         return (current.options || []).map((p) => (
-          <Radio
+          <Radio.Button
             key={p.label}
             value={p.label}
             className={
@@ -241,12 +241,12 @@ export const ChordProgression = () => {
             onClick={() => onOptionPlay && onOptionPlay(p.label)}
           >
             {p.label}
-          </Radio>
+          </Radio.Button>
         ));
       }}
       renderExtra={() => (
-        <Space>
-          <div className="flex flex-col gap-2 md:flex-row items-center">
+        <div className={styles["settings-stack"]}>
+          <div className={styles["settings-row"]}>
             <RootInput
               value={staticRoot}
               onChange={(val) => (state.root = val)}
@@ -254,25 +254,25 @@ export const ChordProgression = () => {
                 '根音为空时随机生成根音和八度。按照形似"C4"、"Bb4"来填写。'
               )}
             />
-            <Switch
-              checkedChildren="7th"
-              unCheckedChildren="7th"
-              checked={state.enable7th}
-              onChange={(v) => (state.enable7th = v)}
-            />
+            <label className="flex items-center gap-2 text-sm">
+              {t("七和弦")}
+              <Switch
+                checked={enable7th}
+                onChange={(v) => (state.enable7th = v)}
+              />
+            </label>
           </div>
-
           <MultiSelect
             value={selectedProgressions}
-            maxTagCount={2}
             onChange={(v) => (state.selectedProgressions = v)}
             options={PROGRESSIONS.map((p) => ({
-              label: p.label.replace(" ", ""),
+              label: p.label,
               value: p.label,
             }))}
             label={t("进行")}
+            className={styles["settings-select"]}
           />
-        </Space>
+        </div>
       )}
     />
   );

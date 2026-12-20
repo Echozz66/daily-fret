@@ -13,9 +13,10 @@ import {
   Modal,
   Select,
   Space,
+  Switch,
 } from "antd";
 import { useCallback, useEffect, useState } from "react";
-import { sample } from "lodash";
+import { sample, sampleSize, shuffle } from "lodash";
 import { useTranslation } from "react-i18next";
 import { useSnapshot } from "valtio";
 import { noteMap, chord as genChord } from "rad.js";
@@ -23,7 +24,6 @@ import {
   usePracticeState,
   PracticeComponent,
   RootInput,
-  MultiSelect,
   usePlanProgressTracker,
 } from "./components";
 import styles from "./index.module.scss";
@@ -71,16 +71,32 @@ export const Harmony = () => {
       chords: ["m", "M"],
       shuffleTime: 1,
       root: "",
+      fixRoot: false,
       octaveRange: [3, 4],
       pass: 0,
       all: 0,
-      current: { octave: 0, base: "", chord: "", answer: "", notes: [] },
+      current: {
+        octave: 0,
+        base: "",
+        chord: "",
+        answer: "",
+        notes: [],
+        options: [],
+      },
       customChords: [],
       showCustomChordModal: false,
       customChordIntervals: "",
+      showChordNotes: false,
     }),
     "PRACTICE_HARMONY_CONFIG",
-    ["chords", "shuffleTime", "root", "octaveRange"]
+    [
+      "chords",
+      "shuffleTime",
+      "root",
+      "fixRoot",
+      "octaveRange",
+      "showChordNotes",
+    ]
   );
   usePlanProgressTracker("sings.chord", state);
 
@@ -93,6 +109,8 @@ export const Harmony = () => {
     customChords,
     showCustomChordModal,
     octaveRange,
+    showChordNotes,
+    fixRoot,
   } = useSnapshot(state);
   const { root: staticRoot, customChordIntervals } = useSnapshot(state, {
     sync: true,
@@ -195,10 +213,16 @@ export const Harmony = () => {
   }, [isInit]);
 
   const newChord = () => {
-    const chord = sample(chords);
+    const pool = allChords.map((item) => item.value);
+    const chord = sample(pool);
+    const distractors = sampleSize(
+      pool.filter((item) => item !== chord),
+      Math.min(4, Math.max(pool.length - 1, 0))
+    );
     state.current.chord = chord;
-    // 如果设置了根音，使用设置的根音，否则随机生成
-    if (staticRoot && staticRoot.trim()) {
+    state.current.options = shuffle([chord, ...distractors]);
+    // 固定根音时使用设置的根音，否则随机生成
+    if (fixRoot && staticRoot && staticRoot.trim()) {
       // 解析根音，提取音名和八度部分
       const rootMatch = staticRoot.match(/^([A-G][#b]?)(\d+)?/);
       if (rootMatch) {
@@ -219,26 +243,36 @@ export const Harmony = () => {
     state.all += 1;
   };
 
+  const getChordNotes = (chordType: string) => {
+    const customChord = customChords.find((c) => c.value === chordType);
+    if (customChord) {
+      return generateCustomChordNotes(
+        state.current.base,
+        state.current.octave,
+        customChord.intervals
+      );
+    }
+    return genChord(state.current.base + chordType, state.current.octave);
+  };
+
+  const getChordName = (chordType: string) => {
+    const standardChord = CHORDS.find((c) => c.value === chordType);
+    if (standardChord) {
+      return `${state.current.base}${standardChord.label}`;
+    }
+    const customChord = customChords.find((c) => c.value === chordType);
+    return customChord
+      ? `${state.current.base} ${customChord.label}`
+      : `${state.current.base}${chordType}`;
+  };
+
   const play = async () => {
     if (!synthRef.current)
       synthRef.current = new MoaTone.Synth({
         preset: appStore.audioPreset.piano,
       }).toDestination();
 
-    let notes;
-    const currentChord = state.current.chord;
-
-    // 检查是否为自定义和弦
-    const customChord = customChords.find((c) => c.value === currentChord);
-    if (customChord) {
-      notes = generateCustomChordNotes(
-        state.current.base,
-        state.current.octave,
-        customChord.intervals
-      );
-    } else {
-      notes = genChord(state.current.base + currentChord, state.current.octave);
-    }
+    const notes = getChordNotes(state.current.chord);
 
     await MoaTone.start();
 
@@ -257,19 +291,7 @@ export const Harmony = () => {
         preset: "sine",
       }).toDestination();
 
-    let notes;
-
-    // 检查是否为自定义和弦
-    const customChord = customChords.find((c) => c.value === chordType);
-    if (customChord) {
-      notes = generateCustomChordNotes(
-        state.current.base,
-        state.current.octave,
-        customChord.intervals
-      );
-    } else {
-      notes = genChord(state.current.base + chordType, state.current.octave);
-    }
+    const notes = getChordNotes(chordType);
 
     await MoaTone.start();
 
@@ -285,7 +307,7 @@ export const Harmony = () => {
   useEffect(() => {
     resetStats();
     newChord();
-  }, [chords, shuffleTime, staticRoot, octaveRange]);
+  }, [allChords, shuffleTime, staticRoot, fixRoot, octaveRange]);
 
   return (
     <>
@@ -298,31 +320,56 @@ export const Harmony = () => {
         onNewQuestion={newChord}
         onOptionPlay={playOption}
         staffNotationWidth={120}
+        splitOptions
+        customTitle={<h2>{t("请选择你听到的和弦性质")}</h2>}
         getCorrectAnswer={() => current.chord}
         getCurrentAnswer={() => current.answer}
         onAnswerChange={(value) => {
           state.current.answer = value;
         }}
-        getStaffNotationData={(correctAnswer) => {
-          let notes;
-
-          // 检查是否为自定义和弦
+        renderAnswerExtra={(correctAnswer) => {
           const customChord = customChords.find(
             (c) => c.value === correctAnswer
           );
-          if (customChord) {
-            notes = generateCustomChordNotes(
-              state.current.base,
-              state.current.octave,
-              customChord.intervals
-            );
-          } else {
-            notes = genChord(
-              state.current.base + correctAnswer,
-              state.current.octave,
-              "b"
-            );
-          }
+          const notes = customChord
+            ? generateCustomChordNotes(
+                state.current.base,
+                state.current.octave,
+                customChord.intervals
+              )
+            : genChord(
+                state.current.base + correctAnswer,
+                state.current.octave,
+                "b"
+              );
+          return (
+            <div className="mb-3">
+              <div className="text-base text-[#26251e]">
+                {getChordName(correctAnswer)}
+              </div>
+              {showChordNotes && notes?.length > 0 && (
+                <div className="mt-1 text-sm text-gray-600">
+                  {notes.join(" · ")}
+                </div>
+              )}
+            </div>
+          );
+        }}
+        getStaffNotationData={(correctAnswer) => {
+          const customChord = customChords.find(
+            (c) => c.value === correctAnswer
+          );
+          const notes = customChord
+            ? generateCustomChordNotes(
+                state.current.base,
+                state.current.octave,
+                customChord.intervals
+              )
+            : genChord(
+                state.current.base + correctAnswer,
+                state.current.octave,
+                "b"
+              );
 
           if (notes && notes.length > 0) {
             const abcNotation = convertChordToAbc(
@@ -342,7 +389,9 @@ export const Harmony = () => {
         }}
         renderOptions={(hasAnswered, onOptionPlay) => {
           const correctAnswer = current.chord;
-          return chords.map((i) => {
+          const optionValues =
+            current.options?.length > 0 ? current.options : [correctAnswer];
+          return optionValues.map((i) => {
             // 查找和弦标签
             let chordLabel;
             const standardChord = CHORDS.find((c) => i === c.value);
@@ -370,36 +419,31 @@ export const Harmony = () => {
           });
         }}
         renderExtra={() => (
-          <div className="space-y-3">
-            <Space align="start">
-              <RootInput
-                value={staticRoot}
-                onChange={(val) => (state.root = val)}
-                tooltip={t(
-                  '根音为空时随机生成根音和八度。按照形似"C4"、"Bb4"来填写。如果只填写音名"C"，则八度随机生成'
-                )}
-              />
-              <MultiSelect
-                label={t("和弦")}
-                value={chords}
-                onChange={(val) => {
-                  // 检查是否选择了"自定义和弦+"
-                  if (val.includes("custom_add")) {
-                    state.showCustomChordModal = true;
-                    // 移除"自定义和弦+"选项，因为它不是真正的和弦
-                    const filteredVal = val.filter((v) => v !== "custom_add");
-                    state.chords = filteredVal;
-                  } else {
-                    state.chords = val;
-                  }
-                }}
-                options={[
-                  ...allChords,
-                  { label: t("自定义+"), value: "custom_add" },
-                ]}
-              />
-              <span className="flex flex-col md:inline-block">
-                {t("速度")}{" "}
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+              <label className="flex items-center gap-2 text-sm">
+                {t("是否固定根音")}
+                <Switch
+                  checked={fixRoot}
+                  onChange={(checked) => {
+                    state.fixRoot = checked;
+                    if (checked && !state.root.trim()) {
+                      state.root = "C";
+                    }
+                  }}
+                />
+              </label>
+              {fixRoot && (
+                <RootInput
+                  value={staticRoot}
+                  onChange={(val) => (state.root = val)}
+                  tooltip={t(
+                    '按照形似"C4"、"Bb4"来填写。如果只填写音名"C"，则八度随机生成'
+                  )}
+                />
+              )}
+              <span className="flex items-center gap-2 text-sm">
+                {t("速度")}
                 <Select
                   virtual={false}
                   options={[0, 1, 2, 3, 4, 5].map((i) => ({
@@ -410,10 +454,19 @@ export const Harmony = () => {
                   onChange={(v) => (state.shuffleTime = v)}
                 />
               </span>
-            </Space>
-            <div className="flex items-center space-x-3">
-              <span className="text-sm">{t("八度范围")}</span>
-              <div className="flex-1 max-w-xs">
+              <label className="flex items-center gap-2 text-sm">
+                {t("显示构成音")}
+                <Switch
+                  checked={showChordNotes}
+                  onChange={(checked) => {
+                    state.showChordNotes = checked;
+                  }}
+                />
+              </label>
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="shrink-0 text-sm">{t("八度范围")}</span>
+              <div className="min-w-0 flex-1">
                 <Slider
                   range
                   min={2}
@@ -432,7 +485,6 @@ export const Harmony = () => {
             </div>
           </div>
         )}
-        customTitle={undefined}
       />
 
       <Modal

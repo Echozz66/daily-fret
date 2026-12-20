@@ -553,10 +553,10 @@ export function ChordEditor() {
   }, [isInit]);
 
   return (
-    <div className="flex flex-col justify-center items-center pt-4">
+    <div className="flex w-full max-w-full flex-col items-center overflow-x-hidden px-3 pb-[28rem] pt-4 md:px-4 md:pb-[24rem]">
       {/* 收藏区域 */}
       <div
-        className="px-4 py-2 pb-8 md:pb-2 w-full fixed bottom-0 z-20 bg-white max-w-6xl rounded-lg"
+        className="fixed bottom-0 z-20 w-full max-w-6xl rounded-lg bg-[#f7f7f4] px-4 py-2 pb-24 md:pb-16"
         style={{
           boxShadow: "0 0 4px rgba(0, 0, 0, 0.1)",
         }}
@@ -590,7 +590,7 @@ export function ChordEditor() {
           e.stopPropagation();
         }}
       >
-        <div className="inline-flex items-center cursor-pointer gap-1 md:gap-2">
+        <div className="flex w-full cursor-pointer flex-wrap items-center gap-1 md:gap-2">
           <Button
             onClick={() => chordActions.toggleShowFavorites()}
             type="text"
@@ -639,7 +639,7 @@ export function ChordEditor() {
           <Select
             virtual={false}
             showSearch={mobile ? false : true}
-            className="max-w-32 md:max-w-none"
+            className="w-full basis-full md:w-56 md:basis-auto"
             value={currentCollectionId}
             onChange={(value) => chordActions.setCurrentCollection(value)}
             placeholder={t("选择合集")}
@@ -815,7 +815,7 @@ export function ChordEditor() {
       </div>
 
       {/* 共享的配置区域 */}
-      <div className="px-4 gap-4 header flex justify-between mb-4">
+      <div className="header mb-4 flex w-full max-w-4xl flex-wrap items-center justify-between gap-3 px-1 md:px-4">
         {/* 第一行：乐器选择、琶音间隔和位置控制 */}
         <Select
           className="flex items-center gap-2"
@@ -865,7 +865,7 @@ export function ChordEditor() {
         </div>
       </div>
 
-      <div className="chord-panel bg-white">
+      <div className="chord-panel w-full max-w-4xl bg-[#f7f7f4] px-1 md:px-2">
         {/* 根据当前合集的乐器类型渲染对应的编辑器 */}
         {currentInstrument === "guitar" ? (
           <GuitarEditor
@@ -917,16 +917,16 @@ export function ChordEditor() {
         )}
 
         {/* ABC记谱法渲染区域 */}
-        <div className="flex items-center gap-4 w-full justify-center">
+        <div className="mt-3 flex w-full flex-col items-center justify-center gap-2 md:flex-row md:gap-6">
           {/* 和弦名称显示 */}
-          <div className="font-mono text-2xl font-bold">
+          <div className="max-w-full break-all text-center font-mono text-2xl font-bold text-[#26251e]">
             {currentInstrumentData.name ??
               getCurrentChordName(currentInstrumentData, currentInstrument) ??
               "--"}
           </div>
 
           {/* 五线谱 */}
-          <div className="w-28">
+          <div className="w-36 shrink-0 md:w-40">
             <AbcStaffNotation
               root="C4"
               concise={true}
@@ -936,7 +936,7 @@ export function ChordEditor() {
         </div>
 
         {/* 和弦生成器 */}
-        <div className="flex items-center justify-center gap-2 mt-3 do-not-screenshot">
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-2 do-not-screenshot">
           <Select
             virtual={false}
             style={{ width: 120 }}
@@ -1033,7 +1033,7 @@ export function ChordEditor() {
       </div>
 
       {/* 公共控制按钮区域 */}
-      <div className="flex justify-center gap-4 items-center mt-6">
+      <div className="mt-6 flex flex-wrap items-center justify-center gap-4">
         <Button
           type="primary"
           icon={<CaretRightOutlined />}

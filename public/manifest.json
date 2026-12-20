@@ -1,11 +1,11 @@
 {
-  "name": "月盒MoonBox",
-  "short_name": "月盒MoonBox",
-  "description": "A music learning and practice platform",
+  "name": "练琴打卡",
+  "short_name": "练琴打卡",
+  "description": "练琴打卡与视唱练耳",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#000000",
+  "background_color": "#f7f7f4",
+  "theme_color": "#f7f7f4",
   "orientation": "portrait-primary",
   "icons": [
     {
