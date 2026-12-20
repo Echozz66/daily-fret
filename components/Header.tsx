@@ -263,6 +263,9 @@ export const Header: React.FC = () => {
         </Link>
 
         <Space align="center">
+          <Link href="/today" className="mr-1 text-primary md:hidden">
+            今日
+          </Link>
           <Menu
             overflowedIndicator={<UnorderedListOutlined />}
             className="flex items-center justify-end w-28 lg:w-auto"

@@ -149,22 +149,22 @@ export default function TunerPage() {
   const inTune = reading !== null && Math.abs(cents) <= 5;
 
   return (
-    <div className="mx-auto max-w-md px-4 py-10">
+    <div className="mx-auto max-w-md px-4 pb-6 pt-5 md:max-w-3xl md:px-6">
       <Head>
         <title>调音器</title>
       </Head>
-      <h1 className="mb-8 text-center text-3xl font-bold">调音器</h1>
       {status === "starting" && (
-        <p className="text-center text-gray-500">正在打开麦克风…</p>
+        <p className="py-10 text-center text-stone-400">···</p>
       )}
       {status === "denied" && (
-        <div className="space-y-4 text-center">
-          <p>麦克风权限被拒绝了。参考音仍可点击下方空弦播放。</p>
-          <Button onClick={start}>重试麦克风</Button>
+        <div className="mb-4 text-center">
+          <Button className="h-11" onClick={start}>
+            重试
+          </Button>
         </div>
       )}
       {status === "unsupported" && (
-        <p className="text-center">这个浏览器没法用麦克风。仍可播放参考音。</p>
+        <p className="mb-4 text-center text-stone-400">无麦克风</p>
       )}
       {(status === "listening" ||
         status === "denied" ||
@@ -181,27 +181,41 @@ export default function TunerPage() {
                     </span>
                   </p>
                 ) : (
-                  <p className="pt-8 text-gray-400">弹一根弦</p>
+                  <p className="pt-8 text-5xl text-stone-300">—</p>
                 )}
                 {reading?.stringLabel && (
                   <p className="text-sm text-gray-500">{reading.stringLabel}</p>
                 )}
               </div>
-              <div className="relative h-12 border border-stone-300">
-                <span className="absolute bottom-0 top-0 left-1/2 w-px bg-stone-900" />
+              <div className="relative h-12 rounded-xl border border-stone-300 bg-stone-50">
+                <span className="absolute bottom-0 top-0 left-1/2 w-px bg-stone-400" />
                 <span
-                  className={`absolute bottom-1 top-1 w-1 -translate-x-1/2 ${reading ? "bg-stone-900" : "bg-transparent"}`}
+                  className={`absolute bottom-2 top-2 w-1.5 -translate-x-1/2 rounded-full ${
+                    reading
+                      ? inTune
+                        ? "bg-green-700"
+                        : "bg-stone-900"
+                      : "bg-stone-400"
+                  }`}
                   style={{ left: `${((cents + 50) / 100) * 100}%` }}
                 />
               </div>
+              <div className="flex justify-between px-1 text-xs text-stone-400">
+                <span>♭</span>
+                <span>♯</span>
+              </div>
             </>
           )}
-          <div className="grid grid-cols-6 border border-stone-200 text-center">
+          <div className="grid grid-cols-3 gap-2 md:grid-cols-6">
             {OPEN_STRINGS.map(([label, note, midi]) => (
               <button
                 key={note}
                 type="button"
-                className="border-r border-stone-200 py-3 last:border-r-0"
+                className={`min-h-14 rounded-xl border px-1 py-2 text-center ${
+                  reading?.note === note
+                    ? "border-stone-900 bg-stone-900 text-white"
+                    : "border-stone-200"
+                }`}
                 onClick={() => {
                   const ctx = ctxRef.current ?? new AudioContext();
                   ctxRef.current = ctx;
@@ -209,16 +223,16 @@ export default function TunerPage() {
                   void playGuitarNote(ctx, midi);
                 }}
               >
-                <p className="text-[10px] text-gray-500">{label} 弦</p>
-                <p className={reading?.note === note ? "font-medium" : ""}>
-                  {note}
+                <p
+                  className={`text-xs ${reading?.note === note ? "text-stone-200" : "text-stone-500"}`}
+                >
+                  {label} 弦
                 </p>
+                <p className="text-base">{note}</p>
               </button>
             ))}
           </div>
-          <p className="text-center text-xs text-gray-500">
-            参考音来自 FreePats 古典吉他录音，CC0。
-          </p>
+          <p className="text-center text-xs text-stone-400">CC0</p>
         </div>
       )}
     </div>

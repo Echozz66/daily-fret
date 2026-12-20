@@ -13,7 +13,7 @@ import { useMemo } from "react";
 import { planStore, ModuleGoal, ModuleType } from "@/stores/planStore";
 import { Card } from "antd";
 import { useRouter } from "next/router";
-import { isMobile } from "@/utils/env";
+import { useIsMobile } from "@/hooks/useIsMobile";
 
 export default function Home() {
   const { t, i18n } = useTranslation("common");
@@ -21,6 +21,7 @@ export default function Home() {
   const { user } = useSnapshot(appStore);
   const router = useRouter();
   const snap = useSnapshot(planStore);
+  const mobile = useIsMobile();
 
   const currentPlan = useMemo(() => {
     return snap.plans.find((p) => p.id === (snap.currentPlanId || "")) || null;
@@ -48,12 +49,12 @@ export default function Home() {
         <div
           className="text-center"
           style={{
-            marginTop: isMobile() ? 0 : "10vh",
+            marginTop: mobile ? 0 : "10vh",
           }}
         >
           <div className="relative">
             <div className="flex justify-center">
-              <h1 className="text-5xl break-all text-left md:text-8xl font-bold text-primary mb-8 tracking-tight relative bg-white px-8 break-words">
+              <h1 className="text-4xl break-words text-left md:text-8xl font-bold text-primary mb-8 tracking-tight relative bg-white px-8">
                 {`Hi, ${user.name || t("今天学点什么？")}`}
               </h1>
             </div>
@@ -117,6 +118,12 @@ export default function Home() {
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 w-full max-w-6xl px-4">
           {[
             {
+              href: "/today",
+              key: "今日",
+              description: "打卡、录音，没带琴也能练",
+              icon: <RocketOutlined className="text-xl" />,
+            },
+            {
               href: "/post/basic/a-song",
               key: "教程",
               description: "从零开始的音乐之旅",
@@ -133,12 +140,6 @@ export default function Home() {
               key: "和弦",
               description: "探索和声的无限可能",
               icon: <SoundOutlined className="text-xl" />,
-            },
-            {
-              href: "/today",
-              key: "今日",
-              description: "打卡、录音，没带琴也能练",
-              icon: <RocketOutlined className="text-xl" />,
             },
           ].map(({ href, key, description, icon }) => (
             <Link key={key} href={href} className="w-full group">

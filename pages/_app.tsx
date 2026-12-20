@@ -27,6 +27,9 @@ import { checkPWA, isBrowser } from "@/utils/env";
 import { MoaAudio } from "@/utils/MoaTone";
 import { Footer } from "@/components/Footer";
 import { TheoryCheckinTracker } from "@/components/PracticeCheckin/TheoryCheckinTracker";
+import { PracticeDock } from "@/components/PracticeCheckin/PracticeDock";
+import { PracticeRail } from "@/components/PracticeCheckin/PracticeRail";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import { appWithTranslation } from "next-i18next";
 import { useTranslation } from "next-i18next";
 import { planActions } from "@/stores/planStore";
@@ -73,6 +76,14 @@ type AppPropsWithLayout = AppProps & {
 
 function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
   const isHome = router.route === "/";
+  const mobile = useIsMobile();
+  const practiceRoute = [
+    "/",
+    "/today",
+    "/calendar",
+    "/metronome",
+    "/tuner",
+  ].includes(router.pathname);
   const [loading, setLoading] = useState(true);
 
   // Ref to access current router in callbacks
@@ -457,12 +468,14 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
           }
         >
           <Header />
-          <TheoryCheckinTracker />
+          <PracticeDock />
           <div
             style={{
               height: "var(--app-header-offset)",
             }}
           ></div>
+          <PracticeRail />
+          <TheoryCheckinTracker />
           {Component.getLayout ? (
             Component.getLayout(
               <Component key={router.asPath} {...pageProps} />
@@ -471,9 +484,10 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
             <Component key={router.asPath} {...pageProps} />
           )}
           <UniversalSearchFloat />
-          <GlobalShare />
-          <GlobalPiano />
+          {!practiceRoute && !mobile && <GlobalShare />}
+          {!practiceRoute && !mobile && <GlobalPiano />}
           <div className="h-20"></div>
+          <div className="h-16 md:hidden" aria-hidden />
           <Footer />
         </div>
 

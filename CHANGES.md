@@ -35,3 +35,6 @@ This copy is not the original author's official site.
 - Used FreePats CC0 classical guitar samples for tuner reference tones.
 - Added a first practice plan from stored check-in history, and from the model only when `AI_API_KEY` is set.
 - Hid the market from this personal version's navigation.
+- Fixed a phone hydration error from the global piano, and added a bottom practice bar for today, calendar, recording, metronome, and tuner.
+- Let a checked-in day keep an optional practice note.
+- Split the practice screens into a phone layout and a desktop layout, and replaced instructional paragraphs with short controls and state.

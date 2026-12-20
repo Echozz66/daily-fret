@@ -8,7 +8,7 @@ import {
 } from "@/services/aiToken";
 import { recentHistory } from "@/services/practiceStore";
 import { buildHistoryPlan } from "@/services/practicePlan";
-import { todayShanghai } from "@/utils/practiceDate";
+import { acceptPracticeDay } from "@/utils/practiceDate";
 
 export default async function handler(
   req: NextApiRequest,
@@ -21,8 +21,9 @@ export default async function handler(
   if (!user?.id) return res.status(401).json({ error: "USER NOT LOGIN" });
 
   const history = await recentHistory(Number(user.id));
+  const today = acceptPracticeDay(req.query.day);
   const fallback = buildHistoryPlan({
-    today: todayShanghai(),
+    today,
     checkins: history.checkins.map((row) => ({
       practicedOn: row.practiced_on,
       minutes: row.minutes,
@@ -65,7 +66,7 @@ export default async function handler(
           {
             role: "user",
             content: JSON.stringify({
-              today: todayShanghai(),
+              today,
               checkins: history.checkins,
               recordings: history.recordings.map((row) => ({
                 practicedOn: row.practiced_on,
@@ -93,6 +94,7 @@ export default async function handler(
       mode: "model",
       modelNeeded: "",
       summary: content,
+      actions: [],
       today: [],
       next: [],
     });

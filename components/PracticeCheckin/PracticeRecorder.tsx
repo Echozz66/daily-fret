@@ -28,14 +28,16 @@ function pickMime(mode: Mode) {
 
 export function PracticeRecorder({
   open,
+  initialMode = "video",
   onClose,
   onUploaded,
 }: {
   open: boolean;
+  initialMode?: Mode;
   onClose: () => void;
   onUploaded: () => void;
 }) {
-  const [mode, setMode] = useState<Mode>("video");
+  const [mode, setMode] = useState<Mode>(initialMode);
   const [phase, setPhase] = useState<Phase>("starting");
   const [error, setError] = useState<string | null>(null);
   const [seconds, setSeconds] = useState(0);
@@ -63,13 +65,13 @@ export function PracticeRecorder({
   }, []);
 
   const openDevice = useCallback(
-    async (nextMode: Mode) => {
+    async (nextMode: Mode, notice?: string) => {
       if (!navigator.mediaDevices?.getUserMedia) {
         setError("这个浏览器不支持录制。");
         return;
       }
       setPhase("starting");
-      setError(null);
+      setError(notice ?? null);
       stopStream();
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
@@ -89,14 +91,16 @@ export function PracticeRecorder({
           await videoRef.current.play().catch(() => undefined);
         }
         setPhase("ready");
+        if (notice) setError(notice);
       } catch (err) {
+        if (nextMode === "video") {
+          setMode("audio");
+          await openDevice("audio", "打不开相机，已改成只录音频。");
+          return;
+        }
         const name = err instanceof DOMException ? err.name : "";
         setError(
-          name === "NotAllowedError"
-            ? "相机或麦克风权限被拒绝了。"
-            : nextMode === "video"
-              ? "打不开相机。可以改成只录音频。"
-              : "打不开麦克风。"
+          name === "NotAllowedError" ? "麦克风权限被拒绝了。" : "打不开麦克风。"
         );
         setPhase("starting");
       }
@@ -106,9 +110,10 @@ export function PracticeRecorder({
 
   useEffect(() => {
     if (!open) return;
+    setMode(initialMode);
     clearPreview();
     setSeconds(0);
-    openDevice(mode);
+    openDevice(initialMode);
     return () => {
       if (timerRef.current) window.clearInterval(timerRef.current);
       metro.stop();
@@ -124,7 +129,7 @@ export function PracticeRecorder({
     };
     // mode changes are handled by the switch below
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, initialMode]);
 
   function switchMode(next: Mode) {
     if (phase === "recording" || phase === "uploading") return;
@@ -222,11 +227,16 @@ export function PracticeRecorder({
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-white">
-      <div className="flex h-14 items-center justify-between border-b border-stone-200 px-4">
+      <div
+        className="flex h-14 items-center justify-between border-b border-stone-200 px-4"
+        style={{ paddingTop: "var(--safe-area-inset-top, 0px)" }}
+      >
         <span className="text-lg">
           {phase === "preview" || phase === "uploading" ? "回看" : "录一段"}
         </span>
-        <Button onClick={onClose}>关闭</Button>
+        <Button className="h-10" onClick={onClose}>
+          关闭
+        </Button>
       </div>
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <div className="relative flex min-h-[240px] flex-1 items-center justify-center bg-black">
@@ -244,8 +254,8 @@ export function PracticeRecorder({
             }`}
           />
           {mode === "audio" && (phase === "ready" || phase === "recording") && (
-            <p className="text-white">
-              只录音频{phase === "recording" ? ` · ${mm}:${ss}` : ""}
+            <p className="font-mono text-3xl text-white">
+              {phase === "recording" ? `${mm}:${ss}` : "录音"}
             </p>
           )}
           {previewUrl &&
@@ -275,7 +285,7 @@ export function PracticeRecorder({
             </span>
           )}
         </div>
-        <div className="space-y-4 border-t border-stone-200 p-4 md:w-72 md:border-l md:border-t-0">
+        <div className="space-y-4 border-t border-stone-200 p-4 pb-6 md:w-72 md:border-l md:border-t-0">
           <Segmented
             block
             value={mode}
@@ -288,15 +298,21 @@ export function PracticeRecorder({
           />
           {phase !== "preview" && phase !== "uploading" && (
             <div className="flex items-center justify-between gap-2">
-              <span>节拍器 {metro.bpm}</span>
-              <Button size="small" onClick={() => metro.setBpm(metro.bpm - 1)}>
+              <span className="font-mono">{metro.bpm}</span>
+              <Button
+                className="h-11 w-11"
+                onClick={() => metro.setBpm(metro.bpm - 1)}
+              >
                 -
               </Button>
-              <Button size="small" onClick={() => metro.setBpm(metro.bpm + 1)}>
+              <Button
+                className="h-11 w-11"
+                onClick={() => metro.setBpm(metro.bpm + 1)}
+              >
                 +
               </Button>
               <Button
-                size="small"
+                className="h-11"
                 type={metro.playing ? "primary" : "default"}
                 onClick={metro.toggle}
               >
@@ -305,13 +321,25 @@ export function PracticeRecorder({
             </div>
           )}
           {phase === "ready" && (
-            <Button type="primary" block size="large" onClick={startRecording}>
-              开始录制
+            <Button
+              type="primary"
+              block
+              size="large"
+              className="h-12"
+              onClick={startRecording}
+            >
+              录
             </Button>
           )}
           {phase === "recording" && (
-            <Button danger block size="large" onClick={stopRecording}>
-              结束录制
+            <Button
+              danger
+              block
+              size="large"
+              className="h-12"
+              onClick={stopRecording}
+            >
+              停
             </Button>
           )}
           {(phase === "preview" || phase === "uploading") && (
@@ -321,10 +349,16 @@ export function PracticeRecorder({
               </p>
               <Button
                 block
+                className="h-11"
                 disabled={phase === "uploading"}
                 onClick={() => {
                   clearPreview();
                   setPhase("ready");
+                  const stream = streamRef.current;
+                  if (mode === "video" && videoRef.current && stream) {
+                    videoRef.current.srcObject = stream;
+                    void videoRef.current.play().catch(() => undefined);
+                  }
                 }}
               >
                 重录
@@ -332,10 +366,11 @@ export function PracticeRecorder({
               <Button
                 type="primary"
                 block
+                className="h-12"
                 loading={phase === "uploading"}
                 onClick={upload}
               >
-                保存并打卡
+                保存
               </Button>
             </div>
           )}

@@ -47,7 +47,11 @@ export async function getToday(userId: number, day: string) {
   return { date: day, checkin: checkins[0] ?? null, recordings };
 }
 
-export async function getMonth(userId: number, month: string) {
+export async function getMonth(
+  userId: number,
+  month: string,
+  today = todayShanghai()
+) {
   const start = `${month}-01`;
   const [y, m] = month.split("-").map(Number);
   const end = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);
@@ -69,7 +73,7 @@ export async function getMonth(userId: number, month: string) {
     month,
     streak: calcStreak(
       allDates.map((row) => row.practiced_on),
-      todayShanghai()
+      today
     ),
     checkins,
     recordings,
@@ -112,6 +116,21 @@ export async function upsertCheckin(input: {
     [input.userId, input.practicedOn, minutes, note, source]
   );
   return rows[0];
+}
+
+export async function updateCheckinNote(input: {
+  userId: number;
+  practicedOn: string;
+  note: string | null;
+}) {
+  const rows = await sql<CheckinRow>(
+    `update practice_checkin
+     set note = $3, updated_at = now()
+     where user_id = $1 and practiced_on = $2
+     returning *`,
+    [input.userId, input.practicedOn, input.note]
+  );
+  return rows[0] ?? null;
 }
 
 export async function addActivity(input: {

@@ -1,7 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { readAuthUser } from "@/services/auth";
 import { getMonth } from "@/services/practiceStore";
-import { todayShanghai } from "@/utils/practiceDate";
+import { acceptPracticeDay, todayShanghai } from "@/utils/practiceDate";
 
 export default async function handler(
   req: NextApiRequest,
@@ -17,6 +17,10 @@ export default async function handler(
   const month = /^\d{4}-\d{2}$/.test(monthRaw)
     ? monthRaw
     : todayShanghai().slice(0, 7);
-  const data = await getMonth(Number(user.id), month);
+  const data = await getMonth(
+    Number(user.id),
+    month,
+    acceptPracticeDay(req.query.day)
+  );
   return res.status(200).json(data);
 }

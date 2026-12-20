@@ -86,7 +86,7 @@ export const LoginOrRegist: React.FC = () => {
             label={t("密码")}
             rules={[{ required: true }]}
           >
-            <Input placeholder={t("密码")}></Input>
+            <Input.Password placeholder={t("密码")}></Input.Password>
           </Form.Item>
         </Form>
 

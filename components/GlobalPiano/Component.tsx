@@ -15,6 +15,7 @@ import {
 } from "@/utils/calc";
 import { InstrumentData } from "@/typings/chordEditor";
 import { isMobile } from "@/utils/env";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import { MoaTone } from "@/utils/MoaTone";
 import { appStore } from "@/stores/store";
 import { useSnapshot } from "valtio";
@@ -83,6 +84,7 @@ export function PianoEditor({
   keyboardOctave: keyboardOctaveFromProps,
 }: PianoEditorProps) {
   const { t } = useTranslation("common");
+  const mobile = useIsMobile();
   // 从instrumentData中提取钢琴特定数据
   const [selectedNotes, setSelectedNotes] = useState<Note[]>(
     instrumentData.notes || []
@@ -470,7 +472,7 @@ export function PianoEditor({
 
   // 渲染单个八度的键盘
   const renderOctave = (octave: number) => {
-    const isMobileDevice = isMobile();
+    const isMobileDevice = mobile;
     const whiteKeyWidthRem = isMobileDevice ? 3 : 2;
     const whiteKeyClass = isMobileDevice ? "w-12" : "w-8";
     const blackKeyWidthRem = isMobileDevice ? 1.875 : 1.25;
@@ -516,7 +518,7 @@ export function PianoEditor({
               <div className="absolute inset-0 flex flex-col items-center justify-end pb-1">
                 <div className="text-xs font-bold">{noteSign(note)}</div>
                 <div style={{ fontSize: 10 }}>{degree}</div>
-                {!isMobile() && mapping && (
+                {!mobile && mapping && (
                   <div
                     className="text-gray-500"
                     style={{
@@ -534,7 +536,7 @@ export function PianoEditor({
                 <div className="text-xs font-medium text-gray-500">
                   {noteSign(note)}
                 </div>
-                {!isMobile() && mapping && (
+                {!mobile && mapping && (
                   <div
                     className="text-gray-500"
                     style={{

@@ -11,17 +11,18 @@ import {
   PlusOutlined,
 } from "@ant-design/icons";
 import { Slider, Space, Dropdown } from "antd";
-import { isMobile } from "@/utils/env";
 import { useTranslation } from "next-i18next";
 import { useDrag } from "@/hooks/useDrag";
+import { useIsMobile } from "@/hooks/useIsMobile";
 
 export const GlobalPiano: React.FC = () => {
+  const mobile = useIsMobile();
   const [state] = useState(
     proxy({
       collapse: true,
       // 添加设置项存储 ——Lusia
       pianoSettings: {
-        octaveRange: isMobile() ? [3, 5] : [2, 6], // [起始八度, 结束八度]
+        octaveRange: [2, 6] as [number, number], // [起始八度, 结束八度]
         noteDisplayMode: "octave" as "octave" | "CDEFG" | "12345",
         keyboardOctave: 4, // 键盘八度，默认居中 ——Lusia
       },
@@ -29,6 +30,12 @@ export const GlobalPiano: React.FC = () => {
   );
 
   const { collapse, pianoSettings } = useSnapshot(state); // 解构出 pianoSettings 以便使用 ——Lusia
+
+  React.useEffect(() => {
+    if (!mobile) return;
+    state.pianoSettings.octaveRange = [3, 5];
+    state.pianoSettings.keyboardOctave = 4;
+  }, [mobile, state]);
   const { t } = useTranslation("common");
   const { onMouseDown, onTouchStart, distance, isTrigClick } = useDrag(
     10 * 16,
@@ -212,7 +219,7 @@ export const GlobalPiano: React.FC = () => {
       <PianoEditor
         noteDisplayMode={pianoSettings.noteDisplayMode}
         onDataChange={_.noop}
-        noteRetain={isMobile() ? false : true}
+        noteRetain={!mobile}
         fretRange={getFretRange()}
         keyboardEnabled={!collapse}
         keyboardOctave={pianoSettings.keyboardOctave}
