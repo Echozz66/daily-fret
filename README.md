@@ -9,7 +9,7 @@
 
 未使用原项目的 Supabase、阿里云 OSS 或智谱密钥。登录、市场、分享、云同步改用本地数据库；上传在无 OSS 密钥时写入本地磁盘。AI Mooner / AI 创作在无 `AI_API_KEY` 时会明确提示无法连接原云端服务。
 
-本地注册可用邀请码：`REPLICAINVITE01` … `REPLICAINVITE05`。
+注册仍需邀请码。邀请码在首次启动时生成，不写入仓库；本地可在 `.data/replica-invites.txt` 查看。
 
 ---
 

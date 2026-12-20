@@ -24,8 +24,13 @@ const generateInvitations = async (
   try {
     await ensureReplicaSecrets();
     const decoded = jwt.verify(token, getAuthSecret()) as any;
-    // 检查用户ID是否为0（管理员权限）
-    if (decoded.id !== 0) {
+    const admins = await client
+      .from("user")
+      .select("id")
+      .order("id", { ascending: true })
+      .range(0, 0);
+    const adminId = admins.data?.[0]?.id;
+    if (adminId == null || decoded.id !== adminId) {
       return res.status(403).json({ error: "权限不足，仅管理员可生成邀请码" });
     }
   } catch (error) {

@@ -31,22 +31,24 @@ const hits = new Map<string, number[]>();
 const WINDOW_MS = 10 * 60 * 1000;
 const MAX_HITS = 30;
 
-export function allowAiRequest(ip: string) {
+export function allowAiRequest(key: string) {
   const now = Date.now();
-  const recent = (hits.get(ip) || []).filter((time) => now - time < WINDOW_MS);
+  const recent = (hits.get(key) || []).filter((time) => now - time < WINDOW_MS);
   if (recent.length >= MAX_HITS) {
-    hits.set(ip, recent);
+    hits.set(key, recent);
     return false;
   }
   recent.push(now);
-  hits.set(ip, recent);
+  hits.set(key, recent);
   return true;
 }
 
-export function requestIp(req: { headers: Record<string, any>; socket?: any }) {
-  const forwarded = req.headers["x-forwarded-for"];
-  if (typeof forwarded === "string" && forwarded.trim()) {
-    return forwarded.split(",")[0].trim();
+export function aiLimitKey(
+  userId: string | number | undefined,
+  req: { socket?: { remoteAddress?: string } }
+) {
+  if (userId !== undefined && userId !== null && `${userId}` !== "") {
+    return `user:${userId}`;
   }
-  return req.socket?.remoteAddress || "unknown";
+  return `socket:${req.socket?.remoteAddress || "unknown"}`;
 }

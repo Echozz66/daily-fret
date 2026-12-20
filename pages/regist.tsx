@@ -16,6 +16,7 @@ const RegistPage: React.FC = () => {
   const state = useContext(StateContext);
   const { user } = useSnapshot(state);
   const [validating, setValidating] = useState(false);
+  const [ownerInviteCodes, setOwnerInviteCodes] = useState<string[]>([]);
   const [form] = Form.useForm();
   const router = useRouter();
 
@@ -27,6 +28,25 @@ const RegistPage: React.FC = () => {
       });
     }
   }, [router.isReady, router.query.code, form]);
+
+  useEffect(() => {
+    fetch("/api/invitation/bootstrap")
+      .then(async (res) => {
+        if (!res.ok) {
+          setOwnerInviteCodes([]);
+          return;
+        }
+        const data = await res.json();
+        const codes = Array.isArray(data?.codes) ? data.codes : [];
+        setOwnerInviteCodes(codes);
+        if (!router.query.code && codes[0]) {
+          form.setFieldsValue({ invitationCode: codes[0] });
+        }
+      })
+      .catch(() => {
+        setOwnerInviteCodes([]);
+      });
+  }, [form, router.query.code]);
 
   const onFinish = async (values: any) => {
     try {
@@ -151,6 +171,16 @@ const RegistPage: React.FC = () => {
             >
               <Input placeholder={t("请输入邀请码")} />
             </Form.Item>
+
+            {ownerInviteCodes.length > 0 && (
+              <Alert
+                className="mb-4"
+                type="info"
+                showIcon
+                message="可用邀请码"
+                description={ownerInviteCodes.join("、")}
+              />
+            )}
 
             <Form.Item>
               <Button

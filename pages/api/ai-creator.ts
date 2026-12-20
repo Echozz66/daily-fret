@@ -1,9 +1,9 @@
 import { authErrorMiddleware } from "@/services/api";
 import { readAuthUser } from "@/services/auth";
 import {
+  aiLimitKey,
   allowAiRequest,
   getServerAiAuthorization,
-  requestIp,
 } from "@/services/aiToken";
 import axios from "axios";
 import type { NextApiRequest, NextApiResponse } from "next";
@@ -48,11 +48,12 @@ export default async function handler(
     return;
   }
 
-  if (!(await readAuthUser(req))) {
+  const user = await readAuthUser(req);
+  if (!user) {
     return res.status(401).json({ error: "USER NOT LOGIN" });
   }
 
-  if (!allowAiRequest(requestIp(req))) {
+  if (!allowAiRequest(aiLimitKey(user.id, req))) {
     res.writeHead(429, {
       "Content-Type": "text/event-stream; charset=utf-8",
       "Cache-Control": "no-cache, no-transform",

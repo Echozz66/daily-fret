@@ -1,4 +1,6 @@
+import { readAuthUser } from "@/services/auth";
 import { client } from "@/services/client";
+import { allowRequest, socketKey } from "@/services/rateLimit";
 import { response } from "@/services/utils";
 import { NextApiRequest, NextApiResponse } from "next";
 import { v4 as uuid } from "uuid";
@@ -28,6 +30,10 @@ const createShare = async (req: NextApiRequest, res: NextApiResponse) => {
     return res.status(400).json({ error: "SHARE_CONTENT_TOO_LARGE" });
   }
 
+  if (!allowRequest(`share:${socketKey(req)}`, 30, 10 * 60 * 1000)) {
+    return res.status(429).json({ error: "请求过于频繁，请稍后再试" });
+  }
+
   try {
     let shareUuid: string;
     let operation: string;
@@ -38,14 +44,23 @@ const createShare = async (req: NextApiRequest, res: NextApiResponse) => {
       operation = "update";
 
       // 首先检查现有合集是否存在
+      const user = await readAuthUser(req);
+      if (!user) {
+        return res.status(401).json({ error: "USER NOT LOGIN" });
+      }
+
       const { data: existingShare, error: checkError } = await client
         .from("share")
-        .select("uuid, content")
+        .select("uuid, content, created_by")
         .eq("uuid", existingUuid)
         .single();
 
       if (checkError || !existingShare) {
         return res.status(404).json({ error: "EXISTING_SHARE_NOT_FOUND" });
+      }
+
+      if (existingShare.created_by !== user.id) {
+        return res.status(403).json({ error: "FORBIDDEN" });
       }
 
       // 合并内容：将新内容与现有内容合并
@@ -74,9 +89,11 @@ const createShare = async (req: NextApiRequest, res: NextApiResponse) => {
       operation = "create";
 
       // 构建插入数据
+      const user = await readAuthUser(req);
       const insertData: any = {
         uuid: shareUuid,
         content: content,
+        created_by: user?.id ?? null,
       };
 
       // 如果分享到市场，添加相关字段

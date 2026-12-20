@@ -1,7 +1,9 @@
 import { readAuthUser } from "@/services/auth";
 import { client } from "@/services/client";
+import { allowRequest, socketKey } from "@/services/rateLimit";
 import { response } from "@/services/utils";
 import { NextApiRequest, NextApiResponse } from "next";
+import { randomBytes } from "crypto";
 
 export default async function handler(
   req: NextApiRequest,
@@ -96,23 +98,29 @@ const createMarketItem = async (req: NextApiRequest, res: NextApiResponse) => {
       return res.status(400).json({ error: "Content too large" });
     }
 
+    if (!allowRequest(`market:${socketKey(req)}`, 30, 10 * 60 * 1000)) {
+      return res.status(429).json({ error: "请求过于频繁，请稍后再试" });
+    }
+
     const user = await readAuthUser(req);
+    const shareCode = randomBytes(6).toString("hex").toUpperCase();
     const insertData = {
       content: serialized,
       type,
       created_by: user?.id ?? null,
       is_public: isPublic ?? false,
+      share_code: shareCode,
     };
 
     const { data, error } = await client
       .from("market")
       .insert(insertData)
-      .select("id")
+      .select("id, share_code")
       .single();
 
     if (error) throw error;
 
-    response(res, { id: data.id }, 200);
+    response(res, { id: data.share_code || data.id }, 200);
   } catch (error) {
     console.error("Failed to create market item:", error);
     res.status(500).json({ error: "Failed to create market item" });

@@ -36,12 +36,3 @@ create table if not exists post (
   user_id integer,
   one_song boolean default false
 );
-
-insert into invitation (code, used)
-values
-  ('REPLICAINVITE01', false),
-  ('REPLICAINVITE02', false),
-  ('REPLICAINVITE03', false),
-  ('REPLICAINVITE04', false),
-  ('REPLICAINVITE05', false)
-on conflict (code) do nothing;

@@ -12,7 +12,7 @@ This copy is not the original author's official site.
 
 - Copied the public GPL-3.0 source, including `LICENSE` and copyright notices.
 - Added a local Postgres/PGlite substitute for Supabase-backed APIs (login, registration, market, share, posts, sync).
-- Added replica-only invitation codes for local registration.
+- Generate replica invitation codes at runtime instead of shipping fixed codes.
 - Stored uploads on local disk when Aliyun OSS keys are absent.
 - Made AI endpoints report that the original Zhipu service is unavailable when `AI_API_KEY` is absent.
 - Generated replica-local `AUTH_SECRET` and `PASSWORD_SALT` when those env vars are unset.
@@ -28,3 +28,5 @@ This copy is not the original author's official site.
 - Required a signed-in account before AI routes call the paid provider.
 - Limited user sync updates to `user_data` and `plan_data`.
 - Restricted uploads to common image types and a size limit.
+- Required ownership checks before updating a shared collection, and stopped serving unpublished market items by numeric id.
+- Rate-limited anonymous share and market writes, and keyed AI limits on the signed-in account.

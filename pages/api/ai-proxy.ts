@@ -2,9 +2,9 @@
 import { aiApi, authErrorMiddleware } from "@/services/api";
 import { readAuthUser } from "@/services/auth";
 import {
+  aiLimitKey,
   allowAiRequest,
   getServerAiAuthorization,
-  requestIp,
 } from "@/services/aiToken";
 import { AIResponse } from "@/typings/response";
 import _ from "lodash";
@@ -28,12 +28,13 @@ export default async function handler(
     return;
   }
 
-  if (!(await readAuthUser(req))) {
+  const user = await readAuthUser(req);
+  if (!user) {
     res.status(401).json({ error: "USER NOT LOGIN" } as any);
     return;
   }
 
-  if (!allowAiRequest(requestIp(req))) {
+  if (!allowAiRequest(aiLimitKey(user.id, req))) {
     res.status(429).json("请求过于频繁，请稍后再试" as any);
     return;
   }

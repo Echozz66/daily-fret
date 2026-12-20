@@ -5,6 +5,8 @@ import { ensureReplicaSecrets } from "@/services/replicaSecrets";
 import { client } from "@/services/client";
 import { response } from "@/services/utils";
 import { genHash } from "@/utils/crypto";
+import { ensureReplicaInvites } from "@/services/replicaInvites";
+import { allowRequest, socketKey } from "@/services/rateLimit";
 import jwt from "jsonwebtoken";
 
 export default async function handler(req, res) {
@@ -23,8 +25,13 @@ const regist = async (req, res) => {
     return res.status(400).json({ error: "用户名、密码和邀请码都是必填项" });
   }
 
+  if (!allowRequest(`regist:${socketKey(req)}`, 10, 10 * 60 * 1000)) {
+    return res.status(429).json({ error: "请求过于频繁，请稍后再试" });
+  }
+
   try {
     await ensureReplicaSecrets();
+    await ensureReplicaInvites();
     // 验证邀请码
     const { data: invitation, error: invitationError } = await client
       .from("invitation")
