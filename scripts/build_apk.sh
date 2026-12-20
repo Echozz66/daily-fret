@@ -6,26 +6,22 @@ ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 ENV_FILE="$ROOT_DIR/.env.local"
 ANDROID_GRADLE_FILE="$ROOT_DIR/android/app/build.gradle"
 ANDROID_OUTPUT_METADATA="$ROOT_DIR/android/app/build/outputs/apk/release/output-metadata.json"
-CONFIG_REPO_DIR="/Users/anhaohui/Documents/stocks/config"
-CONFIG_DB_FILE="$CONFIG_REPO_DIR/db.json"
-TARGET_APK="/Users/anhaohui/Documents/stocks/two-moons-release/moonbox-latest.apk"
 SOURCE_APK="$ROOT_DIR/android/app/build/outputs/apk/release/app-release.apk"
-PRODUCTION_SERVER_BASE="https://two-moons.site"
 
 usage() {
   cat <<'EOF'
 用法：
-  ./scripts/build_apk.sh <version>
+  NEXT_PUBLIC_SERVER_BASE=https://your-replica.example ./scripts/build_apk.sh <version>
 
 示例：
-  ./scripts/build_apk.sh 1.4.0
+  NEXT_PUBLIC_SERVER_BASE=https://your-replica.example ./scripts/build_apk.sh 1.4.0
 
 说明：
   - NEXT_PUBLIC_VERSION 是发包单一版本源
-  - APK 构建固定使用生产 API：https://two-moons.site
+  - APK 内 API 地址必须由 NEXT_PUBLIC_SERVER_BASE 指定，指向本副本自己的服务
+  - 不能把原作者站点打进安装包
   - Android versionName 会同步为同一版本号
   - Android versionCode 由语义化版本推导：major * 10000 + minor * 100 + patch
-  - 远端 latest 对应的本地配置仓库文件会同步更新到相同版本号
 EOF
 }
 
@@ -41,6 +37,19 @@ if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   exit 1
 fi
 
+SERVER_BASE="${NEXT_PUBLIC_SERVER_BASE:-}"
+if [ -z "$SERVER_BASE" ]; then
+  echo "❌ 需要设置 NEXT_PUBLIC_SERVER_BASE，指向本副本自己的服务地址"
+  exit 1
+fi
+
+case "$SERVER_BASE" in
+  *two-moons.site*)
+    echo "❌ 不能把原作者站点打进安装包"
+    exit 1
+    ;;
+esac
+
 IFS="." read -r MAJOR MINOR PATCH <<<"$VERSION"
 VERSION_CODE=$((MAJOR * 10000 + MINOR * 100 + PATCH))
 
@@ -52,9 +61,10 @@ fi
 echo "🚀 开始 Android 发包流程"
 echo "📌 版本号：$VERSION"
 echo "📌 versionCode：$VERSION_CODE"
-echo "📌 生产 API：$PRODUCTION_SERVER_BASE"
+echo "📌 API：$SERVER_BASE"
 
-node - "$ENV_FILE" "$VERSION" <<'NODE'
+if [ -f "$ENV_FILE" ]; then
+  node - "$ENV_FILE" "$VERSION" <<'NODE'
 const fs = require("fs");
 
 const [envFile, version] = process.argv.slice(2);
@@ -66,6 +76,7 @@ const updated = content.match(/^NEXT_PUBLIC_VERSION=.*/m)
 
 fs.writeFileSync(envFile, updated);
 NODE
+fi
 
 node - "$ANDROID_GRADLE_FILE" "$VERSION" "$VERSION_CODE" <<'NODE'
 const fs = require("fs");
@@ -84,34 +95,12 @@ if (next === content) {
 fs.writeFileSync(gradleFile, next);
 NODE
 
-node - "$CONFIG_DB_FILE" "$VERSION" <<'NODE'
-const fs = require("fs");
-
-const [dbFile, version] = process.argv.slice(2);
-const content = fs.readFileSync(dbFile, "utf8");
-const data = JSON.parse(content);
-
-if (!Array.isArray(data.presets)) {
-  throw new Error("config/db.json 缺少 presets 数组");
-}
-
-const preset = data.presets.find((item) => item.id === "version");
-if (!preset) {
-  throw new Error("config/db.json 缺少 id=version 的 preset");
-}
-
-preset.latest = version;
-fs.writeFileSync(dbFile, `${JSON.stringify(data, null, 2)}\n`);
-NODE
-
 echo "📝 已同步版本源："
-echo "   - $ENV_FILE"
 echo "   - $ANDROID_GRADLE_FILE"
-echo "   - $CONFIG_DB_FILE"
 
 echo "📦 执行静态导出..."
 cd "$ROOT_DIR"
-NEXT_PUBLIC_SERVER_BASE="$PRODUCTION_SERVER_BASE" yarn export
+NEXT_PUBLIC_SERVER_BASE="$SERVER_BASE" yarn export
 
 echo "🔄 同步 Capacitor Android 资源..."
 npx cap sync android
@@ -124,9 +113,6 @@ if [ ! -f "$SOURCE_APK" ]; then
   echo "❌ 未找到 APK：$SOURCE_APK"
   exit 1
 fi
-
-mkdir -p "$(dirname "$TARGET_APK")"
-cp "$SOURCE_APK" "$TARGET_APK"
 
 echo "🔍 校验产物..."
 node - "$ANDROID_OUTPUT_METADATA" "$VERSION" "$VERSION_CODE" <<'NODE'
@@ -155,9 +141,7 @@ NODE
 
 echo "✅ 发包完成"
 echo "📦 APK：$SOURCE_APK"
-echo "🚚 发布包：$TARGET_APK"
-echo "🌐 APK 内 API：$PRODUCTION_SERVER_BASE"
+echo "🌐 APK 内 API：$SERVER_BASE"
 echo "📌 前端版本：$VERSION"
 echo "📌 Android versionName：$VERSION"
 echo "📌 Android versionCode：$VERSION_CODE"
-echo "📌 远端 latest（本地配置仓库）：$VERSION"

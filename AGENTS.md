@@ -17,54 +17,31 @@
 
 ## Android 发包
 
-- 发包单一版本源：`/Users/anhaohui/twomoons/.env.local` 中的 `NEXT_PUBLIC_VERSION`
-- 应用内更新检测读取 `NEXT_PUBLIC_VERSION`
-- 远端版本源：`/Users/anhaohui/Documents/stocks/config/db.json` 中 `presets[id=version].latest`
-- 上面两处版本号必须一致
-- Android 发包时，APK 内 API 地址必须使用生产域名 `https://two-moons.site`
-- 本地开发地址 `https://two-moons:3000` 不能打进发布包
-
+- 这是非官方副本，APK 内 API 地址必须指向本副本自己的服务
+- 发包前设置 `NEXT_PUBLIC_SERVER_BASE`，不能使用原作者站点
+- 应用内不提供原作者安装包，也不向原作者的版本服务查询更新
 - `android/app/build.gradle` 中：
-  - `versionName` 必须等于 `NEXT_PUBLIC_VERSION`
+  - `versionName` 必须等于本次发包版本
   - `versionCode` 规则：`major * 10000 + minor * 100 + patch`
-
-- 发布新版本时，禁止只改 Android 原生版本号
-- 发布新版本时，禁止只改 `.env.local` 不改远端 `latest`
 
 ## 发包命令
 
-- 统一使用：
-
 ```bash
-./scripts/build_apk.sh <version>
-```
-
-- 示例：
-
-```bash
-./scripts/build_apk.sh 1.4.0
+NEXT_PUBLIC_SERVER_BASE=https://your-replica.example ./scripts/build_apk.sh 1.4.0
 ```
 
 - 该命令必须完成：
-  - 更新 `.env.local`
   - 更新 `android/app/build.gradle`
-  - 更新 `/Users/anhaohui/Documents/stocks/config/db.json`
   - 执行 `yarn export`
   - 执行 `npx cap sync android`
   - 执行 `./gradlew assembleRelease`
-  - 覆盖 `/Users/anhaohui/Documents/stocks/two-moons-release/moonbox-latest.apk`
-  - 提交并推送 `/Users/anhaohui/Documents/stocks/config`
-  - 提交并推送 `/Users/anhaohui/Documents/stocks/two-moons-release`
 
 ## 产物路径
 
-- 构建产物：
-  `/Users/anhaohui/twomoons/android/app/build/outputs/apk/release/app-release.apk`
-- 发布产物：
-  `/Users/anhaohui/Documents/stocks/two-moons-release/moonbox-latest.apk`
+- 构建产物：`android/app/build/outputs/apk/release/app-release.apk`
 
 ## 发布后校验
 
 - 校验 APK 路径、大小、修改时间、SHA-256
-- 校验 `NEXT_PUBLIC_VERSION`、`versionName`、`versionCode`、远端 `latest` 全部一致
-- 校验 `config` 与 `two-moons-release` 两个仓库都已推送且工作区干净
+- 校验版本号、`versionName`、`versionCode` 一致
+- 校验 APK 内 API 地址是本副本自己的服务

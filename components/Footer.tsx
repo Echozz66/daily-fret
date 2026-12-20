@@ -4,7 +4,6 @@ import { checkPWA } from "@/utils/env";
 import { Alert, Button, Drawer, message } from "antd";
 import { useEffect, useState } from "react";
 import { useTranslation } from "next-i18next";
-import { AndroidFilled } from "@ant-design/icons";
 
 export const Footer = () => {
   const [isPWA, setIsPWA] = useState(false);
@@ -148,13 +147,6 @@ export const Footer = () => {
         <div className="text-center mt-4 mb-2 flex justify-center gap-4">
           <Button onClick={() => setDrawerVisible(true)}>
             {t("添加到桌面")}
-          </Button>
-          <Button
-            href="https://hk.gh-proxy.org/https://raw.githubusercontent.com/moayuisuda/two-moons-release/refs/heads/main/moonbox-latest.apk"
-            target="_blank"
-            icon={<AndroidFilled />}
-          >
-            {t("APK 下载")}
           </Button>
         </div>
       )}

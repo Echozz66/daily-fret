@@ -38,3 +38,5 @@ This copy is not the original author's official site.
 - Fixed a phone hydration error from the global piano, and added a bottom practice bar for today, calendar, recording, metronome, and tuner.
 - Let a checked-in day keep an optional practice note.
 - Split the practice screens into a phone layout and a desktop layout, and replaced instructional paragraphs with short controls and state.
+- Stopped the Android build and the web download links from sending installs or sign-in traffic to the original author's site.
+- Returned unused invitation codes before the first account only to a signed-in viewer.

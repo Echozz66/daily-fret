@@ -2,6 +2,7 @@
  * Modified 2026-12-20 for an unofficial MoonBox replica.
  * Original work: moayuisuda/two-moons (GPL-3.0).
  */
+const path = require("path");
 /** @type {import('next').NextConfig} */
 const { i18n } = require("./next-i18next.config");
 const withTM = require("next-transpile-modules")(["react-markdown"]); // or whatever library giving trouble
@@ -45,6 +46,17 @@ module.exports = withBundleAnalyzer(
         serverComponentsExternalPackages: ["@electric-sql/pglite"],
       },
       webpack(config, { isServer }) {
+        config.resolve.alias = {
+          ...config.resolve.alias,
+          [path.resolve(__dirname, "services/identityHelper")]: path.resolve(
+            __dirname,
+            "cursor/identity.ts"
+          ),
+          "@/services/identityHelper": path.resolve(
+            __dirname,
+            "cursor/identity.ts"
+          ),
+        };
         if (isServer) {
           config.externals = config.externals || [];
           config.externals.push("@electric-sql/pglite");

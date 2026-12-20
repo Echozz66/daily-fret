@@ -36,7 +36,6 @@ import { planActions } from "@/stores/planStore";
 import { SafeArea } from "capacitor-plugin-safe-area";
 import { App } from "@capacitor/app";
 import { message } from "antd";
-import { compareVersions, isExportBuildMode } from "@/utils/version";
 
 // 开发环境下导入 vConsole
 if (process.env.NODE_ENV === "development" && typeof window !== "undefined") {
@@ -291,37 +290,6 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
     };
 
     initializeAudioResources().catch(console.error);
-  }, []);
-
-  useEffect(() => {
-    const checkVersion = async () => {
-      try {
-        if (!isExportBuildMode) return;
-        const res = await fetch(
-          "https://my-json-server.typicode.com/moayuisuda/config/presets/version"
-        );
-        const data = await res.json();
-        const latest = String(data?.latest || "");
-        const current = String(process.env.NEXT_PUBLIC_VERSION || "");
-        if (!latest || !current) return;
-        if (compareVersions(current, latest) < 0) {
-          message.warning(
-            <span>
-              {t("检测到新版本，建议重新")}
-              <a
-                href="https://hk.gh-proxy.org/https://raw.githubusercontent.com/moayuisuda/two-moons-release/refs/heads/main/moonbox-latest.apk"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {t("安装应用")}
-              </a>
-            </span>,
-            5
-          );
-        }
-      } catch (e) {}
-    };
-    checkVersion();
   }, []);
 
   // 音频重新激活状态
