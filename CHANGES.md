@@ -1,0 +1,23 @@
+# Changes in this unofficial replica
+
+This repository is an unofficial replica of MoonBox / TwoMoons.
+Original project: https://github.com/moayuisuda/two-moons
+Original author: moayuisuda
+License: GPL-3.0
+Upstream commit: 0137b600d010138115c7ae23bc8dfe12ccfe400a (main)
+
+This copy is not the original author's official site.
+
+## 2026-12-20
+
+- Copied the public GPL-3.0 source, including `LICENSE` and copyright notices.
+- Added a local Postgres/PGlite substitute for Supabase-backed APIs (login, registration, market, share, posts, sync).
+- Added replica-only invitation codes for local registration.
+- Stored uploads on local disk when Aliyun OSS keys are absent.
+- Made AI endpoints report that the original Zhipu service is unavailable when `AI_API_KEY` is absent.
+- Generated replica-local `AUTH_SECRET` and `PASSWORD_SALT` when those env vars are unset.
+- Marked the UI as an unofficial replica.
+- Removed the original site's Google Analytics tags so this copy does not send traffic to the original author's property.
+- Defaulted API calls to the same origin so login, market, and share work without a separate backend host.
+- Restored login state after mount to avoid a hydration mismatch in the header.
+- Persisted replica-local auth secrets in the replica database.
