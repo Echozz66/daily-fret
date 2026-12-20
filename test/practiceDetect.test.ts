@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { samePitch, pitchLabel } from "../utils/pitch";
 import { isCMajorNote, noteAt, positionsForNote } from "../utils/fretboard";
-import { clampSessionDelta, isGuitarDayComplete } from "../utils/guitarDay";
+import {
+  clampSessionDelta,
+  isGuitarDayComplete,
+  takeFlushableSeconds,
+} from "../utils/guitarDay";
 import {
   gradeFretAttempt,
   summarizeFretAttempts,
@@ -17,6 +21,11 @@ describe("guitar day", () => {
     expect(clampSessionDelta(0)).toBeNull();
     expect(clampSessionDelta(12.2)).toBe(12);
     expect(clampSessionDelta(90)).toBe(30);
+  });
+
+  it("flushes whole seconds and keeps the remainder", () => {
+    expect(takeFlushableSeconds(12500)).toEqual({ seconds: 12, restMs: 500 });
+    expect(takeFlushableSeconds(45000)).toEqual({ seconds: 30, restMs: 15000 });
   });
 });
 
@@ -107,5 +116,7 @@ describe("fret grading", () => {
     expect(stats.accuracy).toBe(50);
     expect(stats.medianMs).toBe(1800);
     expect(stats.slowest?.label).toBe("6弦5品");
+    expect(stats.name.attempts).toBe(2);
+    expect(stats.find.attempts).toBe(0);
   });
 });

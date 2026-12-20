@@ -68,6 +68,10 @@ export function useMetronome(initialBpm = 80) {
   useEffect(() => stop, [stop]);
 
   const start = useCallback(() => {
+    const audioSession = (
+      navigator as Navigator & { audioSession?: { type: string } }
+    ).audioSession;
+    if (audioSession) audioSession.type = "playback";
     const ctx = new AudioContext();
     ctxRef.current = ctx;
     nextTimeRef.current = ctx.currentTime + 0.05;

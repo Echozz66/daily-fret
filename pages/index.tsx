@@ -78,16 +78,48 @@ type DetectData = {
     accuracy: number | null;
     medianMs: number | null;
     slowest: { label: string; medianMs: number } | null;
+    name: {
+      attempts: number;
+      accuracy: number | null;
+      medianMs: number | null;
+    };
+    find: {
+      attempts: number;
+      accuracy: number | null;
+      medianMs: number | null;
+    };
   };
 };
+
+function fretSummary(fret: DetectData["fret"] | undefined) {
+  if (!fret || fret.attempts === 0) return "";
+  const part = (
+    label: string,
+    stats: {
+      attempts: number;
+      accuracy: number | null;
+      medianMs: number | null;
+    }
+  ) => {
+    if (!stats.attempts) return "";
+    return [
+      `${label} ${stats.accuracy ?? 0}%`,
+      stats.medianMs !== null ? `${(stats.medianMs / 1000).toFixed(1)} 秒` : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+  };
+  return [part("说音名", fret.name), part("找位置", fret.find)]
+    .filter(Boolean)
+    .join(" · ");
+}
 
 function TodayPractice({ detect }: { detect: DetectData | null }) {
   const seconds = detect?.session.seconds ?? 0;
   const started = seconds > 0;
   return (
     <section>
-      <h2 className="text-sm text-[#8a8880]">今天练琴</h2>
-      <p className="mt-2 text-sm leading-6 text-[#26251e]">
+      <p className="text-sm leading-6 text-[#26251e]">
         {detect?.complete
           ? `已满 10 分钟 · ${formatClock(seconds)}`
           : started
@@ -103,13 +135,7 @@ function TodayPractice({ detect }: { detect: DetectData | null }) {
             : detect?.lastCleanScale
               ? `上次干净 ${detect.lastCleanScale.bpm}`
               : "",
-          detect?.fret.attempts
-            ? `指板 ${detect.fret.accuracy ?? 0}%${
-                detect.fret.medianMs !== null
-                  ? ` · ${(detect.fret.medianMs / 1000).toFixed(1)} 秒`
-                  : ""
-              }`
-            : "",
+          fretSummary(detect?.fret),
         ]
           .filter(Boolean)
           .join(" · ")}
@@ -243,11 +269,11 @@ export default function Home() {
               <div>
                 <p className="text-sm text-[#8a8880]">{today}</p>
                 <h1 className="page-title text-[26px] tracking-tight text-[#26251e]">
-                  打卡 {data?.days ?? 0} 天
+                  今天练琴
                 </h1>
               </div>
               <p className="text-sm text-[#8a8880]">
-                连续 {data?.streak ?? 0} ·{" "}
+                {data?.days ?? 0} 天 · 连续 {data?.streak ?? 0} ·{" "}
                 {month === today.slice(0, 7) ? "本月" : month} {monthDays}
               </p>
             </div>
@@ -340,9 +366,7 @@ export default function Home() {
                       dayDetect?.latestScale
                         ? `C大调 ${dayDetect.latestScale.bpm}`
                         : "",
-                      dayDetect?.fret.attempts
-                        ? `指板 ${dayDetect.fret.accuracy ?? 0}%`
-                        : "",
+                      fretSummary(dayDetect?.fret),
                       summary.practiced.join(" · "),
                     ]
                       .filter(Boolean)

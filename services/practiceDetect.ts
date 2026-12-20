@@ -30,13 +30,33 @@ export type FretAttemptRow = {
   created_at: string;
 };
 
+export type FretDirectionStats = {
+  attempts: number;
+  correct: number;
+  accuracy: number | null;
+  medianMs: number | null;
+};
+
 export type FretStats = {
   attempts: number;
   correct: number;
   accuracy: number | null;
   medianMs: number | null;
   slowest: { label: string; medianMs: number } | null;
+  name: FretDirectionStats;
+  find: FretDirectionStats;
 };
+
+function directionStats(rows: FretAttemptRow[]): FretDirectionStats {
+  const attempts = rows.length;
+  const correct = rows.filter((row) => row.correct).length;
+  return {
+    attempts,
+    correct,
+    accuracy: attempts === 0 ? null : Math.round((correct / attempts) * 100),
+    medianMs: median(rows.map((row) => row.reaction_ms)),
+  };
+}
 
 function median(values: number[]): number | null {
   if (values.length === 0) return null;
@@ -74,6 +94,8 @@ export function summarizeFretAttempts(rows: FretAttemptRow[]): FretStats {
     accuracy: attempts === 0 ? null : Math.round((correct / attempts) * 100),
     medianMs: median(rows.map((row) => row.reaction_ms)),
     slowest,
+    name: directionStats(rows.filter((row) => row.direction === "name")),
+    find: directionStats(rows.filter((row) => row.direction === "find")),
   };
 }
 

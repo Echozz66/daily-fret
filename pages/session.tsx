@@ -25,6 +25,12 @@ export default function SessionPage() {
   const [lastCleanBpm, setLastCleanBpm] = useState<number | null>(null);
   const remain = Math.max(0, GUITAR_DAY_SECONDS - session.seconds);
 
+  const metroPlaying = metro.playing;
+  const stopMetro = metro.stop;
+  useEffect(() => {
+    if (!session.running && metroPlaying) stopMetro();
+  }, [metroPlaying, session.running, stopMetro]);
+
   useEffect(() => {
     if (!loggedIn) return;
     let tries = 0;
@@ -81,12 +87,17 @@ export default function SessionPage() {
         <>
           <p className="text-sm text-[#8a8880]">
             {session.complete
-              ? "今天已满 10 分钟"
+              ? "可以停了 · 今天已满 10 分钟"
               : `还差 ${formatClock(remain)}`}
           </p>
           <p className="page-title mt-1 font-mono text-6xl tracking-tight text-[#26251e]">
             {formatClock(session.seconds)}
           </p>
+          {session.running && (
+            <p className="mt-2 text-xs text-[#8a8880]">
+              {session.wakeOk ? "屏幕保持常亮" : "练习中请勿锁屏"}
+            </p>
+          )}
           <button
             type="button"
             className="mt-5 h-12 w-full rounded-full bg-[#26251e] text-base text-[#f7f7f4]"
@@ -102,15 +113,34 @@ export default function SessionPage() {
               <h2 className="text-sm text-[#8a8880]">节拍器</h2>
               <button
                 type="button"
-                className="h-9 rounded-full bg-[#f2f1ed] px-4 text-sm text-[#26251e]"
-                onClick={metro.toggle}
+                className="h-11 rounded-full bg-[#f2f1ed] px-4 text-sm text-[#26251e]"
+                onClick={() => {
+                  if (!metro.playing && !session.running) session.start();
+                  metro.toggle();
+                }}
               >
                 {metro.playing ? "停止" : "开始"}
               </button>
             </div>
-            <p className="mt-3 font-mono text-3xl text-[#26251e]">
-              {metro.bpm}
-            </p>
+            <div className="mt-3 flex items-center gap-3">
+              <button
+                type="button"
+                className="h-11 w-14 rounded-full bg-[#f2f1ed] text-sm text-[#26251e]"
+                onClick={() => metro.setBpm(metro.bpm - 5)}
+              >
+                −5
+              </button>
+              <p className="min-w-16 text-center font-mono text-3xl text-[#26251e]">
+                {metro.bpm}
+              </p>
+              <button
+                type="button"
+                className="h-11 w-14 rounded-full bg-[#f2f1ed] text-sm text-[#26251e]"
+                onClick={() => metro.setBpm(metro.bpm + 5)}
+              >
+                +5
+              </button>
+            </div>
             {lastCleanBpm !== null && (
               <button
                 type="button"
@@ -137,7 +167,7 @@ export default function SessionPage() {
             <div className="mt-4 flex gap-2">
               <button
                 type="button"
-                className={`h-10 flex-1 rounded-full text-sm ${
+                className={`h-11 flex-1 rounded-full text-sm ${
                   clean
                     ? "bg-[#26251e] text-[#f7f7f4]"
                     : "bg-[#f2f1ed] text-[#26251e]"
@@ -148,7 +178,7 @@ export default function SessionPage() {
               </button>
               <button
                 type="button"
-                className={`h-10 flex-1 rounded-full text-sm ${
+                className={`h-11 flex-1 rounded-full text-sm ${
                   !clean
                     ? "bg-[#26251e] text-[#f7f7f4]"
                     : "bg-[#f2f1ed] text-[#26251e]"

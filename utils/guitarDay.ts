@@ -16,3 +16,15 @@ export function sessionMinutes(seconds: number): number {
   if (!Number.isFinite(seconds) || seconds <= 0) return 0;
   return Math.max(1, Math.round(seconds / 60));
 }
+
+export function takeFlushableSeconds(
+  pendingMs: number,
+  max = SESSION_DELTA_MAX
+): { seconds: number; restMs: number } {
+  if (!Number.isFinite(pendingMs) || pendingMs < 1000) {
+    return { seconds: 0, restMs: Math.max(0, pendingMs) };
+  }
+  const whole = Math.floor(pendingMs / 1000);
+  const seconds = Math.min(whole, max);
+  return { seconds, restMs: pendingMs - seconds * 1000 };
+}

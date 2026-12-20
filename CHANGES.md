@@ -42,3 +42,4 @@ This copy is not the original author's official site.
 - Returned unused invitation codes before the first account only to a signed-in viewer.
 - Counted a guitar day only after a 10-minute foreground practice session, and stopped theory dwell or a recording from completing that day.
 - Added optional C major 0-12 logging with BPM and clean/noisy self-report, plus two-way fretboard detection with accuracy and reaction time.
+- Counted practice time from foreground timestamps, paused the session and metronome when the page hides, and split fretboard stats by naming and finding.
