@@ -1,5 +1,6 @@
 import { sql } from "./db";
-import { calcStreak, todayShanghai } from "@/utils/practiceDate";
+import { todayShanghai } from "@/utils/practiceDate";
+import { listSessions, sessionStreak } from "./practiceDetect";
 
 export type CheckinRow = {
   id: number;
@@ -59,34 +60,31 @@ export async function getMonth(
   const start = `${month}-01`;
   const [y, m] = month.split("-").map(Number);
   const end = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);
-  const [checkins, recordings, activities, allDates] = await Promise.all([
-    sql<CheckinRow>(
-      "select * from practice_checkin where user_id = $1 and practiced_on >= $2 and practiced_on < $3 order by practiced_on",
-      [userId, start, end]
-    ),
-    sql<RecordingRow>(
-      `select ${RECORDING_COLUMNS} from practice_recording where user_id = $1 and practiced_on >= $2 and practiced_on < $3 order by created_at desc`,
-      [userId, start, end]
-    ),
-    sql<ActivityRow>(
-      "select practiced_on, activity, seconds from practice_activity where user_id = $1 and practiced_on >= $2 and practiced_on < $3",
-      [userId, start, end]
-    ),
-    sql<{ practiced_on: string }>(
-      "select practiced_on from practice_checkin where user_id = $1",
-      [userId]
-    ),
-  ]);
+  const [checkins, recordings, activities, sessions, progress] =
+    await Promise.all([
+      sql<CheckinRow>(
+        "select * from practice_checkin where user_id = $1 and practiced_on >= $2 and practiced_on < $3 order by practiced_on",
+        [userId, start, end]
+      ),
+      sql<RecordingRow>(
+        `select ${RECORDING_COLUMNS} from practice_recording where user_id = $1 and practiced_on >= $2 and practiced_on < $3 order by created_at desc`,
+        [userId, start, end]
+      ),
+      sql<ActivityRow>(
+        "select practiced_on, activity, seconds from practice_activity where user_id = $1 and practiced_on >= $2 and practiced_on < $3",
+        [userId, start, end]
+      ),
+      listSessions(userId, start, end),
+      sessionStreak(userId, today),
+    ]);
   return {
     month,
-    streak: calcStreak(
-      allDates.map((row) => row.practiced_on),
-      today
-    ),
-    days: allDates.length,
+    streak: progress.streak,
+    days: progress.days,
     checkins,
     recordings,
     activities,
+    sessions,
   };
 }
 

@@ -138,8 +138,21 @@ export function TunerPanel() {
   }, [stop]);
 
   useEffect(() => {
-    start();
-    return stop;
+    if (!document.hidden) void start();
+    const onHide = () => {
+      if (document.hidden) {
+        stop();
+        setReading(null);
+        setStatus("starting");
+        return;
+      }
+      void start();
+    };
+    document.addEventListener("visibilitychange", onHide);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      stop();
+    };
   }, [start, stop]);
 
   const cents = reading?.cents ?? 0;

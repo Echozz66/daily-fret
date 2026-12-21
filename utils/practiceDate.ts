@@ -1,10 +1,3 @@
-export function localDateStr(d: Date = new Date()): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
-
 export function todayShanghai(): string {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Shanghai",
@@ -23,7 +16,11 @@ export function addDaysStr(dateStr: string, delta: number): string {
 export function acceptPracticeDay(raw: unknown): string {
   const today = todayShanghai();
   if (typeof raw !== "string" || !isDateStr(raw)) return today;
-  const diff = Math.abs(Date.parse(raw) - Date.parse(today)) / 86400000;
+  const diff =
+    Math.abs(
+      Date.parse(`${raw}T00:00:00+08:00`) -
+        Date.parse(`${today}T00:00:00+08:00`)
+    ) / 86400000;
   return diff <= 1 ? raw : today;
 }
 

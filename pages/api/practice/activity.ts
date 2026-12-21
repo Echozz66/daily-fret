@@ -1,10 +1,9 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { readAuthUser } from "@/services/auth";
-import { addActivity, upsertCheckin } from "@/services/practiceStore";
+import { addActivity } from "@/services/practiceStore";
 import { acceptPracticeDay } from "@/utils/practiceDate";
 
 const ACTIVITIES = new Set(["tutorial", "ear", "chord", "fretboard", "rhythm"]);
-const CHECKIN_SECONDS = 45;
 
 export default async function handler(
   req: NextApiRequest,
@@ -30,19 +29,7 @@ export default async function handler(
     seconds: Math.min(seconds, 120),
   });
 
-  let checkin = null;
-  if (total >= CHECKIN_SECONDS) {
-    checkin = await upsertCheckin({
-      userId: Number(user.id),
-      practicedOn,
-      minutes: Math.max(1, Math.round(total / 60)),
-      note: "乐理或练耳",
-      source: "theory",
-      keepExistingNote: true,
-    });
-  }
-
   return res
     .status(200)
-    .json({ seconds: total, checkedIn: Boolean(checkin), checkin });
+    .json({ seconds: total, checkedIn: false, checkin: null });
 }

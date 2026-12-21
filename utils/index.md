@@ -42,7 +42,6 @@ The Utils directory contains various utility functions and tools for the applica
 | `crypto.ts` | Encryption Tools | Data encryption and decryption |
 | `dndkit.ts` | Drag and Drop Tools | Drag and drop interaction support |
 | `number.ts` | Number Tools | Number formatting and processing |
-| `routeMemory.ts` | Route Memory | Route state and history management |
 | `tokenUtils.ts` | Token Tools | Authentication token handling |
 
 ## Core Function Modules

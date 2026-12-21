@@ -25,6 +25,6 @@ describe("buildHistoryPlan", () => {
     expect(plan.mode).toBe("history");
     expect(plan.modelNeeded).toContain("AI_API_KEY");
     expect(plan.actions.some((action) => action.primary)).toBe(true);
-    expect(plan.actions[0]?.href).toBe("/practice");
+    expect(plan.actions[0]?.href).toBe("/session");
   });
 });

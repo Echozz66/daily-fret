@@ -19,7 +19,6 @@ import zhCN from "antd/locale/zh_CN";
 import enUS from "antd/locale/en_US";
 import Script from "next/script";
 import { NextPageWithLayout } from "@/typings/platform";
-import { saveLastRoute, shouldRedirectToLastRoute } from "@/utils/routeMemory";
 import { isTokenExpiringSoon } from "@/utils/tokenUtils";
 import { dbManager, db } from "@/utils/indexedDB";
 import { GlobalPiano } from "@/components/GlobalPiano";
@@ -28,6 +27,10 @@ import { checkPWA, isBrowser } from "@/utils/env";
 import { MoaAudio } from "@/utils/MoaTone";
 import { Footer } from "@/components/Footer";
 import { TheoryCheckinTracker } from "@/components/PracticeCheckin/TheoryCheckinTracker";
+import {
+  GuitarSessionProvider,
+  PracticeClockBar,
+} from "@/hooks/GuitarSessionContext";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { appWithTranslation } from "next-i18next";
 import { useTranslation } from "next-i18next";
@@ -87,6 +90,7 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
     "/plan",
     "/setting",
     "/regist",
+    "/session",
     "/404",
   ].includes(router.pathname);
   const [loading, setLoading] = useState(true);
@@ -254,31 +258,9 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
     return () => clearInterval(interval);
   }, [user.token]);
 
-  // 路由记忆和自动重定向
   useEffect(() => {
-    const redirectRoute = shouldRedirectToLastRoute(router.asPath);
-    if (redirectRoute) {
-      router.replace(redirectRoute).finally(() => {
-        setLoading(false);
-      });
-      return;
-    }
-
     setLoading(false);
   }, []);
-
-  useEffect(() => {
-    const handleRouteChangeComplete = (url) => {
-      console.log("Route change complete:", url);
-      saveLastRoute(url);
-    };
-
-    router.events.on("routeChangeComplete", handleRouteChangeComplete);
-
-    return () => {
-      router.events.off("routeChangeComplete", handleRouteChangeComplete);
-    };
-  }, [router]);
 
   useEffect(() => {
     const initializeAudioResources = async () => {
@@ -432,24 +414,43 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
             }
           }
         >
-          <Header />
-          <div
-            style={{
-              height: "var(--app-header-offset)",
-            }}
-          ></div>
-          <TheoryCheckinTracker />
-          {Component.getLayout ? (
-            Component.getLayout(
-              <Component key={router.asPath} {...pageProps} />
-            )
-          ) : (
-            <Component key={router.asPath} {...pageProps} />
-          )}
-          {/* <UniversalSearchFloat /> */}
-          {!practiceRoute && !mobile && <GlobalShare />}
-          {!practiceRoute && !mobile && <GlobalPiano />}
-          <Footer dark />
+          <GuitarSessionProvider>
+            <Header />
+            <div
+              style={{
+                height: "var(--app-header-offset)",
+              }}
+            ></div>
+            <PracticeClockBar />
+            <TheoryCheckinTracker />
+            {Component.getLayout ? (
+              Component.getLayout(
+                <Component
+                  key={
+                    router.pathname === "/session"
+                      ? router.pathname
+                      : router.asPath
+                  }
+                  {...pageProps}
+                />
+              )
+            ) : (
+              <Component
+                key={
+                  router.pathname === "/session"
+                    ? router.pathname
+                    : router.asPath
+                }
+                {...pageProps}
+              />
+            )}
+            {/* <UniversalSearchFloat /> */}
+            {!practiceRoute && !mobile && <GlobalShare />}
+            {!practiceRoute && !mobile && <GlobalPiano />}
+            {router.pathname !== "/session" && router.pathname !== "/tools" && (
+              <Footer dark />
+            )}
+          </GuitarSessionProvider>
         </div>
 
         {/* iOS音频重新激活蒙层 */}

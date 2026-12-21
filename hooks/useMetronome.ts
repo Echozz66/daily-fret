@@ -31,7 +31,9 @@ export function useMetronome(initialBpm = 80) {
   const [bpm, setBpmState] = useState(initialBpm);
   const [playing, setPlaying] = useState(false);
   const [tick, setTick] = useState(0);
+  const [beat, setBeat] = useState(0);
   const [volume, setVolumeState] = useState(30);
+  const beatRef = useRef(0);
 
   const ctxRef = useRef<AudioContext | null>(null);
   const timerRef = useRef<number | null>(null);
@@ -63,24 +65,36 @@ export function useMetronome(initialBpm = 80) {
       ctxRef.current = null;
     }
     setPlaying(false);
+    beatRef.current = 0;
+    setBeat(0);
   }, []);
 
   useEffect(() => stop, [stop]);
 
   const start = useCallback(() => {
+    const audioSession = (
+      navigator as Navigator & { audioSession?: { type: string } }
+    ).audioSession;
+    if (audioSession) audioSession.type = "playback";
     const ctx = new AudioContext();
     ctxRef.current = ctx;
     nextTimeRef.current = ctx.currentTime + 0.05;
 
     const click = (time: number) => {
-      const peak = (volumeRef.current / 100) * 0.4;
+      const downbeat = beatRef.current % 4 === 0;
+      const peak = (volumeRef.current / 100) * (downbeat ? 0.55 : 0.32);
       const delay = Math.max(0, (time - ctx.currentTime) * 1000);
-      window.setTimeout(() => setTick((value) => value + 1), delay);
+      const nextBeat = beatRef.current % 4;
+      beatRef.current += 1;
+      window.setTimeout(() => {
+        setTick((value) => value + 1);
+        setBeat(nextBeat);
+      }, delay);
       if (peak <= 0) return;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = "sine";
-      osc.frequency.value = 1000;
+      osc.frequency.value = downbeat ? 1400 : 900;
       gain.gain.setValueAtTime(peak, time);
       gain.gain.exponentialRampToValueAtTime(0.001, time + 0.03);
       osc.connect(gain).connect(ctx.destination);
@@ -136,6 +150,7 @@ export function useMetronome(initialBpm = 80) {
     setBpm,
     playing,
     tick,
+    beat,
     volume,
     setVolume,
     start,

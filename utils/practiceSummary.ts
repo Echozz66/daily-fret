@@ -6,7 +6,7 @@ const ACTIVITY_LABEL: Record<string, string> = {
   rhythm: "节奏练习",
 };
 
-const AUTO_NOTES = new Set(["乐理或练耳", "录像打卡", "录音打卡"]);
+const AUTO_NOTES = new Set(["乐理或练耳", "录像打卡", "录音打卡", "练琴"]);
 
 export type DayActivity = { activity: string; seconds: number };
 export type DayRecording = {
@@ -51,4 +51,8 @@ export function formatClock(totalSeconds: number) {
   const minutes = Math.floor(safe / 60);
   const seconds = Math.floor(safe % 60);
   return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
+
+export function formatRemain(totalSeconds: number, targetSeconds = 600) {
+  return formatClock(Math.max(0, targetSeconds - totalSeconds));
 }

@@ -8,10 +8,14 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSnapshot } from "valtio";
 import { appStore } from "@/stores/store";
 import { LoginOrRegist } from "@/components/LoginOrRegist";
+import { useSharedGuitarSession } from "@/hooks/GuitarSessionContext";
 import { RecordingPlayer } from "@/components/PracticeCheckin/RecordingPlayer";
-import { localDateStr } from "@/utils/practiceDate";
+import { todayShanghai } from "@/utils/practiceDate";
 import { practiceGet, practicePost } from "@/utils/practiceApi";
+import { apiState } from "@/services/state";
 import {
+  formatClock,
+  formatRemain,
   summarizeDay,
   visibleNote,
   type DayActivity,
@@ -20,11 +24,11 @@ import {
 const WEEK = ["一", "二", "三", "四", "五", "六", "日"];
 
 const PRACTICE_LINKS = [
+  { href: "/session", label: "练琴" },
+  { href: "/session#fretboard", label: "指板" },
   { href: "/practice", label: "视唱练耳" },
-  { href: "/guitar-practice", label: "吉他指板" },
   { href: "/chord", label: "和弦图" },
   { href: "/practice#rhythm", label: "节奏练习" },
-  { href: "/plan", label: "练习计划" },
   { href: "/record", label: "录制" },
   { href: "/tools", label: "节拍调音" },
   { href: "/setting", label: "设置" },
@@ -63,27 +67,88 @@ type MonthData = {
     duration_seconds: number | null;
   }[];
   activities: (DayActivity & { practiced_on: string })[];
+  sessions: { practiced_on: string; seconds: number }[];
 };
 
-type PlanData = {
-  mode: string;
-  summary: string;
-  actions?: { label: string; href: string; primary?: boolean }[];
+type DetectData = {
+  session: { seconds: number };
+  complete: boolean;
+  latestScale: { bpm: number; clean: boolean } | null;
+  lastCleanScale: { bpm: number } | null;
+  fret: {
+    attempts: number;
+    accuracy: number | null;
+    medianMs: number | null;
+    slowest: { label: string; medianMs: number } | null;
+    name: {
+      attempts: number;
+      accuracy: number | null;
+      medianMs: number | null;
+    };
+    find: {
+      attempts: number;
+      accuracy: number | null;
+      medianMs: number | null;
+    };
+  };
 };
 
-function TodayPractice({ plan }: { plan: PlanData }) {
-  const action = plan.actions?.find((item) => item.primary) ??
-    plan.actions?.[0] ?? { label: "视唱练耳", href: "/practice" };
+function fretSummary(fret: DetectData["fret"] | undefined) {
+  if (!fret || fret.attempts === 0) return "";
+  const part = (
+    label: string,
+    stats: {
+      attempts: number;
+      accuracy: number | null;
+      medianMs: number | null;
+    }
+  ) => {
+    if (!stats.attempts) return "";
+    return [
+      `${label} ${stats.accuracy ?? 0}%`,
+      stats.medianMs !== null ? `${(stats.medianMs / 1000).toFixed(1)} 秒` : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+  };
+  return [part("说音名", fret.name), part("找位置", fret.find)]
+    .filter(Boolean)
+    .join(" · ");
+}
 
+function TodayPractice({ detect }: { detect: DetectData | null }) {
+  const live = useSharedGuitarSession();
+  const seconds = Math.max(detect?.session.seconds ?? 0, live.seconds);
+  const started = seconds > 0;
+  const complete = Boolean(detect?.complete || live.complete);
   return (
     <section>
-      <h2 className="text-sm text-[#8a8880]">今天练什么</h2>
-      <p className="mt-2 text-sm leading-6 text-[#26251e]">{plan.summary}</p>
+      <p className="text-sm leading-6 text-[#26251e]">
+        {complete
+          ? `已满 10 分钟 · ${formatClock(seconds)}`
+          : started
+            ? `已练 ${formatClock(seconds)} · 还差 ${formatRemain(seconds)}`
+            : "满 10 分钟算今天练过"}
+      </p>
+      <p className="mt-1 text-xs text-[#8a8880]">
+        {[
+          detect?.latestScale
+            ? `C大调 ${detect.latestScale.bpm} · ${
+                detect.latestScale.clean ? "干净" : "有杂音"
+              }`
+            : detect?.lastCleanScale
+              ? `上次干净 ${detect.lastCleanScale.bpm}`
+              : "",
+          fretSummary(detect?.fret),
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      </p>
       <Link
-        href={action.href}
+        href="/session"
         className="mt-3 flex h-11 items-center justify-center rounded-full bg-[#26251e] text-sm text-[#f7f7f4]"
       >
-        {action.label}
+        {started ? "继续练琴" : "开始练琴"}
       </Link>
     </section>
   );
@@ -92,22 +157,27 @@ function TodayPractice({ plan }: { plan: PlanData }) {
 export default function Home() {
   const router = useRouter();
   const { user } = useSnapshot(appStore);
-  const today = localDateStr();
+  const today = todayShanghai();
   const [month, setMonth] = useState(today.slice(0, 7));
   const [selected, setSelected] = useState(today);
   const [data, setData] = useState<MonthData | null>(null);
-  const [plan, setPlan] = useState<PlanData | null>(null);
+  const [detect, setDetect] = useState<DetectData | null>(null);
+  const [dayDetect, setDayDetect] = useState<DetectData | null>(null);
   const [note, setNote] = useState("");
   const loggedIn = Boolean(user?.name);
+  const live = useSharedGuitarSession();
 
   const reload = useCallback(async () => {
     if (!loggedIn) return;
-    const [monthData, planData] = await Promise.all([
+    if (!apiState.authToken) throw new Error("WAIT_AUTH");
+    const [monthData, todayDetect, selectedDetect] = await Promise.all([
       practiceGet<MonthData>(`calendar?month=${month}&day=${today}`),
-      practiceGet<PlanData>(`plan?day=${today}`),
+      practiceGet<DetectData>(`detect?day=${today}`),
+      practiceGet<DetectData>(`detect?day=${selected}`),
     ]);
     setData(monthData);
-    setPlan(planData);
+    setDetect(todayDetect);
+    setDayDetect(selectedDetect);
     const selectedCheckin = monthData.checkins.find(
       (row) => row.practiced_on === selected
     );
@@ -126,7 +196,13 @@ export default function Home() {
         });
     }, 400);
     reload().catch(() => undefined);
-    return () => window.clearInterval(timer);
+    const settle = window.setTimeout(() => {
+      reload().catch(() => undefined);
+    }, 700);
+    return () => {
+      window.clearInterval(timer);
+      window.clearTimeout(settle);
+    };
   }, [loggedIn, reload]);
 
   useEffect(() => {
@@ -159,28 +235,30 @@ export default function Home() {
   const selectedActivities = (data?.activities ?? []).filter(
     (row) => row.practiced_on === selected
   );
+  const selectedSeconds =
+    selected === today
+      ? Math.max(dayDetect?.session.seconds ?? 0, live.seconds)
+      : (dayDetect?.session.seconds ?? 0);
+  const selectedComplete =
+    selected === today
+      ? Boolean(dayDetect?.complete || live.complete)
+      : Boolean(dayDetect?.complete);
   const summary = summarizeDay(selectedActivities, selectedRecordings);
-  const monthDays = data?.checkins.length ?? 0;
+  const monthDays = (data?.sessions ?? []).filter(
+    (row) => row.seconds >= 600
+  ).length;
   const minutesByDate = new Map<string, number>();
-  for (const row of data?.checkins ?? []) {
-    minutesByDate.set(row.practiced_on, Math.max(row.minutes, 1));
-  }
-  for (const row of data?.activities ?? []) {
-    const current = minutesByDate.get(row.practiced_on) ?? 0;
+  for (const row of data?.sessions ?? []) {
     minutesByDate.set(
       row.practiced_on,
-      Math.max(current, Math.round(row.seconds / 60), row.seconds > 0 ? 1 : 0)
+      row.seconds > 0 ? Math.max(1, Math.round(row.seconds / 60)) : 0
     );
-  }
-  for (const row of data?.recordings ?? []) {
-    const current = minutesByDate.get(row.practiced_on) ?? 0;
-    const added = Math.max(1, Math.round((row.duration_seconds ?? 0) / 60));
-    minutesByDate.set(row.practiced_on, current + added);
   }
 
   async function saveNote() {
-    if (!selectedCheckin || selected !== today) return;
+    if (selected !== today || selectedSeconds <= 0) return;
     try {
+      await live.flush();
       await practicePost("note", { practicedOn: today, note });
       await reload();
     } catch (err) {
@@ -196,10 +274,10 @@ export default function Home() {
 
       {!loggedIn ? (
         <div className="mt-8 flex items-center gap-2">
-          <LoginOrRegist buttonClassName="!h-8 !w-16 !px-0 text-sm" />
+          <LoginOrRegist buttonClassName="!h-11 !w-16 !px-0 text-sm" />
           <Link
             href="/regist"
-            className="inline-flex h-8 w-16 items-center justify-center rounded-full border border-[#e6e5e0] bg-[#f2f1ed] text-sm text-[#26251e]"
+            className="inline-flex h-11 w-16 items-center justify-center rounded-full border border-[#e6e5e0] bg-[#f2f1ed] text-sm text-[#26251e]"
           >
             注册
           </Link>
@@ -211,20 +289,24 @@ export default function Home() {
               <div>
                 <p className="text-sm text-[#8a8880]">{today}</p>
                 <h1 className="page-title text-[26px] tracking-tight text-[#26251e]">
-                  打卡 {data?.days ?? 0} 天
+                  今天练琴
                 </h1>
               </div>
               <p className="text-sm text-[#8a8880]">
-                连续 {data?.streak ?? 0} ·{" "}
-                {month === today.slice(0, 7) ? "本月" : month} {monthDays}
+                {Math.max(detect?.session.seconds ?? 0, live.seconds) > 0 &&
+                (data?.days ?? 0) === 0
+                  ? `今天 ${formatClock(
+                      Math.max(detect?.session.seconds ?? 0, live.seconds)
+                    )}`
+                  : `${data?.days ?? 0} 天 · 连续 ${data?.streak ?? 0} · ${
+                      month === today.slice(0, 7) ? "本月" : month
+                    } ${monthDays}`}
               </p>
             </div>
 
-            {plan && (
-              <div className="mb-6 border-t border-[#e6e5e0] pt-4 md:hidden">
-                <TodayPractice plan={plan} />
-              </div>
-            )}
+            <div className="mb-6 border-t border-[#e6e5e0] pt-4 md:hidden">
+              <TodayPractice detect={detect} />
+            </div>
 
             <div className="mb-3 flex items-center justify-end gap-2">
               <button
@@ -294,19 +376,24 @@ export default function Home() {
 
             <div className="mt-5 border-t border-[#e6e5e0] pt-4">
               <p className="text-sm text-[#26251e]">{selected.slice(5)}</p>
-              {selectedCheckin ? (
+              {selectedSeconds > 0 ||
+              selectedRecordings.length > 0 ||
+              selectedActivities.length > 0 ? (
                 <>
                   <p className="mt-1 text-sm text-[#26251e]">
-                    {summary.practiced.join(" · ") || "已练"}
+                    {selectedSeconds > 0
+                      ? `练琴 ${formatClock(selectedSeconds)}${
+                          selectedComplete ? " · 已满 10 分钟" : ""
+                        }`
+                      : "这天没有满 10 分钟练琴"}
                   </p>
                   <p className="mt-1 text-xs text-[#8a8880]">
                     {[
-                      summary.exerciseCount > 0
-                        ? `${summary.exerciseCount} 项练习`
+                      dayDetect?.latestScale
+                        ? `C大调 ${dayDetect.latestScale.bpm}`
                         : "",
-                      summary.videoMinutes > 0
-                        ? `录像 ${summary.videoMinutes} 分钟`
-                        : "",
+                      fretSummary(dayDetect?.fret),
+                      summary.practiced.join(" · "),
                     ]
                       .filter(Boolean)
                       .join(" · ")}
@@ -328,7 +415,7 @@ export default function Home() {
               </div>
             ))}
 
-            {selected === today && selectedCheckin && (
+            {selected === today && selectedSeconds > 0 && (
               <div className="mt-4 flex gap-2">
                 <input
                   value={note}
@@ -366,7 +453,7 @@ export default function Home() {
           </div>
 
           <aside className="mt-6 hidden md:mt-0 md:block">
-            {plan && <TodayPractice plan={plan} />}
+            <TodayPractice detect={detect} />
           </aside>
         </div>
       )}
