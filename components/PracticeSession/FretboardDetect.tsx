@@ -323,8 +323,11 @@ export function FretboardDetect() {
 
       {direction === "name" ? (
         <>
-          <p className="mb-3 text-center text-lg text-[#26251e]">
+          <p className="text-center font-mono text-4xl tracking-tight text-[#26251e]">
             {STRING_LABELS[position.string]}弦 {position.fret} 品
+          </p>
+          <p className="mt-2 mb-3 text-center text-sm text-[#8a8880]">
+            先在琴上弹出，再点音名
           </p>
           <StringNeck marks={askedMarks} />
           <div className="mt-4 grid grid-cols-4 gap-2">
@@ -344,8 +347,11 @@ export function FretboardDetect() {
         </>
       ) : (
         <>
-          <p className="mb-3 text-center text-lg text-[#26251e]">
-            在 {STRING_LABELS[findString]}弦 找 {pitchLabel(target)}
+          <p className="text-center font-mono text-4xl tracking-tight text-[#26251e]">
+            {STRING_LABELS[findString]}弦 {pitchLabel(target)}
+          </p>
+          <p className="mt-2 mb-3 text-center text-sm text-[#8a8880]">
+            先在琴上找到，再点品位
           </p>
           <StringNeck
             marks={askedMarks}
@@ -370,20 +376,22 @@ export function FretboardDetect() {
           </button>
         )}
       </div>
-      {stats && (stats.name.attempts > 0 || stats.find.attempts > 0) && (
-        <p className="mt-2 flex flex-wrap justify-center gap-x-2 gap-y-1 text-center text-xs text-[#8a8880]">
-          {[
-            formatDirection("说音名", stats.name),
-            formatDirection("找位置", stats.find),
-          ]
-            .filter(Boolean)
-            .map((item) => (
-              <span key={item} className="whitespace-nowrap">
-                {item}
-              </span>
-            ))}
-        </p>
-      )}
+      {Boolean(feedback || answerFrets) &&
+        stats &&
+        (stats.name.attempts > 0 || stats.find.attempts > 0) && (
+          <p className="mt-2 flex flex-wrap justify-center gap-x-2 gap-y-1 text-center text-xs text-[#8a8880]">
+            {[
+              formatDirection("说音名", stats.name),
+              formatDirection("找位置", stats.find),
+            ]
+              .filter(Boolean)
+              .map((item) => (
+                <span key={item} className="whitespace-nowrap">
+                  {item}
+                </span>
+              ))}
+          </p>
+        )}
     </section>
   );
 }

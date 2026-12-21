@@ -1,8 +1,9 @@
-import { MAX_BPM, MIN_BPM, useMetronome } from "@/hooks/useMetronome";
+import { MAX_BPM, MIN_BPM } from "@/hooks/useMetronome";
+import { useSharedGuitarSession } from "@/hooks/GuitarSessionContext";
 
 export function MetronomePanel() {
-  const metro = useMetronome(80);
-  const beat = metro.playing ? metro.tick % 4 : -1;
+  const { metro } = useSharedGuitarSession();
+  const beat = metro.playing ? metro.beat : -1;
 
   return (
     <section className="flex flex-col items-center">
@@ -32,15 +33,28 @@ export function MetronomePanel() {
           <span className="mt-2 text-sm tracking-wide text-[#8a8880]">Tap</span>
         </span>
       </button>
-      <input
-        type="range"
-        min={MIN_BPM}
-        max={MAX_BPM}
-        value={metro.bpm}
-        className="practice-range mt-6 w-full max-w-xs"
-        aria-label="速度"
-        onChange={(event) => metro.setBpm(Number(event.target.value))}
-      />
+      <label className="mt-6 block w-full max-w-xs text-xs text-[#8a8880]">
+        速度
+        <input
+          type="range"
+          min={MIN_BPM}
+          max={MAX_BPM}
+          value={metro.bpm}
+          className="practice-range mt-1 w-full"
+          onChange={(event) => metro.setBpm(Number(event.target.value))}
+        />
+      </label>
+      <label className="mt-3 block w-full max-w-xs text-xs text-[#8a8880]">
+        音量
+        <input
+          type="range"
+          min={0}
+          max={100}
+          value={metro.volume}
+          className="practice-range mt-1 w-full"
+          onChange={(event) => metro.setVolume(Number(event.target.value))}
+        />
+      </label>
       <button
         type="button"
         onClick={metro.toggle}

@@ -7,6 +7,7 @@ import {
   isGuitarDayComplete,
   takeFlushableSeconds,
 } from "../utils/guitarDay";
+import { formatRemain, visibleNote } from "../utils/practiceSummary";
 import {
   acceptPracticeDay,
   addDaysStr,
@@ -48,6 +49,17 @@ describe("guitar day", () => {
     );
     expect(acceptPracticeDay(addDaysStr(today, 1))).toBe(addDaysStr(today, 1));
     expect(acceptPracticeDay(addDaysStr(today, -2))).toBe(today);
+  });
+
+  it("shows remaining time until 10 minutes", () => {
+    expect(formatRemain(0)).toBe("10:00");
+    expect(formatRemain(75)).toBe("8:45");
+    expect(formatRemain(600)).toBe("0:00");
+  });
+
+  it("hides the automatic practice check-in note", () => {
+    expect(visibleNote("练琴")).toBe("");
+    expect(visibleNote("右手还紧")).toBe("右手还紧");
   });
 });
 

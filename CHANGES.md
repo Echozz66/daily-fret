@@ -47,3 +47,5 @@ This copy is not the original author's official site.
 - Opened the home practice day instead of jumping back to the last tool page, kept the session clock visible while tuning, and put all 0-12 frets on screen for the phone drill.
 - Kept hidden-page flushes from dropping the last foreground seconds, wrote each practice beat in one transaction, and labeled metronome speed and volume on the session page.
 - Showed 今天练琴 on the phone home header so the title and the 练琴 link are not the same word.
+- Started the practice clock on entering the session page, kept one metronome across tuning, hid the count-up clock while playing, and showed elapsed time after pause plus a 10-minute cue.
+- Asked fretboard questions to be answered on the guitar first, then confirmed on the phone.

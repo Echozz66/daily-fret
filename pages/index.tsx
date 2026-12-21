@@ -15,6 +15,7 @@ import { practiceGet, practicePost } from "@/utils/practiceApi";
 import { apiState } from "@/services/state";
 import {
   formatClock,
+  formatRemain,
   summarizeDay,
   visibleNote,
   type DayActivity,
@@ -126,7 +127,7 @@ function TodayPractice({ detect }: { detect: DetectData | null }) {
         {complete
           ? `已满 10 分钟 · ${formatClock(seconds)}`
           : started
-            ? formatClock(seconds)
+            ? `已练 ${formatClock(seconds)} · 还差 ${formatRemain(seconds)}`
             : "满 10 分钟算今天练过"}
       </p>
       <p className="mt-1 text-xs text-[#8a8880]">
@@ -257,6 +258,7 @@ export default function Home() {
   async function saveNote() {
     if (selected !== today || selectedSeconds <= 0) return;
     try {
+      await live.flush();
       await practicePost("note", { practicedOn: today, note });
       await reload();
     } catch (err) {
@@ -291,8 +293,14 @@ export default function Home() {
                 </h1>
               </div>
               <p className="text-sm text-[#8a8880]">
-                {data?.days ?? 0} 天 · 连续 {data?.streak ?? 0} ·{" "}
-                {month === today.slice(0, 7) ? "本月" : month} {monthDays}
+                {Math.max(detect?.session.seconds ?? 0, live.seconds) > 0 &&
+                (data?.days ?? 0) === 0
+                  ? `今天 ${formatClock(
+                      Math.max(detect?.session.seconds ?? 0, live.seconds)
+                    )}`
+                  : `${data?.days ?? 0} 天 · 连续 ${data?.streak ?? 0} · ${
+                      month === today.slice(0, 7) ? "本月" : month
+                    } ${monthDays}`}
               </p>
             </div>
 

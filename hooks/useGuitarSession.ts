@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { App } from "@capacitor/app";
 import { todayShanghai } from "@/utils/practiceDate";
 import { practiceGet, practicePost } from "@/utils/practiceApi";
-import { takeFlushableSeconds } from "@/utils/guitarDay";
+import { isGuitarDayComplete, takeFlushableSeconds } from "@/utils/guitarDay";
 import { apiState } from "@/services/state";
 
 type SessionResponse = {
@@ -20,6 +20,7 @@ export function useGuitarSession(enabled: boolean) {
   const [serverComplete, setServerComplete] = useState(false);
   const [running, setRunning] = useState(false);
   const [wakeOk, setWakeOk] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const pendingMsRef = useRef(0);
   const runningSinceRef = useRef<number | null>(null);
   const runningRef = useRef(false);
@@ -66,7 +67,7 @@ export function useGuitarSession(enabled: boolean) {
       const chunk = takeFlushableSeconds(pendingMsRef.current);
       if (chunk.seconds < 1) {
         setSeconds(displaySeconds());
-        return;
+        return serverSecondsRef.current;
       }
       const beat = beatRef.current ?? {
         id: newBeatId(),
@@ -99,10 +100,12 @@ export function useGuitarSession(enabled: boolean) {
         );
         if (result.complete) setServerComplete(true);
         setSeconds(displaySeconds());
+        return result.session.seconds;
       } catch {
         if (epoch !== epochRef.current) return;
         pendingMsRef.current += beat.seconds * 1000;
         setSeconds(displaySeconds());
+        return serverSecondsRef.current;
       } finally {
         flushingRef.current = false;
         const queued = flushQueuedRef.current;
@@ -135,6 +138,7 @@ export function useGuitarSession(enabled: boolean) {
     setSeconds(0);
     setServerComplete(false);
     setRunning(false);
+    setLoaded(false);
   }, []);
 
   useEffect(() => {
@@ -162,9 +166,13 @@ export function useGuitarSession(enabled: boolean) {
           );
           if (data.complete) setServerComplete(true);
           setSeconds(displaySeconds());
+          setLoaded(true);
         })
         .catch(() => {
-          if (tries >= 8) window.clearInterval(timer);
+          if (tries >= 8) {
+            window.clearInterval(timer);
+            setLoaded(true);
+          }
         });
     }, 400);
     load()
@@ -177,6 +185,7 @@ export function useGuitarSession(enabled: boolean) {
         );
         if (data.complete) setServerComplete(true);
         setSeconds(displaySeconds());
+        setLoaded(true);
       })
       .catch(() => undefined);
     return () => {
@@ -209,8 +218,9 @@ export function useGuitarSession(enabled: boolean) {
               serverSecondsRef.current = data.session.seconds;
               if (data.complete) setServerComplete(true);
               setSeconds(displaySeconds());
+              setLoaded(true);
             })
-            .catch(() => undefined);
+            .catch(() => setLoaded(true));
         });
         return;
       }
@@ -285,17 +295,21 @@ export function useGuitarSession(enabled: boolean) {
     };
   }, [running]);
 
+  const start = useCallback(() => {
+    if (runningRef.current || document.hidden) return;
+    runningRef.current = true;
+    runningSinceRef.current = performance.now();
+    setRunning(true);
+  }, []);
+
   return {
     seconds,
     running,
     wakeOk,
-    complete: serverComplete,
-    start: () => {
-      if (runningRef.current || document.hidden) return;
-      runningRef.current = true;
-      runningSinceRef.current = performance.now();
-      setRunning(true);
-    },
+    loaded,
+    complete: serverComplete || isGuitarDayComplete(seconds),
+    start,
     pause: pauseInternal,
+    flush,
   };
 }

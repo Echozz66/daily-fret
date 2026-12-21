@@ -447,7 +447,9 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
             {/* <UniversalSearchFloat /> */}
             {!practiceRoute && !mobile && <GlobalShare />}
             {!practiceRoute && !mobile && <GlobalPiano />}
-            <Footer dark />
+            {router.pathname !== "/session" && router.pathname !== "/tools" && (
+              <Footer dark />
+            )}
           </GuitarSessionProvider>
         </div>
 

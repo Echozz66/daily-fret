@@ -14,8 +14,8 @@ export default function ToolsPage() {
         节拍调音
       </h1>
       <div className="grid gap-12 md:grid-cols-2 md:items-start md:gap-10">
-        <MetronomePanel />
         <TunerPanel />
+        <MetronomePanel />
       </div>
     </div>
   );

@@ -50,7 +50,7 @@ export const Header: React.FC = () => {
     { href: "/", label: "首页" },
     { href: "/session", label: "练琴" },
     { href: "/practice", label: "视唱练耳" },
-    { href: "/guitar-practice", label: "吉他指板" },
+    { href: "/session#fretboard", label: "吉他指板" },
     { href: "/plan", label: "练习计划" },
     { href: "/chord", label: "和弦图" },
     { href: "/record", label: "录制" },
@@ -83,12 +83,18 @@ export const Header: React.FC = () => {
         </p>
         <Space align="center">
           {router.pathname !== "/" && (
-            <Link href="/" className="text-sm text-[#26251e] md:hidden">
+            <Link
+              href="/"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 text-sm text-[#26251e] md:hidden"
+            >
               首页
             </Link>
           )}
           {router.pathname !== "/session" && (
-            <Link href="/session" className="text-sm text-[#26251e] md:hidden">
+            <Link
+              href="/session"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 text-sm text-[#26251e] md:hidden"
+            >
               练琴
             </Link>
           )}
@@ -97,8 +103,12 @@ export const Header: React.FC = () => {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`text-sm ${
-                  router.pathname === item.href
+                className={`inline-flex min-h-11 items-center text-sm ${
+                  (
+                    item.href.includes("#")
+                      ? router.asPath === item.href
+                      : router.pathname === item.href
+                  )
                     ? "text-[#26251e]"
                     : "text-[#6f6d66]"
                 }`}
