@@ -1,6 +1,7 @@
 import { Button } from "antd";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { playGuitarNote } from "@/utils/guitarTone";
+import { detectPitch } from "@/utils/pitchDetect";
 
 type Status = "starting" | "listening" | "denied" | "unsupported";
 type Reading = {
@@ -55,31 +56,13 @@ function freqToReading(freq: number): Reading {
   };
 }
 
-function detectPitch(buf: Float32Array, sampleRate: number): number {
-  const size = buf.length;
-  let sum = 0;
-  for (let i = 0; i < size; i++) sum += buf[i] * buf[i];
-  if (Math.sqrt(sum / size) < 0.012) return -1;
+const CLARITY_GATE = 0.6;
+const HISTORY_SIZE = 5;
+const READING_HOLD_MS = 300;
 
-  const corr = new Float32Array(size);
-  for (let lag = 0; lag < size; lag++) {
-    let total = 0;
-    for (let i = 0; i < size - lag; i++) total += buf[i] * buf[i + lag];
-    corr[lag] = total;
-  }
-  let d = 0;
-  while (d + 1 < size && corr[d] > corr[d + 1]) d++;
-  let maxVal = -1;
-  let maxPos = -1;
-  for (let i = d; i < size; i++) {
-    if (corr[i] > maxVal) {
-      maxVal = corr[i];
-      maxPos = i;
-    }
-  }
-  if (maxPos <= 0 || maxPos >= size - 1) return -1;
-  const freq = sampleRate / maxPos;
-  return freq > 60 && freq < 1200 ? freq : -1;
+function median(values: number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)];
 }
 
 export function TunerPanel() {
@@ -88,6 +71,8 @@ export function TunerPanel() {
   const streamRef = useRef<MediaStream | null>(null);
   const ctxRef = useRef<AudioContext | null>(null);
   const rafRef = useRef(0);
+  const historyRef = useRef<number[]>([]);
+  const lastValidAtRef = useRef(0);
 
   const stop = useCallback(() => {
     cancelAnimationFrame(rafRef.current);
@@ -112,17 +97,29 @@ export function TunerPanel() {
         },
       });
       streamRef.current = stream;
+      historyRef.current = [];
+      lastValidAtRef.current = 0;
       const ctx = new AudioContext();
       ctxRef.current = ctx;
       const source = ctx.createMediaStreamSource(stream);
       const analyser = ctx.createAnalyser();
-      analyser.fftSize = 2048;
+      analyser.fftSize = 4096;
       source.connect(analyser);
       const buf = new Float32Array(analyser.fftSize);
       const loop = () => {
         analyser.getFloatTimeDomainData(buf);
-        const freq = detectPitch(buf, ctx.sampleRate);
-        setReading(freq > 0 ? freqToReading(freq) : null);
+        const pitch = detectPitch(buf, ctx.sampleRate);
+        const now = performance.now();
+        if (pitch && pitch.clarity >= CLARITY_GATE) {
+          const history = historyRef.current;
+          history.push(pitch.freq);
+          if (history.length > HISTORY_SIZE) history.shift();
+          lastValidAtRef.current = now;
+          setReading(freqToReading(median(history)));
+        } else if (now - lastValidAtRef.current > READING_HOLD_MS) {
+          historyRef.current = [];
+          setReading(null);
+        }
         rafRef.current = requestAnimationFrame(loop);
       };
       loop();
