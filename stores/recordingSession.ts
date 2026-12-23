@@ -143,6 +143,11 @@ export const recordingActions = {
           autoGainControl: false,
         },
       });
+      if (recordingSession.phase !== "starting") {
+        // 打开设备期间会话已被 teardown，释放刚到手的设备
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       streamRef = stream;
       recordingSession.mode = mode;
       recordingSession.phase = "ready";

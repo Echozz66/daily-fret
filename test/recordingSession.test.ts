@@ -118,6 +118,28 @@ describe("recordingSession 守卫", () => {
     expect(recordingSession.previewUrl).toBeNull();
     expect(recordingSession.seconds).toBe(0);
   });
+
+  it("openDevice 期间被 teardown 后释放刚到手的设备", async () => {
+    const track = { stop: vi.fn() };
+    let resolveStream: (stream: unknown) => void = () => undefined;
+    Object.defineProperty(navigator, "mediaDevices", {
+      value: {
+        getUserMedia: vi.fn(
+          () => new Promise((resolve) => (resolveStream = resolve))
+        ),
+      },
+      configurable: true,
+    });
+
+    const pending = recordingActions.openDevice("video");
+    expect(recordingSession.phase).toBe("starting");
+    recordingActions.teardown();
+    resolveStream({ getTracks: () => [track] });
+    await pending;
+
+    expect(recordingSession.phase).toBe("idle");
+    expect(track.stop).toHaveBeenCalled();
+  });
 });
 
 describe("recordingSession 上传", () => {
