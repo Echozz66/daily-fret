@@ -40,3 +40,11 @@ This copy is not the original author's official site.
 - Split the practice screens into a phone layout and a desktop layout, and replaced instructional paragraphs with short controls and state.
 - Stopped the Android build and the web download links from sending installs or sign-in traffic to the original author's site.
 - Returned unused invitation codes before the first account only to a signed-in viewer.
+
+## 2026-12-23
+
+- Reworked practice recording into a three-step session: tune, metronome + record, save as check-in.
+- Recording source bitrate is capped (video 400kbps, audio 96kbps) instead of transcoding after the fact; the realtime re-encode path and its 100MB upload ceiling are gone.
+- Recordings are stored as files under `.data/practice-recordings/`; the database keeps only metadata (existing bytea rows still readable).
+- Recording survives in-app navigation via a global session store and a floating indicator, with a beforeunload guard against losing unsaved takes.
+- Rebuilt tuner pitch detection on a YIN-style algorithm with clarity gating and median smoothing; low strings no longer jump octaves.
