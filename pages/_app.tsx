@@ -28,6 +28,7 @@ import { checkPWA, isBrowser } from "@/utils/env";
 import { MoaAudio } from "@/utils/MoaTone";
 import { Footer } from "@/components/Footer";
 import { TheoryCheckinTracker } from "@/components/PracticeCheckin/TheoryCheckinTracker";
+import { RecordingFloat } from "@/components/PracticeCheckin/RecordingFloat";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { appWithTranslation } from "next-i18next";
 import { useTranslation } from "next-i18next";
@@ -439,6 +440,7 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
             }}
           ></div>
           <TheoryCheckinTracker />
+          <RecordingFloat />
           {Component.getLayout ? (
             Component.getLayout(
               <Component key={router.asPath} {...pageProps} />
