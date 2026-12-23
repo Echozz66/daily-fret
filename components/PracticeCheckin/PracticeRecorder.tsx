@@ -34,13 +34,16 @@ export function PracticeRecorder({
   useEffect(() => setPendingMode(initialMode), [initialMode]);
 
   // 页面重挂（key={router.asPath}）后接管既有会话；
-  // 没有未完成内容（ready/starting）时释放设备，不让用户对着看不见的摄像头
+  // 没有未完成内容（ready/starting）时释放设备，不让用户对着看不见的摄像头；
+  // preview/uploading 离开页面同样放掉设备，内容留在内存里
   useEffect(() => {
     return () => {
       metro.stop();
       const phase = recordingSession.phase;
       if (phase === "ready" || phase === "starting") {
         recordingActions.teardown();
+      } else if (phase === "preview" || phase === "uploading") {
+        recordingActions.releaseStream();
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

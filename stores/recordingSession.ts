@@ -153,8 +153,10 @@ export const recordingActions = {
       recordingSession.phase = "ready";
     } catch (err) {
       if (mode === "video") {
-        recordingSession.error = "打不开相机，已改成只录音频。";
         await recordingActions.openDevice("audio");
+        if (recordingSession.phase === "ready") {
+          recordingSession.error = "打不开相机，已改成只录音频。";
+        }
         return;
       }
       const name = err instanceof DOMException ? err.name : "";
@@ -195,8 +197,11 @@ export const recordingActions = {
     recordingSession.seconds = 0;
     recordingSession.error = null;
     recordingSession.phase = "recording";
+    // 由时钟推导秒数：后台标签页 interval 被节流失真时不低估时长
     timerRef = setInterval(() => {
-      recordingSession.seconds += 1;
+      recordingSession.seconds = Math.floor(
+        (performance.now() - startedAtRef) / 1000
+      );
     }, 1000);
     updateBeforeUnload();
   },
@@ -215,8 +220,20 @@ export const recordingActions = {
   discard() {
     if (recordingSession.phase !== "preview") return;
     clearPreview();
-    recordingSession.phase = "ready";
-    updateBeforeUnload();
+    if (streamRef) {
+      recordingSession.phase = "ready";
+      updateBeforeUnload();
+    } else {
+      // 设备已在离页时释放，重录需要重新打开
+      recordingSession.phase = "idle";
+      void recordingActions.openDevice(recordingSession.mode);
+    }
+  },
+
+  // 离页但保留待保存内容时调用：放掉摄像头/麦克风，blob 留在内存
+  releaseStream() {
+    if (recordingSession.phase === "recording") return;
+    stopStream();
   },
 
   async upload() {

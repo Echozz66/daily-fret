@@ -28,9 +28,9 @@ export function detectPitch(
   const maxTau = Math.min(half - 1, Math.ceil(sampleRate / MIN_FREQ));
   if (maxTau <= minTau) return null;
 
-  // 差函数
-  const diff = new Float32Array(half);
-  for (let tau = 0; tau < half; tau++) {
+  // 差函数，只需算到 maxTau（60Hz 下限对应的 lag），省掉约六成运算
+  const diff = new Float32Array(maxTau + 1);
+  for (let tau = 0; tau <= maxTau; tau++) {
     let sum = 0;
     for (let i = 0; i < half; i++) {
       const delta = samples[i] - samples[i + tau];
@@ -40,10 +40,10 @@ export function detectPitch(
   }
 
   // 累积均值归一化
-  const cmnd = new Float32Array(half);
+  const cmnd = new Float32Array(maxTau + 1);
   cmnd[0] = 1;
   let runningSum = 0;
-  for (let tau = 1; tau < half; tau++) {
+  for (let tau = 1; tau <= maxTau; tau++) {
     runningSum += diff[tau];
     cmnd[tau] = runningSum > 0 ? (diff[tau] * tau) / runningSum : 1;
   }
@@ -61,7 +61,7 @@ export function detectPitch(
 
   // 抛物线插值细化
   let refined = tau;
-  if (tau > 0 && tau < half - 1) {
+  if (tau > 0 && tau < maxTau) {
     const left = cmnd[tau - 1];
     const center = cmnd[tau];
     const right = cmnd[tau + 1];

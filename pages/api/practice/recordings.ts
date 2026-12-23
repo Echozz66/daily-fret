@@ -96,16 +96,23 @@ export default async function handler(
     return res.status(500).json({ error: "STORE_FAILED" });
   }
 
-  const recording = await insertRecording({
-    userId: Number(user.id),
-    practicedOn,
-    kind,
-    title,
-    mime,
-    size: fileStat.size,
-    durationSeconds,
-    storageName,
-  });
+  let recording;
+  try {
+    recording = await insertRecording({
+      userId: Number(user.id),
+      practicedOn,
+      kind,
+      title,
+      mime,
+      size: fileStat.size,
+      durationSeconds,
+      storageName,
+    });
+  } catch {
+    // 元数据写不进去就清掉已落盘的文件，不留孤儿
+    await unlink(targetPath).catch(() => undefined);
+    return res.status(500).json({ error: "STORE_FAILED" });
+  }
 
   const minutes = durationSeconds
     ? Math.max(1, Math.round(durationSeconds / 60))

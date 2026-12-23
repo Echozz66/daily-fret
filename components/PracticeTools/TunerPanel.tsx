@@ -59,6 +59,8 @@ function freqToReading(freq: number): Reading {
 const CLARITY_GATE = 0.6;
 const HISTORY_SIZE = 5;
 const READING_HOLD_MS = 300;
+// 调音器 10Hz 刷新足够，把主线程让给指针渲染
+const DETECT_INTERVAL_MS = 100;
 
 function median(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
@@ -73,6 +75,7 @@ export function TunerPanel() {
   const rafRef = useRef(0);
   const historyRef = useRef<number[]>([]);
   const lastValidAtRef = useRef(0);
+  const lastDetectAtRef = useRef(0);
 
   const stop = useCallback(() => {
     cancelAnimationFrame(rafRef.current);
@@ -107,18 +110,21 @@ export function TunerPanel() {
       source.connect(analyser);
       const buf = new Float32Array(analyser.fftSize);
       const loop = () => {
-        analyser.getFloatTimeDomainData(buf);
-        const pitch = detectPitch(buf, ctx.sampleRate);
         const now = performance.now();
-        if (pitch && pitch.clarity >= CLARITY_GATE) {
-          const history = historyRef.current;
-          history.push(pitch.freq);
-          if (history.length > HISTORY_SIZE) history.shift();
-          lastValidAtRef.current = now;
-          setReading(freqToReading(median(history)));
-        } else if (now - lastValidAtRef.current > READING_HOLD_MS) {
-          historyRef.current = [];
-          setReading(null);
+        if (now - lastDetectAtRef.current >= DETECT_INTERVAL_MS) {
+          lastDetectAtRef.current = now;
+          analyser.getFloatTimeDomainData(buf);
+          const pitch = detectPitch(buf, ctx.sampleRate);
+          if (pitch && pitch.clarity >= CLARITY_GATE) {
+            const history = historyRef.current;
+            history.push(pitch.freq);
+            if (history.length > HISTORY_SIZE) history.shift();
+            lastValidAtRef.current = now;
+            setReading(freqToReading(median(history)));
+          } else if (now - lastValidAtRef.current > READING_HOLD_MS) {
+            historyRef.current = [];
+            setReading(null);
+          }
         }
         rafRef.current = requestAnimationFrame(loop);
       };

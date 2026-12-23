@@ -49,7 +49,16 @@ async function flush() {
 }
 
 beforeEach(() => {
-  vi.useFakeTimers();
+  vi.useFakeTimers({
+    toFake: [
+      "setTimeout",
+      "clearTimeout",
+      "setInterval",
+      "clearInterval",
+      "Date",
+      "performance",
+    ],
+  });
   FakeMediaRecorder.instances = [];
   vi.stubGlobal("MediaRecorder", FakeMediaRecorder);
   stubDevices();
@@ -139,6 +148,78 @@ describe("recordingSession 守卫", () => {
 
     expect(recordingSession.phase).toBe("idle");
     expect(track.stop).toHaveBeenCalled();
+  });
+
+  it("相机不可用时降级音频并保留提示", async () => {
+    Object.defineProperty(navigator, "mediaDevices", {
+      value: {
+        getUserMedia: vi.fn((constraints: { video?: unknown }) =>
+          constraints?.video
+            ? Promise.reject(new DOMException("no camera", "NotFoundError"))
+            : Promise.resolve(fakeStream())
+        ),
+      },
+      configurable: true,
+    });
+
+    await recordingActions.openDevice("video");
+    expect(recordingSession.phase).toBe("ready");
+    expect(recordingSession.mode).toBe("audio");
+    expect(recordingSession.error).toBe("打不开相机，已改成只录音频。");
+  });
+
+  it("preview 释放设备后 discard 会重新打开设备", async () => {
+    await recordingActions.openDevice("video");
+    recordingActions.start();
+    await vi.advanceTimersByTimeAsync(1000);
+    recordingActions.stop();
+    await flush();
+
+    recordingActions.releaseStream();
+    expect(recordingSession.phase).toBe("preview");
+
+    const getUserMedia = navigator.mediaDevices.getUserMedia as ReturnType<
+      typeof vi.fn
+    >;
+    const callsBefore = getUserMedia.mock.calls.length;
+    recordingActions.discard();
+    await flush();
+
+    expect(getUserMedia.mock.calls.length).toBe(callsBefore + 1);
+    expect(recordingSession.phase).toBe("ready");
+  });
+
+  it("计时由时钟推导，不依赖 interval 触发次数", async () => {
+    let tick: (() => void) | null = null;
+    const setIntervalSpy = vi.spyOn(global, "setInterval").mockImplementation(((
+      cb: () => void
+    ) => {
+      tick = cb;
+      return 1;
+    }) as never);
+
+    await recordingActions.openDevice("video");
+    recordingActions.start();
+    // 模拟后台节流：时间过去 60s，interval 从未自动触发
+    vi.advanceTimersByTime(60_000);
+    expect(tick).not.toBeNull();
+    (tick as unknown as () => void)();
+    expect(recordingSession.seconds).toBe(60);
+    setIntervalSpy.mockRestore();
+  });
+
+  it("recording 时注册 beforeunload，回到 idle 注销", async () => {
+    const add = vi.spyOn(window, "addEventListener");
+    const remove = vi.spyOn(window, "removeEventListener");
+
+    await recordingActions.openDevice("video");
+    recordingActions.start();
+    expect(add).toHaveBeenCalledWith("beforeunload", expect.any(Function));
+
+    recordingActions.teardown();
+    expect(remove).toHaveBeenCalledWith("beforeunload", expect.any(Function));
+    add.mockRestore();
+    remove.mockRestore();
   });
 });
 

@@ -67,4 +67,17 @@ describe("detectPitch", () => {
   it("returns null for noise below the RMS gate", () => {
     expect(detectPitch(noise(0.001), SAMPLE_RATE)).toBeNull();
   });
+
+  it("runs within the tuner frame budget", () => {
+    const samples = sine(82.41);
+    detectPitch(samples, SAMPLE_RATE);
+    // 取最快值而非平均值：排除并行测试带来的调度抖动，只衡量纯计算量
+    let best = Infinity;
+    for (let i = 0; i < 20; i++) {
+      const started = performance.now();
+      detectPitch(samples, SAMPLE_RATE);
+      best = Math.min(best, performance.now() - started);
+    }
+    expect(best).toBeLessThan(12);
+  });
 });
