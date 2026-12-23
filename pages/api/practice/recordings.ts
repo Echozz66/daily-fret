@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { IncomingForm } from "formidable";
-import { readFile } from "node:fs/promises";
+import { copyFile, mkdir, stat, unlink } from "node:fs/promises";
+import path from "node:path";
 import { v4 } from "uuid";
 import { readAuthUser } from "@/services/auth";
 import { insertRecording, upsertCheckin } from "@/services/practiceStore";
@@ -11,7 +12,13 @@ export const config = {
   api: { bodyParser: false },
 };
 
-const MAX_BYTES = 100 * 1024 * 1024;
+// 安全网上限；源头限码率后正常录像远达不到（约等于 2 小时）
+const MAX_BYTES = 500 * 1024 * 1024;
+const STORAGE_ROOT = path.resolve(
+  process.cwd(),
+  ".data",
+  "practice-recordings"
+);
 const ALLOWED = new Set([
   "video/webm",
   "video/mp4",
@@ -71,9 +78,22 @@ export default async function handler(
   const ext =
     kind === "audio" ? audioExt(mime) : mime.includes("mp4") ? ".mp4" : ".webm";
   const storageName = `${user.id}/${v4()}${ext}`;
-  const bytes = await readFile(file.filepath);
-  if (bytes.byteLength === 0 || bytes.byteLength > MAX_BYTES) {
+  const fileStat = await stat(file.filepath).catch(() => null);
+  if (!fileStat || fileStat.size === 0 || fileStat.size > MAX_BYTES) {
     return res.status(400).json({ error: "INVALID_SIZE" });
+  }
+
+  const targetPath = path.resolve(STORAGE_ROOT, storageName);
+  if (!targetPath.startsWith(STORAGE_ROOT + path.sep)) {
+    return res.status(400).json({ error: "INVALID_NAME" });
+  }
+  try {
+    await mkdir(path.dirname(targetPath), { recursive: true });
+    // copyFile + unlink 实现跨设备的移动
+    await copyFile(file.filepath, targetPath);
+    await unlink(file.filepath).catch(() => undefined);
+  } catch {
+    return res.status(500).json({ error: "STORE_FAILED" });
   }
 
   const recording = await insertRecording({
@@ -82,10 +102,9 @@ export default async function handler(
     kind,
     title,
     mime,
-    size: bytes.byteLength,
+    size: fileStat.size,
     durationSeconds,
     storageName,
-    content: bytes,
   });
 
   const minutes = durationSeconds

@@ -172,12 +172,11 @@ export async function insertRecording(input: {
   size: number;
   durationSeconds: number | null;
   storageName: string;
-  content: Buffer;
 }) {
   const rows = await sql<RecordingRow>(
     `insert into practice_recording
-      (user_id, practiced_on, kind, title, mime, size, duration_seconds, storage_name, content)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      (user_id, practiced_on, kind, title, mime, size, duration_seconds, storage_name)
+     values ($1, $2, $3, $4, $5, $6, $7, $8)
      returning ${RECORDING_COLUMNS}`,
     [
       input.userId,
@@ -188,7 +187,6 @@ export async function insertRecording(input: {
       input.size,
       input.durationSeconds,
       input.storageName,
-      input.content,
     ]
   );
   return rows[0];
