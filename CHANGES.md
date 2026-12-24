@@ -48,3 +48,8 @@ This copy is not the original author's official site.
 - Recordings are stored as files under `.data/practice-recordings/`; the database keeps only metadata (existing bytea rows still readable).
 - Recording survives in-app navigation via a global session store and a floating indicator, with a beforeunload guard against losing unsaved takes.
 - Rebuilt tuner pitch detection on a YIN-style algorithm with clarity gating and median smoothing; low strings no longer jump octaves.
+
+## 2026-12-24
+
+- Fixed production data loss: PGlite no longer falls back to an in-memory database in production mode, so accounts, recordings, and replica secrets survive restarts.
+- Unified auth token expiry (login, registration, refresh) into one constant and extended it to 30 days so personal use stays signed in.
