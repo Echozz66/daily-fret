@@ -1,6 +1,6 @@
 // Modified 2026-12-20 for an unofficial MoonBox replica.
 // Original work: moayuisuda/two-moons (GPL-3.0).
-import { getAuthSecret } from "@/services/constants";
+import { AUTH_TOKEN_EXPIRES_IN, getAuthSecret } from "@/services/constants";
 import { ensureReplicaSecrets } from "@/services/replicaSecrets";
 import { client } from "@/services/client";
 import { response } from "@/services/utils";
@@ -45,7 +45,7 @@ const login = async (req, res) => {
       // 设置过期时间
       const token = jwt.sign(payload, getAuthSecret(), {
         header: headers,
-        expiresIn: "5d",
+        expiresIn: AUTH_TOKEN_EXPIRES_IN,
       });
 
       response(res, {

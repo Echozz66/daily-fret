@@ -43,9 +43,8 @@ export async function sql<T = Record<string, unknown>>(
 }
 
 async function startLocal(): Promise<PGlite> {
-  const db = new PGlite(
-    process.env.NODE_ENV === "production" ? undefined : ".pglite"
-  );
+  // 本副本自托管，生产同样用持久化目录；内存库会让账号与密钥在重启后全部丢失
+  const db = new PGlite(".pglite");
   try {
     await db.exec(
       "create table if not exists schema_migrations (name text primary key)"
