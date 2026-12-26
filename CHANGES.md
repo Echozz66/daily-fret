@@ -57,3 +57,6 @@ This copy is not the original author's official site.
 - Hardened recorder lifecycle: refuse unsupported browsers up front, recover when devices are pulled or encoders fail, release chunk buffers after finalize, and confirm before discarding a take.
 - Server hardening: login rate limiting, a 7-day refresh window, temp-file cleanup on rejected uploads, and an atomic check-in upsert.
 - Android manifest declares CAMERA and RECORD_AUDIO so recording and tuning work inside the APK.
+- Logged-out home and record pages share a centered login gate instead of corner buttons.
+- Headings no longer fall back to thin serif fonts; one sans stack across the app.
+- Replaced the "乐" app icon with a minimal strings-and-fret-dot mark (favicon, apple touch icon, source asset).

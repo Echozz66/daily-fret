@@ -7,7 +7,7 @@ import { serverSideTranslations } from "next-i18next/serverSideTranslations";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSnapshot } from "valtio";
 import { appStore } from "@/stores/store";
-import { LoginOrRegist } from "@/components/LoginOrRegist";
+import { LoginGate } from "@/components/LoginGate";
 import { RecordingPlayer } from "@/components/PracticeCheckin/RecordingPlayer";
 import { localDateStr } from "@/utils/practiceDate";
 import { practiceGet, practicePost } from "@/utils/practiceApi";
@@ -195,15 +195,7 @@ export default function Home() {
       </Head>
 
       {!loggedIn ? (
-        <div className="mt-8 flex items-center gap-2">
-          <LoginOrRegist buttonClassName="!h-8 !w-16 !px-0 text-sm" />
-          <Link
-            href="/regist"
-            className="inline-flex h-8 w-16 items-center justify-center rounded-full border border-[#e6e5e0] bg-[#f2f1ed] text-sm text-[#26251e]"
-          >
-            注册
-          </Link>
-        </div>
+        <LoginGate description="记录每天的练习，看到自己的进步。" />
       ) : (
         <div className="md:grid md:grid-cols-[minmax(0,420px)_minmax(260px,1fr)] md:items-start md:gap-8">
           <div>

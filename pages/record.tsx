@@ -1,11 +1,10 @@
 import Head from "next/head";
-import Link from "next/link";
 import { useRouter } from "next/router";
 import { GetStaticProps } from "next";
 import { serverSideTranslations } from "next-i18next/serverSideTranslations";
 import { useSnapshot } from "valtio";
 import { appStore } from "@/stores/store";
-import { LoginOrRegist } from "@/components/LoginOrRegist";
+import { LoginGate } from "@/components/LoginGate";
 import { PracticeRecorder } from "@/components/PracticeCheckin/PracticeRecorder";
 
 export default function RecordPage() {
@@ -20,15 +19,7 @@ export default function RecordPage() {
         <title>录制</title>
       </Head>
       {!loggedIn ? (
-        <div className="mx-auto flex max-w-lg items-center gap-2 px-4 pb-6 pt-8">
-          <LoginOrRegist buttonClassName="!h-8 !w-16 !px-0 text-sm" />
-          <Link
-            href="/regist"
-            className="inline-flex h-8 w-16 items-center justify-center rounded-full border border-[#e6e5e0] bg-[#f2f1ed] text-sm text-[#26251e]"
-          >
-            注册
-          </Link>
-        </div>
+        <LoginGate description="录下来的练习会保存在这里，先登录。" />
       ) : (
         <PracticeRecorder
           open
