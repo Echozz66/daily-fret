@@ -5,6 +5,7 @@ import { ensureReplicaSecrets } from "@/services/replicaSecrets";
 import { client } from "@/services/client";
 import { response } from "@/services/utils";
 import { genHash } from "@/utils/crypto";
+import { allowRequest, socketKey } from "@/services/rateLimit";
 import jwt from "jsonwebtoken";
 
 export default async function handler(req, res) {
@@ -18,6 +19,10 @@ export default async function handler(req, res) {
 
 const login = async (req, res) => {
   const { password, name } = req.body;
+
+  if (!allowRequest(`login:${socketKey(req)}`, 10, 10 * 60 * 1000)) {
+    return res.status(429).json({ error: "请求过于频繁，请稍后再试" });
+  }
 
   await ensureReplicaSecrets();
   const hash = genHash(password);

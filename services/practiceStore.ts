@@ -98,32 +98,30 @@ export async function upsertCheckin(input: {
   source: string;
   keepExistingNote?: boolean;
 }) {
-  const existing = await sql<CheckinRow>(
-    "select * from practice_checkin where user_id = $1 and practiced_on = $2 limit 1",
-    [input.userId, input.practicedOn]
-  );
-  const current = existing[0];
-  if (!current) {
-    const rows = await sql<CheckinRow>(
-      `insert into practice_checkin (user_id, practiced_on, minutes, note, source)
-       values ($1, $2, $3, $4, $5)
-       returning *`,
-      [input.userId, input.practicedOn, input.minutes, input.note, input.source]
-    );
-    return rows[0];
-  }
-
-  const minutes = Math.max(current.minutes, input.minutes);
-  const source = current.source === input.source ? current.source : "mixed";
-  const note = input.keepExistingNote
-    ? current.note || input.note
-    : (input.note ?? current.note);
+  // 单条原子 upsert：并发同日打卡不撞唯一键；merge 语义与原 select-then-write 一致
   const rows = await sql<CheckinRow>(
-    `update practice_checkin
-     set minutes = $3, note = $4, source = $5, updated_at = now()
-     where user_id = $1 and practiced_on = $2
+    `insert into practice_checkin (user_id, practiced_on, minutes, note, source)
+     values ($1, $2, $3, $4, $5)
+     on conflict (user_id, practiced_on) do update set
+       minutes = greatest(practice_checkin.minutes, excluded.minutes),
+       source = case
+         when practice_checkin.source = excluded.source then practice_checkin.source
+         else 'mixed'
+       end,
+       note = case
+         when $6 then coalesce(practice_checkin.note, excluded.note)
+         else coalesce(excluded.note, practice_checkin.note)
+       end,
+       updated_at = now()
      returning *`,
-    [input.userId, input.practicedOn, minutes, note, source]
+    [
+      input.userId,
+      input.practicedOn,
+      input.minutes,
+      input.note,
+      input.source,
+      Boolean(input.keepExistingNote),
+    ]
   );
   return rows[0];
 }

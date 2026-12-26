@@ -30,15 +30,13 @@ const importDb = async (nodeEnv: string) => {
   delete (globalThis as Record<string, unknown>).dbLocal;
   delete (globalThis as Record<string, unknown>).dbPool;
   delete process.env.DATABASE_URL;
-  process.env.NODE_ENV = nodeEnv;
+  vi.stubEnv("NODE_ENV", nodeEnv);
   return import("@/services/db");
 };
 
 describe("数据库持久化", () => {
-  const originalEnv = process.env.NODE_ENV;
-
   afterEach(() => {
-    process.env.NODE_ENV = originalEnv;
+    vi.unstubAllEnvs();
     ctorArgs.length = 0;
   });
 

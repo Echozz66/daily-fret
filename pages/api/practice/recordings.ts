@@ -61,8 +61,10 @@ export default async function handler(
   if (!file?.filepath) return res.status(400).json({ error: "NO_FILE" });
 
   const mime = baseMime(String(file.mimetype || ""));
-  if (!ALLOWED.has(mime))
+  if (!ALLOWED.has(mime)) {
+    await unlink(file.filepath).catch(() => undefined);
     return res.status(400).json({ error: "UNSUPPORTED_FILE" });
+  }
 
   const kind = mime.startsWith("audio/") ? "audio" : "video";
   const practicedOn = acceptPracticeDay(field(parsed.fields.practicedOn));
@@ -80,6 +82,7 @@ export default async function handler(
   const storageName = `${user.id}/${v4()}${ext}`;
   const fileStat = await stat(file.filepath).catch(() => null);
   if (!fileStat || fileStat.size === 0 || fileStat.size > MAX_BYTES) {
+    await unlink(file.filepath).catch(() => undefined);
     return res.status(400).json({ error: "INVALID_SIZE" });
   }
 
