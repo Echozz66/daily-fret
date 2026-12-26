@@ -21,13 +21,19 @@ export function RecordingPlayer({
 
   useEffect(() => {
     let objectUrl = "";
+    let cancelled = false;
     recordingObjectUrl(id)
       .then((next) => {
+        if (cancelled) {
+          URL.revokeObjectURL(next);
+          return;
+        }
         objectUrl = next;
         setUrl(next);
       })
       .catch(() => setUrl(null));
     return () => {
+      cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, [id]);

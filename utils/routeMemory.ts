@@ -20,10 +20,8 @@ export const LAST_ROUTE_KEY = "luv-club-last-route";
  * 检查路由是否需要被记忆
  */
 export const isMemorableRoute = (route: string): boolean => {
-  return route !== "/";
-  // return MEMORABLE_ROUTES.some((memorableRoute) =>
-  //   route.startsWith(memorableRoute)
-  // );
+  // /record 一进来就会要摄像头/麦克风权限，不该被自动拉回
+  return route !== "/" && !route.startsWith("/record");
 };
 
 /**

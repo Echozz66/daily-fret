@@ -53,3 +53,7 @@ This copy is not the original author's official site.
 
 - Fixed production data loss: PGlite no longer falls back to an in-memory database in production mode, so accounts, recordings, and replica secrets survive restarts.
 - Unified auth token expiry (login, registration, refresh) into one constant and extended it to 30 days so personal use stays signed in.
+- Recording page opens the camera directly; tuning is now an optional panel instead of a mandatory first step.
+- Hardened recorder lifecycle: refuse unsupported browsers up front, recover when devices are pulled or encoders fail, release chunk buffers after finalize, and confirm before discarding a take.
+- Server hardening: login rate limiting, a 7-day refresh window, temp-file cleanup on rejected uploads, and an atomic check-in upsert.
+- Android manifest declares CAMERA and RECORD_AUDIO so recording and tuning work inside the APK.

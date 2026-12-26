@@ -95,6 +95,8 @@ async function finalizeRecording(
     fallbackMime ||
     (mode === "video" ? "video/webm" : "audio/webm");
   let recorded = new Blob(chunksRef, { type });
+  // chunks 已被 Blob 拷贝持有，数组立即放掉，避免长录制内存翻倍
+  chunksRef = [];
   const elapsed = performance.now() - startedAtRef;
   // 定帧只是补元数据；补不上也不应该丢掉录像本身
   try {
@@ -123,7 +125,10 @@ export const recordingActions = {
     ) {
       return;
     }
-    if (!navigator.mediaDevices?.getUserMedia) {
+    if (
+      !navigator.mediaDevices?.getUserMedia ||
+      typeof MediaRecorder === "undefined"
+    ) {
       recordingSession.error = "这个浏览器不支持录制。";
       recordingSession.phase = "idle";
       return;
@@ -193,6 +198,11 @@ export const recordingActions = {
     recorder.onstop = () => {
       void finalizeRecording(recorder, mime, mode);
     };
+    // 设备被拔/被抢占、编码器出错时走正常停止收尾，不让状态卡在 recording
+    recorder.onerror = () => recordingActions.stop();
+    streamRef.getTracks().forEach((track) => {
+      track.onended = () => recordingActions.stop();
+    });
     recorder.start(1000);
     recordingSession.seconds = 0;
     recordingSession.error = null;

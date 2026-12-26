@@ -73,11 +73,13 @@ export function TunerPanel() {
   const streamRef = useRef<MediaStream | null>(null);
   const ctxRef = useRef<AudioContext | null>(null);
   const rafRef = useRef(0);
+  const cancelledRef = useRef(false);
   const historyRef = useRef<number[]>([]);
   const lastValidAtRef = useRef(0);
   const lastDetectAtRef = useRef(0);
 
   const stop = useCallback(() => {
+    cancelledRef.current = true;
     cancelAnimationFrame(rafRef.current);
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
@@ -91,6 +93,7 @@ export function TunerPanel() {
       return;
     }
     setStatus("starting");
+    cancelledRef.current = false;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: {
@@ -99,6 +102,13 @@ export function TunerPanel() {
           autoGainControl: false,
         },
       });
+      if (cancelledRef.current) {
+        // 等权限期间组件已卸载，立即放掉到手的麦克风
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      // 参考音按钮可能已建过 AudioContext，先关掉旧的避免累积
+      ctxRef.current?.close().catch(() => undefined);
       streamRef.current = stream;
       historyRef.current = [];
       lastValidAtRef.current = 0;

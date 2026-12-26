@@ -1,5 +1,5 @@
-import { message } from "antd";
-import { useEffect, useState } from "react";
+import { message, Popconfirm } from "antd";
+import { useEffect, useRef, useState } from "react";
 import { useSnapshot } from "valtio";
 import { useMetronome } from "@/hooks/useMetronome";
 import { TunerPanel } from "@/components/PracticeTools/TunerPanel";
@@ -8,8 +8,6 @@ import {
   recordingSession,
   type RecordingMode,
 } from "@/stores/recordingSession";
-
-type Step = "tune" | "record";
 
 export function PracticeRecorder({
   open,
@@ -23,15 +21,17 @@ export function PracticeRecorder({
   onUploaded: () => void;
 }) {
   const snap = useSnapshot(recordingSession);
-  const [step, setStep] = useState<Step>(() =>
-    ["recording", "preview", "uploading"].includes(recordingSession.phase)
-      ? "record"
-      : "tune"
-  );
-  const [pendingMode, setPendingMode] = useState<RecordingMode>(initialMode);
+  const [showTuner, setShowTuner] = useState(false);
   const metro = useMetronome(80);
+  const uploadingRef = useRef(false);
+  const mountedRef = useRef(true);
 
-  useEffect(() => setPendingMode(initialMode), [initialMode]);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   // 页面重挂（key={router.asPath}）后接管既有会话；
   // 没有未完成内容（ready/starting）时释放设备，不让用户对着看不见的摄像头；
@@ -49,15 +49,19 @@ export function PracticeRecorder({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // 进来直接开设备，调音不是必经之路（很多人已用手机调音器调好）；
+  // 有进行中的会话（录制/预览/上传）则接管，不重开设备
+  useEffect(() => {
+    if (recordingSession.phase === "idle") {
+      void recordingActions.openDevice(initialMode);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   if (!open) return null;
 
   const mm = String(Math.floor(snap.seconds / 60)).padStart(2, "0");
   const ss = String(snap.seconds % 60).padStart(2, "0");
-
-  function beginRecordStep() {
-    setStep("record");
-    void recordingActions.openDevice(pendingMode);
-  }
 
   function switchMode(next: RecordingMode) {
     if (snap.phase === "recording" || snap.phase === "uploading") return;
@@ -66,13 +70,21 @@ export function PracticeRecorder({
   }
 
   async function handleUpload() {
-    const ok = await recordingActions.upload();
-    if (ok) {
-      message.success("已保存，今天打卡成功");
-      onUploaded();
-      onClose();
-    } else {
-      message.error(recordingSession.error ?? "上传失败");
+    if (uploadingRef.current) return;
+    uploadingRef.current = true;
+    try {
+      const ok = await recordingActions.upload();
+      // 上传期间组件可能已卸载（用户切走），不回跳、不打扰
+      if (!mountedRef.current) return;
+      if (ok) {
+        message.success("已保存，今天打卡成功");
+        onUploaded();
+        onClose();
+      } else {
+        message.error(recordingSession.error ?? "上传失败");
+      }
+    } finally {
+      uploadingRef.current = false;
     }
   }
 
@@ -83,21 +95,6 @@ export function PracticeRecorder({
     } catch {
       message.error("本地保存失败");
     }
-  }
-
-  if (step === "tune") {
-    return (
-      <div className="mx-auto flex w-full max-w-lg flex-col px-4 pb-6 pt-5">
-        <TunerPanel />
-        <button
-          type="button"
-          onClick={beginRecordStep}
-          className="mt-6 h-12 rounded-full bg-[#26251e] text-sm text-[#f7f7f4]"
-        >
-          开始练习
-        </button>
-      </div>
-    );
   }
 
   const liveVisible =
@@ -133,9 +130,9 @@ export function PracticeRecorder({
               <video
                 src={snap.previewUrl}
                 autoPlay
+                muted
                 playsInline
                 className="absolute inset-0 h-full w-full object-contain"
-                style={{ transform: "scaleX(-1)" }}
                 onClick={(event) => {
                   const media = event.currentTarget;
                   if (media.paused) void media.play();
@@ -216,9 +213,7 @@ export function PracticeRecorder({
               <button
                 key={value}
                 type="button"
-                disabled={
-                  snap.phase === "recording" || snap.phase === "uploading"
-                }
+                disabled={!["idle", "starting", "ready"].includes(snap.phase)}
                 onClick={() => switchMode(value)}
                 className={`flex h-16 items-center justify-center rounded-2xl border border-solid text-sm ${
                   snap.mode === value
@@ -230,6 +225,27 @@ export function PracticeRecorder({
               </button>
             ))}
           </div>
+          {(snap.phase === "starting" || snap.phase === "ready") && (
+            <div>
+              <button
+                type="button"
+                onClick={() => setShowTuner((v) => !v)}
+                aria-pressed={showTuner}
+                className={`h-11 w-full rounded-full border border-solid text-sm ${
+                  showTuner
+                    ? "border-[#26251e] bg-[#f2f1ed] text-[#26251e]"
+                    : "border-[#e6e5e0] text-[#8a8880]"
+                }`}
+              >
+                调音
+              </button>
+              {showTuner && (
+                <div className="mt-3">
+                  <TunerPanel />
+                </div>
+              )}
+            </div>
+          )}
           {(snap.phase === "starting" ||
             snap.phase === "ready" ||
             snap.phase === "recording") && (
@@ -294,21 +310,27 @@ export function PracticeRecorder({
               >
                 保存到本地
               </button>
-              <button
-                type="button"
-                className="h-11 w-full rounded-full border border-solid border-[#e6e5e0] text-sm disabled:text-[#c4c2ba]"
-                disabled={snap.phase === "uploading"}
-                onClick={() => recordingActions.discard()}
+              <Popconfirm
+                title="丢掉这段，重新录？"
+                okText="重录"
+                cancelText="保留"
+                onConfirm={() => recordingActions.discard()}
               >
-                重录
-              </button>
+                <button
+                  type="button"
+                  className="h-11 w-full rounded-full border border-solid border-[#e6e5e0] text-sm disabled:text-[#c4c2ba]"
+                  disabled={snap.phase === "uploading"}
+                >
+                  重录
+                </button>
+              </Popconfirm>
               <button
                 type="button"
                 className="h-12 w-full rounded-full bg-[#26251e] text-sm text-[#f7f7f4] disabled:opacity-60"
                 disabled={snap.phase === "uploading"}
                 onClick={() => void handleUpload()}
               >
-                {snap.phase === "uploading" ? "上传中" : "上传"}
+                {snap.phase === "uploading" ? "保存中" : "保存打卡"}
               </button>
             </div>
           )}
