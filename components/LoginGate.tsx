@@ -5,7 +5,7 @@ import { LoginOrRegist } from "@/components/LoginOrRegist";
 export function LoginGate({ description }: { description: string }) {
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-var(--app-header-offset)-6rem)] w-full max-w-xs flex-col items-center justify-center px-4 text-center">
-      <h1 className="page-title text-2xl text-[#26251e]">练琴打卡</h1>
+      <h1 className="page-title text-2xl text-[#26251e]">Daily Fret</h1>
       <p className="mt-3 text-sm leading-6 text-[#8a8880]">{description}</p>
       <div className="mt-8 flex w-full flex-col gap-2">
         <LoginOrRegist buttonClassName="!h-11 !w-full !rounded-full text-sm" />

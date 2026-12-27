@@ -207,7 +207,7 @@ export default function Home() {
   return (
     <div className="mx-auto max-w-lg px-4 pb-6 pt-5 md:max-w-5xl md:px-6 md:pt-6">
       <Head>
-        <title>练琴打卡</title>
+        <title>Daily Fret</title>
       </Head>
 
       {!loggedIn ? (

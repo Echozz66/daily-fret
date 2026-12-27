@@ -390,7 +390,7 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
           <link rel="apple-touch-icon" sizes="180x180" href="/apple-icon.png" />
           <link rel="manifest" href="/manifest.json" />
 
-          <title>练琴打卡</title>
+          <title>Daily Fret</title>
         </Head>
         {/* Replica change 2026-12-20: original site analytics omitted so this copy does not send traffic to the original author's property. */}
         <Script id="disable-scroll-auto">
