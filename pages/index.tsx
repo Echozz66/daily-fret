@@ -61,10 +61,14 @@ export default function Home() {
     if (!loggedIn) return;
     const [monthData, todayData] = await Promise.all([
       practiceGet<MonthData>(`calendar?month=${month}&day=${today}`),
-      practiceGet<{ checkin: unknown; recordings?: unknown[] }>(`today?day=${today}`),
+      practiceGet<{ checkin: unknown; recordings?: unknown[] }>(
+        `today?day=${today}`
+      ),
     ]);
     setData(monthData);
-    setTodayHasVideo(Boolean(todayData.recordings && todayData.recordings.length > 0));
+    setTodayHasVideo(
+      Boolean(todayData.recordings && todayData.recordings.length > 0)
+    );
     const selectedCheckin = monthData.checkins.find(
       (row) => row.practiced_on === selected
     );
@@ -74,22 +78,24 @@ export default function Home() {
   useEffect(() => {
     if (!loggedIn) return;
     let tries = 0;
+    const syncOnce = async () => {
+      if (visitedDayRef.current !== today) {
+        await practicePost("checkin", { practicedOn: today });
+        visitedDayRef.current = today;
+      }
+      await reload();
+    };
     const timer = window.setInterval(() => {
       tries += 1;
-      reload()
+      syncOnce()
         .then(() => window.clearInterval(timer))
         .catch(() => {
           if (tries >= 8) window.clearInterval(timer);
         });
     }, 400);
-    if (visitedDayRef.current !== today) {
-      visitedDayRef.current = today;
-      practicePost("checkin", { practicedOn: today })
-        .then(() => reload())
-        .catch(() => reload().catch(() => undefined));
-    } else {
-      reload().catch(() => undefined);
-    }
+    syncOnce()
+      .then(() => window.clearInterval(timer))
+      .catch(() => undefined);
     return () => window.clearInterval(timer);
   }, [loggedIn, reload, today]);
 
@@ -286,7 +292,9 @@ export default function Home() {
               <>
                 <p className="mt-1 text-sm text-[#26251e]">
                   {summary.practiced.join(" · ") ||
-                    (selectedRecordings.length > 0 ? "上传过视频" : "打开过网站")}
+                    (selectedRecordings.length > 0
+                      ? "上传过视频"
+                      : "打开过网站")}
                 </p>
                 {summary.videoMinutes > 0 && (
                   <p className="mt-1 text-xs text-[#8a8880]">
