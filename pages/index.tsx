@@ -139,7 +139,7 @@ export default function Home() {
   }
 
   return (
-    <div className="mx-auto max-w-lg px-4 pb-6 pt-5 md:max-w-[420px] md:px-6 md:pt-6">
+    <div className="mx-auto max-w-lg px-4 pb-24 pt-5 md:max-w-[420px] md:px-6 md:pb-8 md:pt-6">
       <Head>
         <title>Daily Fret</title>
       </Head>
@@ -157,15 +157,6 @@ export default function Home() {
             </div>
             <Link href="/tools" className="pt-1 text-sm text-[#6f6d66]">
               工具
-            </Link>
-          </div>
-
-          <div className="mb-6">
-            <Link
-              href="/record"
-              className="flex h-12 w-full items-center justify-center rounded-full bg-[#1c1c1a] text-sm text-[#f7f7f4]"
-            >
-              录一段
             </Link>
           </div>
 
@@ -226,8 +217,8 @@ export default function Home() {
                   disabled={date > today}
                   onClick={() => setSelected(date)}
                   className={`aspect-square w-full rounded-lg text-sm transition-colors ${TIER_STYLE[level]} ${
-                    date === selected
-                      ? "ring-[1.5px] ring-[#1c1c1a] ring-offset-2 ring-offset-[#f7f7f4]"
+                    date === selected && level < 2
+                      ? "border-[1.5px] border-solid border-[#1c1c1a] text-[#1c1c1a]"
                       : ""
                   } ${date > today ? "opacity-35" : ""}`}
                 >
@@ -291,6 +282,65 @@ export default function Home() {
               </button>
             </div>
           )}
+
+          <nav
+            aria-label="底部工具栏"
+            className="fixed bottom-0 left-0 right-0 z-20 grid h-16 grid-cols-3 items-center border-t border-[#e6e5e0] bg-[#f7f7f4]/95 px-3 pb-1 backdrop-blur md:hidden"
+          >
+            <Link
+              href="/record"
+              className="flex flex-col items-center justify-center gap-0.5 text-[#1c1c1a]"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                className="h-5 w-5"
+              >
+                <circle cx="12" cy="12" r="8" />
+                <circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none" />
+              </svg>
+              <span className="text-[10px]">录制</span>
+            </Link>
+            <Link
+              href="/metronome"
+              className="flex flex-col items-center justify-center gap-0.5 text-[#6f6d66]"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="h-5 w-5"
+              >
+                <path d="M6 20h12L14.5 4h-5L6 20z" />
+                <path d="M12 16l4-7" />
+              </svg>
+              <span className="text-[10px]">节拍器</span>
+            </Link>
+            <Link
+              href="/tuner"
+              className="flex flex-col items-center justify-center gap-0.5 text-[#6f6d66]"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="h-5 w-5"
+              >
+                <path d="M8 4v6a4 4 0 0 0 8 0V4" />
+                <path d="M12 14v6" />
+                <path d="M9 20h6" />
+              </svg>
+              <span className="text-[10px]">调音器</span>
+            </Link>
+          </nav>
         </div>
       )}
     </div>
