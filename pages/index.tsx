@@ -51,23 +51,16 @@ export default function Home() {
   const [month, setMonth] = useState(today.slice(0, 7));
   const [selected, setSelected] = useState(today);
   const [data, setData] = useState<MonthData | null>(null);
-  const [todayHasVideo, setTodayHasVideo] = useState(false);
   const [note, setNote] = useState("");
   const visitedDayRef = useRef<string | null>(null);
   const loggedIn = Boolean(user?.name);
 
   const reload = useCallback(async () => {
     if (!loggedIn) return;
-    const [monthData, todayData] = await Promise.all([
-      practiceGet<MonthData>(`calendar?month=${month}&day=${today}`),
-      practiceGet<{ checkin: unknown; recordings?: { kind: string }[] }>(
-        `today?day=${today}`
-      ),
-    ]);
-    setData(monthData);
-    setTodayHasVideo(
-      Boolean(todayData.recordings?.some((row) => row.kind === "video"))
+    const monthData = await practiceGet<MonthData>(
+      `calendar?month=${month}&day=${today}`
     );
+    setData(monthData);
     const selectedCheckin = monthData.checkins.find(
       (row) => row.practiced_on === selected
     );
@@ -167,27 +160,13 @@ export default function Home() {
             </Link>
           </div>
 
-          <div className="mb-6 flex gap-2">
-            {todayHasVideo ? (
-              <>
-                <p className="flex h-12 flex-1 items-center justify-center rounded-full bg-[#f2f1ed] text-sm text-[#26251e]">
-                  今天已上传视频
-                </p>
-                <Link
-                  href="/record"
-                  className="flex h-12 items-center justify-center rounded-full border border-[#e6e5e0] px-5 text-sm text-[#26251e]"
-                >
-                  再录一段
-                </Link>
-              </>
-            ) : (
-              <Link
-                href="/record"
-                className="flex h-12 flex-1 items-center justify-center rounded-full bg-[#1c1c1a] text-sm text-[#f7f7f4]"
-              >
-                录一段
-              </Link>
-            )}
+          <div className="mb-6">
+            <Link
+              href="/record"
+              className="flex h-12 w-full items-center justify-center rounded-full bg-[#1c1c1a] text-sm text-[#f7f7f4]"
+            >
+              录一段
+            </Link>
           </div>
 
           <div className="mb-3 flex items-center justify-end gap-2">
@@ -246,7 +225,7 @@ export default function Home() {
                   key={date}
                   disabled={date > today}
                   onClick={() => setSelected(date)}
-                  className={`aspect-square w-full rounded-full text-sm transition-colors ${TIER_STYLE[level]} ${
+                  className={`aspect-square w-full rounded-lg text-sm transition-colors ${TIER_STYLE[level]} ${
                     date === selected
                       ? "ring-[1.5px] ring-[#1c1c1a] ring-offset-2 ring-offset-[#f7f7f4]"
                       : ""
@@ -258,20 +237,6 @@ export default function Home() {
             })}
           </div>
 
-          <div className="mt-4 flex items-center gap-4 text-[11px] text-[#8a8880]">
-            <span className="flex items-center gap-1.5">
-              <span className="inline-block h-3 w-3 rounded-full border border-[#e2e0d8] bg-transparent" />
-              未打开
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="inline-block h-3 w-3 rounded-full border-[1.5px] border-[#d4d3cd] bg-white" />
-              打开过
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="inline-block h-3 w-3 rounded-full bg-[#1c1c1a]" />
-              上传过视频
-            </span>
-          </div>
 
           <div className="mt-5 border-t border-[#e6e5e0] pt-4">
             <p className="text-sm text-[#26251e]">{selected.slice(5)}</p>
