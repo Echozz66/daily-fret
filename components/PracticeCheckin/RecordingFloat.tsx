@@ -2,7 +2,6 @@ import { useRouter } from "next/router";
 import { useSnapshot } from "valtio";
 import { recordingActions, recordingSession } from "@/stores/recordingSession";
 
-// 录制离开 /record 页后的跟随浮窗：计时、停止、返回
 export function RecordingFloat() {
   const router = useRouter();
   const snap = useSnapshot(recordingSession);
@@ -24,7 +23,7 @@ export function RecordingFloat() {
       onKeyDown={(event) => {
         if (event.key === "Enter") void router.push("/record");
       }}
-      className="fixed bottom-24 right-4 z-[900] flex cursor-pointer items-center gap-3 rounded-2xl border border-solid border-[#26251e] bg-[#26251e] p-2 pr-3 shadow-lg md:bottom-6"
+      className="fixed bottom-24 right-4 z-[900] flex cursor-pointer items-center gap-3 rounded-2xl border border-solid border-[#1a1a1a] bg-[#1a1a1a] p-2 pr-3 md:bottom-6"
     >
       {snap.phase === "recording" && snap.mode === "video" && (
         <video
@@ -32,15 +31,17 @@ export function RecordingFloat() {
           muted
           playsInline
           className="h-14 w-20 rounded-xl object-cover"
-          style={{ transform: "scaleX(-1)" }}
+          style={
+            snap.facingMode === "user" ? { transform: "scaleX(-1)" } : undefined
+          }
         />
       )}
       <span className="flex flex-col">
-        <span className="font-mono text-sm leading-5 text-[#f7f7f4]">
+        <span className="font-mono text-sm leading-5 tabular-nums text-white">
           {snap.phase === "recording" ? `${mm}:${ss}` : "待保存"}
         </span>
-        <span className="text-xs text-[#8a8880]">
-          {snap.phase === "uploading" ? "上传中" : "点击返回录制"}
+        <span className="text-xs text-[#a3a3a3]">
+          {snap.phase === "uploading" ? "保存中" : "返回录制"}
         </span>
       </span>
       {snap.phase === "recording" && (
@@ -51,9 +52,9 @@ export function RecordingFloat() {
             event.stopPropagation();
             recordingActions.stop();
           }}
-          className="flex h-9 w-9 items-center justify-center rounded-full border border-solid border-[#f7f7f4]"
+          className="flex h-9 w-9 items-center justify-center rounded-full border border-solid border-white bg-transparent"
         >
-          <span className="h-3 w-3 rounded-sm bg-[#f54e00]" />
+          <span className="h-3 w-3 rounded-sm bg-white" />
         </button>
       )}
     </div>

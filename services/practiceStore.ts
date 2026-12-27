@@ -198,6 +198,38 @@ export async function getRecording(userId: number, id: number) {
   return rows[0] ?? null;
 }
 
+export async function deleteRecording(
+  userId: number,
+  id: number
+): Promise<{ storageName: string; practicedOn: string } | null> {
+  const deleted = await sql<{ storage_name: string; practiced_on: string }>(
+    "delete from practice_recording where id = $1 and user_id = $2 returning storage_name, practiced_on",
+    [id, userId]
+  );
+  const row = deleted[0];
+  if (!row) return null;
+
+  const [remainRec, remainAct] = await Promise.all([
+    sql<{ count: number }>(
+      "select count(*)::int as count from practice_recording where user_id = $1 and practiced_on = $2",
+      [userId, row.practiced_on]
+    ),
+    sql<{ seconds: number }>(
+      "select coalesce(sum(seconds), 0)::int as seconds from practice_activity where user_id = $1 and practiced_on = $2",
+      [userId, row.practiced_on]
+    ),
+  ]);
+
+  if ((remainRec[0]?.count ?? 0) === 0 && (remainAct[0]?.seconds ?? 0) === 0) {
+    await sql(
+      "delete from practice_checkin where user_id = $1 and practiced_on = $2 and source = 'recording'",
+      [userId, row.practiced_on]
+    );
+  }
+
+  return { storageName: row.storage_name, practicedOn: row.practiced_on };
+}
+
 export async function recentHistory(userId: number) {
   const [checkins, recordings, activities] = await Promise.all([
     sql<CheckinRow>(

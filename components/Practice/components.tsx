@@ -288,24 +288,55 @@ export const PracticeComponent = ({
   );
 };
 
-// 根音输入组件
+// 根音选择组件（纯音名胶囊点选）
 export const RootInput = ({ value, onChange, tooltip }) => {
   const { t } = useTranslation("practice");
+  const noteList = [
+    "",
+    "C",
+    "C#",
+    "D",
+    "D#",
+    "E",
+    "F",
+    "F#",
+    "G",
+    "G#",
+    "A",
+    "A#",
+    "B",
+  ];
+  const current = String(value || "")
+    .trim()
+    .replace(/\d+$/, "");
   return (
-    <span>
-      <div className="block md:inline-block md:mr-1">
+    <div className="flex flex-wrap items-center gap-1.5">
+      <span className="mr-1 text-xs text-[#737373]">
         {t("根音")}{" "}
-        <Tooltip title={tooltip}>
-          <QuestionCircleOutlined />
-        </Tooltip>{" "}
-      </div>
-      <Input
-        // allowClear
-        className="w-12"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      />
-    </span>
+        {tooltip && (
+          <Tooltip title={tooltip}>
+            <QuestionCircleOutlined />
+          </Tooltip>
+        )}
+      </span>
+      {noteList.map((n) => {
+        const active = n === "" ? !current : current === n;
+        return (
+          <button
+            key={n || "random"}
+            type="button"
+            onClick={() => onChange(n)}
+            className={`h-7 rounded-full border-0 px-2.5 text-xs transition-colors ${
+              active
+                ? "bg-[#1a1a1a] text-white"
+                : "bg-[#f7f7f7] text-[#737373] hover:text-[#1a1a1a]"
+            }`}
+          >
+            {n || "随机"}
+          </button>
+        );
+      })}
+    </div>
   );
 };
 

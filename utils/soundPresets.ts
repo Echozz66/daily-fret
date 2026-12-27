@@ -101,72 +101,68 @@ export const soundPresets = {
   },
 
   piano: {
-    requiredResources: ["piano"],
+    requiredResources: [],
     createNodes: (audioContext: AudioContext) => {
-      let currentSource: AudioBufferSourceNode | null = null;
-      let currentGain: GainNode | null = null;
-
+      const fundamental = audioContext.createOscillator();
+      const overtone = audioContext.createOscillator();
+      const shimmer = audioContext.createOscillator();
+      const overtoneGain = audioContext.createGain();
+      const shimmerGain = audioContext.createGain();
+      const filterNode = audioContext.createBiquadFilter();
       const gainNode = audioContext.createGain();
-      gainNode.gain.setValueAtTime(0.7, audioContext.currentTime); // 降低整体音量
+
+      fundamental.type = "sine";
+      overtone.type = "triangle";
+      shimmer.type = "sine";
+
+      overtoneGain.gain.setValueAtTime(0.24, audioContext.currentTime);
+      shimmerGain.gain.setValueAtTime(0.08, audioContext.currentTime);
+      filterNode.type = "lowpass";
+      filterNode.Q.setValueAtTime(0.7, audioContext.currentTime);
+
+      fundamental.connect(filterNode);
+      overtone.connect(overtoneGain);
+      overtoneGain.connect(filterNode);
+      shimmer.connect(shimmerGain);
+      shimmerGain.connect(filterNode);
+      filterNode.connect(gainNode);
+      gainNode.gain.setValueAtTime(0, audioContext.currentTime);
 
       return {
         output: gainNode,
         start: (when = audioContext.currentTime) => {
-          if (currentSource) {
-            currentSource.start(when);
-          }
+          gainNode.gain.cancelScheduledValues(when);
+          gainNode.gain.setValueAtTime(0.0001, when);
+          gainNode.gain.linearRampToValueAtTime(0.45, when + 0.004);
+          gainNode.gain.exponentialRampToValueAtTime(0.18, when + 0.22);
+          fundamental.start(when);
+          overtone.start(when);
+          shimmer.start(when);
         },
-        stop: (when = audioContext.currentTime + 3) => {
-          if (currentSource && currentGain) {
-            currentGain.gain.cancelScheduledValues(when);
-            currentGain.gain.setValueAtTime(
-              currentGain.gain.value,
-              audioContext.currentTime
-            );
-            currentGain.gain.exponentialRampToValueAtTime(0.001, when + 2);
-            try {
-              currentSource.stop(when + 2);
-            } catch (e) {
-              // 忽略已停止的音源错误
-            }
-          }
+        stop: (when = audioContext.currentTime) => {
+          gainNode.gain.cancelScheduledValues(when);
+          const safeNow = audioContext.currentTime;
+          gainNode.gain.setValueAtTime(
+            Math.max(0.0001, gainNode.gain.value),
+            safeNow
+          );
+          gainNode.gain.exponentialRampToValueAtTime(0.0001, when + 0.35);
+          fundamental.stop(when + 0.38);
+          overtone.stop(when + 0.38);
+          shimmer.stop(when + 0.38);
         },
         setFrequency: (frequency: number, when = audioContext.currentTime) => {
-          // 如果 currentSource 不存在，先创建它
-          if (!currentSource) {
-            currentSource = audioContext.createBufferSource();
-            currentGain = audioContext.createGain();
-
-            // 连接音频节点：source -> filter -> gain -> output
-            currentSource.connect(currentGain);
-            currentGain.connect(gainNode);
-
-            currentGain.gain.setValueAtTime(0.8, when);
-          }
-
-          // 将频率转换为音符名称
-          const targetNote = frequencyToNote(frequency);
-
-          // 获取最接近的采样
-          const closestSample = appStore.resourceManager.getClosestSample(
-            "piano",
-            targetNote
+          fundamental.frequency.setValueAtTime(frequency, when);
+          overtone.frequency.setValueAtTime(frequency * 2, when);
+          shimmer.frequency.setValueAtTime(frequency * 3, when);
+          filterNode.frequency.setValueAtTime(
+            Math.min(6000, frequency * 6),
+            when
           );
-
-          console.log(closestSample);
-          if (!closestSample) {
-            console.warn("No piano samples available");
-            return;
-          }
-
-          // 设置音频缓冲区
-          currentSource.buffer = closestSample.buffer;
-
-          // 计算音高调整比率
-          const sampleFreq = noteToFrequency(closestSample.note);
-          const pitchRatio = frequency / sampleFreq;
-
-          currentSource.playbackRate.setValueAtTime(pitchRatio, when);
+          filterNode.frequency.exponentialRampToValueAtTime(
+            Math.max(400, frequency * 2.2),
+            when + 0.35
+          );
         },
       };
     },

@@ -12,7 +12,7 @@ export default function EmptyPage() {
       <h1 className="page-title text-3xl">没有这个页面</h1>
       <Link
         href="/"
-        className="mt-6 inline-flex h-11 items-center justify-center rounded-full bg-[#26251e] px-6 text-sm text-[#f7f7f4]"
+        className="mt-6 inline-flex h-11 items-center justify-center rounded-full bg-[#1a1a1a] px-6 text-sm text-[#ffffff]"
       >
         回首页
       </Link>

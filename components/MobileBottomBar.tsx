@@ -3,6 +3,25 @@ import { useRouter } from "next/router";
 
 const ITEMS = [
   {
+    href: "/",
+    label: "首页",
+    icon: (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="h-5 w-5"
+        aria-hidden
+      >
+        <path d="M4 10.5L12 4L20 10.5" />
+        <path d="M6 9.2V19.5H18V9.2" />
+      </svg>
+    ),
+  },
+  {
     href: "/record",
     label: "录制",
     icon: (
@@ -60,13 +79,13 @@ const ITEMS = [
   },
 ] as const;
 
-// 手机端底部导航：录制 / 节拍器 / 调音器。首页不高亮任何一项。
+// 手机端底部导航：首页 / 录制 / 节拍器 / 调音器，当前页高亮。
 export function MobileBottomBar() {
   const router = useRouter();
   return (
     <nav
       aria-label="底部工具栏"
-      className="fixed bottom-0 left-0 right-0 z-20 grid h-[62px] grid-cols-3 items-center border-t border-[#ececec] bg-white pb-1 md:hidden"
+      className="fixed bottom-0 left-0 right-0 z-20 grid h-[62px] grid-cols-4 items-center border-t border-[#ececec] bg-white pb-1 md:hidden"
       style={{
         paddingBottom: "calc(4px + var(--safe-area-inset-bottom, 0px))",
       }}

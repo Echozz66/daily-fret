@@ -402,12 +402,12 @@ export function RandomRhythm() {
 
         {/* 结果显示 */}
         {showResult && (
-          <div className="text-center text-[#26251e]">
+          <div className="text-center text-[#1a1a1a]">
             {t("准确率")}{" "}
-            <span className="text-xl font-bold text-[#26251e]">
+            <span className="text-xl font-bold text-[#1a1a1a]">
               {accuracy}%
             </span>
-            <span className="text-[#6f6d66]">, {t(feedback)}</span>
+            <span className="text-[#737373]">, {t(feedback)}</span>
           </div>
         )}
       </Card>

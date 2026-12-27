@@ -43,6 +43,7 @@ export const authErrorMiddleware = (err) => {
 api.interceptors.request.use(
   (config) => {
     const { moonToken, authToken } = apiState;
+    (config as any)._sentToken = authToken || "";
     Object.assign(config.headers, {
       "authorization-ai": moonToken,
       "authorization-auth": authToken,
@@ -71,8 +72,11 @@ api.interceptors.response.use(
   },
   (err) => {
     if (!authErrorMiddleware(err)) {
-      showDedupMessage("当前用户无权限，请刷新页面或重新登录");
-      localStorage.removeItem("auth");
+      const sentToken = err?.config?._sentToken || "";
+      if (sentToken && sentToken === apiState.authToken) {
+        showDedupMessage("登录已过期，请重新登录");
+        void import("@/utils/session").then((mod) => mod.resetClientSession());
+      }
     }
     return Promise.reject(err);
   }

@@ -23,12 +23,14 @@ export const recordingSession = proxy<{
   seconds: number;
   error: string | null;
   previewUrl: string | null;
+  facingMode: "user" | "environment";
 }>({
   mode: "video",
   phase: "idle",
   seconds: 0,
   error: null,
   previewUrl: null,
+  facingMode: "user",
 });
 
 // 设备与录制产物持有在页面之外，路由切换不受影响
@@ -118,7 +120,10 @@ async function finalizeRecording(
 }
 
 export const recordingActions = {
-  async openDevice(mode: RecordingMode) {
+  async openDevice(
+    mode: RecordingMode,
+    facing: "user" | "environment" = recordingSession.facingMode
+  ) {
     if (
       recordingSession.phase === "recording" ||
       recordingSession.phase === "uploading"
@@ -140,7 +145,7 @@ export const recordingActions = {
       const stream = await navigator.mediaDevices.getUserMedia({
         video:
           mode === "video"
-            ? { facingMode: "user", width: { ideal: 1280 } }
+            ? { facingMode: facing, width: { ideal: 1280 } }
             : false,
         audio: {
           echoCancellation: false,
@@ -155,6 +160,7 @@ export const recordingActions = {
       }
       streamRef = stream;
       recordingSession.mode = mode;
+      recordingSession.facingMode = facing;
       recordingSession.phase = "ready";
     } catch (err) {
       if (mode === "video") {
@@ -171,6 +177,40 @@ export const recordingActions = {
           : "打不开麦克风。请检查设备后重试。";
       recordingSession.phase = "idle";
     }
+  },
+
+  switchFacing() {
+    if (
+      recordingSession.mode !== "video" ||
+      recordingSession.phase !== "ready"
+    ) {
+      return;
+    }
+    const next =
+      recordingSession.facingMode === "user" ? "environment" : "user";
+    void recordingActions.openDevice("video", next);
+  },
+
+  loadLocalFile(file: File, durationSeconds: number) {
+    if (
+      recordingSession.phase === "recording" ||
+      recordingSession.phase === "uploading"
+    ) {
+      return;
+    }
+    if (!file || file.size <= 0) return;
+    stopStream();
+    clearPreview();
+    const mode: RecordingMode = file.type.startsWith("audio/")
+      ? "audio"
+      : "video";
+    blobRef = file;
+    recordingSession.mode = mode;
+    recordingSession.seconds = Math.max(0, Math.round(durationSeconds));
+    recordingSession.error = null;
+    recordingSession.previewUrl = URL.createObjectURL(file);
+    recordingSession.phase = "preview";
+    updateBeforeUnload();
   },
 
   start() {
@@ -252,11 +292,20 @@ export const recordingActions = {
     try {
       const blob = blobRef;
       const mode = recordingSession.mode;
-      const ext = blob.type.includes("mp4")
-        ? mode === "audio"
-          ? "m4a"
-          : "mp4"
-        : "webm";
+      const lower = blob.type.toLowerCase();
+      const ext = lower.includes("quicktime")
+        ? "mov"
+        : lower.includes("mp4") || lower.includes("m4a")
+          ? mode === "audio"
+            ? "m4a"
+            : "mp4"
+          : lower.includes("ogg")
+            ? "ogg"
+            : lower.includes("wav")
+              ? "wav"
+              : lower.includes("mpeg")
+                ? "mp3"
+                : "webm";
       const form = new FormData();
       form.append("file", blob, `practice-${localDateStr()}.${ext}`);
       form.append("practicedOn", localDateStr());

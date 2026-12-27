@@ -2,8 +2,8 @@
 module.exports = {
   i18n: {
     defaultLocale: "zh",
-    locales: ["zh", "en"],
-    // localeDetection: false, // 禁用自动语言检测，使用我们自己的逻辑
+    locales: ["zh"],
+    localeDetection: false,
   },
   /** To avoid issues when deploying to some paas (vercel...) */
   localePath:

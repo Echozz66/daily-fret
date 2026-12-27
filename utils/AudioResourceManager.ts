@@ -68,16 +68,7 @@ export class AudioResourceManager implements AudioResourcePool {
   private isInitialized = false;
 
   constructor() {
-    // 预定义所有可能的资源
-    this.defineResource({
-      id: "piano",
-      samples: {
-        A3: "https://luv-club.oss-cn-chengdu.aliyuncs.com/piano/A3.wav",
-        A4: "https://luv-club.oss-cn-chengdu.aliyuncs.com/piano/A4.wav",
-        A5: "https://luv-club.oss-cn-chengdu.aliyuncs.com/piano/A5.wav",
-      },
-    });
-
+    // 仅注册本地采样，钢琴改用本地 WebAudio 电钢合成，零外链依赖
     this.defineResource({
       id: "guitar",
       samples: {

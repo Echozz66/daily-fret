@@ -1,158 +1,110 @@
-import { LanguageSwitcher } from "@/components/LanguageSwitcher";
-import { Button, Modal, message } from "antd";
-import { useTranslation } from "next-i18next";
+import { Modal, message } from "antd";
 import { serverSideTranslations } from "next-i18next/serverSideTranslations";
 import { GetStaticProps } from "next";
 import Head from "next/head";
-import { dbManager } from "@/utils/indexedDB";
+import Link from "next/link";
 import { useState } from "react";
 import { useSnapshot } from "valtio";
 import { appStore } from "@/stores/store";
 import { Preset } from "@/components/Preset";
 import { LoginOrRegist } from "@/components/LoginOrRegist";
-
-const ghostBtn =
-  "!rounded-full !border-[#e6e5e0] !bg-transparent !text-[#26251e] hover:!border-[#26251e] hover:!text-[#26251e]";
+import { resetClientSession } from "@/utils/session";
 
 export default function SettingPage() {
-  const { t } = useTranslation("common");
-  const [isForceModalVisible, setIsForceModalVisible] = useState(false);
-  const [isForcing, setIsForcing] = useState(false);
-  const [isClearModalVisible, setIsClearModalVisible] = useState(false);
-  const [isClearing, setIsClearing] = useState(false);
-
-  // 强制推送版本功能
-  const handleForcePushVersion = async () => {
-    setIsForcing(true);
-    try {
-      // 获取所有本地数据
-      const allLocalData = await dbManager.getAllItems();
-
-      // 更新所有数据的时间戳为当前时间
-      const currentTimestamp = Date.now();
-      const updatedData = {};
-
-      for (const item of allLocalData) {
-        updatedData[item.key] = {
-          value: item.value,
-          timestamp: currentTimestamp,
-        };
-      }
-
-      // 推送到服务器
-      await dbManager.updateRemoteUserData(updatedData);
-
-      message.success(t("强制推送成功"));
-    } catch (error) {
-      console.error("Force push failed:", error);
-      message.error(t("强制推送失败"));
-    } finally {
-      setIsForcing(false);
-      setIsForceModalVisible(false);
-    }
-  };
-
+  const [clearOpen, setClearOpen] = useState(false);
+  const [clearing, setClearing] = useState(false);
   const { user } = useSnapshot(appStore);
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-5 md:px-8 md:py-8">
+    <div className="mx-auto max-w-xl bg-white px-6 pb-20 pt-6 text-[#1a1a1a]">
       <Head>
-        <title>{t("设置")}</title>
+        <title>设置</title>
       </Head>
-
-      {process.env.NEXT_PUBLIC_BUILD_MODE !== "EXPORT" && (
-        <section className="flex items-center justify-between border-b border-[#e6e5e0] py-5">
-          <span>{t("语言 / Language")}</span>
-          <LanguageSwitcher />
-        </section>
-      )}
-
-      {user.token && (
-        <section className="flex items-center justify-between gap-4 border-b border-[#e6e5e0] py-5">
-          <div className="min-w-0">{t("一键推送版本")}</div>
-          <Button
-            className={ghostBtn}
-            onClick={() => setIsForceModalVisible(true)}
-          >
-            {t("推送")}
-          </Button>
-        </section>
-      )}
-
-      <section className="flex items-center justify-between gap-4 border-b border-[#e6e5e0] py-5">
-        <div className="min-w-0">{t("清空本地数据")}</div>
-        <Button
-          className={ghostBtn}
-          onClick={() => setIsClearModalVisible(true)}
-        >
-          {t("清空")}
-        </Button>
-      </section>
 
       <Preset />
 
-      {/* 版本信息 */}
-      {process.env.NEXT_PUBLIC_VERSION && (
-        <div className="mt-6 text-right text-sm text-[#6f6d66]">
-          {t(`当前版本：V${process.env.NEXT_PUBLIC_VERSION}`)}
-        </div>
-      )}
+      <section className="flex items-center justify-between gap-4 border-0 border-b border-solid border-b-[#ececec] py-5">
+        <span className="text-sm text-[#1a1a1a]">清空本机缓存</span>
+        <button
+          type="button"
+          onClick={() => setClearOpen(true)}
+          className="h-9 rounded-full border border-solid border-[#e5e5e5] bg-white px-4 text-xs text-[#1a1a1a]"
+        >
+          清空
+        </button>
+      </section>
 
-      {user.token && (
-        <div className="mt-6">
-          <LoginOrRegist />
+      <section className="flex items-center justify-between gap-4 border-0 border-b border-solid border-b-[#ececec] py-5">
+        <div className="min-w-0">
+          <span className="text-sm text-[#1a1a1a]">当前账号</span>
+          <span className="ml-2 text-xs text-[#737373]">
+            {user.name || "未登录"}
+          </span>
         </div>
-      )}
+        {user.name ? (
+          <LoginOrRegist
+            buttonType="default"
+            buttonClassName="!h-9 !rounded-full !border-[#e5e5e5] !bg-white !px-4 !text-xs !text-[#1a1a1a]"
+            logoutLabel="退出登录"
+            confirmLogout
+          />
+        ) : (
+          <div className="flex items-center gap-2">
+            <LoginOrRegist
+              buttonClassName="!h-9 !rounded-full !px-4 !text-xs"
+              loginLabel="登录"
+            />
+            <Link
+              href="/regist"
+              className="inline-flex h-9 items-center justify-center rounded-full border border-solid border-[#e5e5e5] bg-[#f7f7f7] px-4 text-xs text-[#1a1a1a]"
+            >
+              注册
+            </Link>
+          </div>
+        )}
+      </section>
+
+      <p className="mt-12 text-center text-[11px] text-[#9ca3af]">
+        基于{" "}
+        <a
+          className="text-[#9ca3af] underline underline-offset-2"
+          href="https://github.com/moayuisuda/two-moons"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          MoonBox
+        </a>{" "}
+        二次开发 · GPL-3.0
+      </p>
 
       <Modal
-        title={t("确认强制推送")}
-        open={isForceModalVisible}
-        onOk={handleForcePushVersion}
-        onCancel={() => setIsForceModalVisible(false)}
-        confirmLoading={isForcing}
-        okText={t("确认")}
-        cancelText={t("取消")}
-      >
-        <p>
-          {t(
-            "此操作将更新所有本地数据的时间戳并推送到服务器，确保您的数据不会被其他设备覆盖。是否继续？"
-          )}
-        </p>
-      </Modal>
-
-      <Modal
-        title={t("确认清空本地数据")}
-        open={isClearModalVisible}
+        title="清空本机缓存"
+        open={clearOpen}
+        confirmLoading={clearing}
+        okText="清空"
+        cancelText="取消"
         onOk={async () => {
-          setIsClearing(true);
+          setClearing(true);
           try {
+            await resetClientSession();
             localStorage.clear();
-            await dbManager.clear();
-            message.success(t("已清空本地数据"));
+            message.success("已清空");
             window.location.reload();
-          } catch (error) {
-            console.error("Clear local data failed:", error);
-            message.error(t("清空失败"));
           } finally {
-            setIsClearing(false);
-            setIsClearModalVisible(false);
+            setClearing(false);
+            setClearOpen(false);
           }
         }}
-        onCancel={() => setIsClearModalVisible(false)}
-        confirmLoading={isClearing}
-        okText={t("确认")}
-        cancelText={t("取消")}
+        onCancel={() => setClearOpen(false)}
       >
-        <p>{t("清空后无法恢复，是否继续？")}</p>
+        <p className="text-sm text-[#737373]">云端记录不受影响。</p>
       </Modal>
     </div>
   );
 }
 
-export const getStaticProps: GetStaticProps = async ({ locale }) => {
-  return {
-    props: {
-      ...(await serverSideTranslations(locale ?? "zh", ["common", "user"])),
-    },
-  };
-};
+export const getStaticProps: GetStaticProps = async ({ locale }) => ({
+  props: {
+    ...(await serverSideTranslations(locale ?? "zh", ["common", "user"])),
+  },
+});

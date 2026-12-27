@@ -10,7 +10,7 @@
     var(--app-header-height) + var(--safe-area-inset-top)
   );
   --adm-toast-top: calc(12px + env(safe-area-inset-top));
-  --accent: #f54e00;
+  --accent: #1a1a1a;
   --ink: #1a1a1a;
   --muted: #737373;
   --line: #ececec;
@@ -140,14 +140,6 @@ body {
   width: 100%;
 }
 
-@media (max-width: 767px) {
-  .root > footer {
-    padding-bottom: calc(
-      0.75rem + var(--safe-area-inset-bottom, 0px)
-    ) !important;
-  }
-}
-
 .practice-surface {
   min-height: 100vh;
   background: #ffffff;
@@ -195,13 +187,26 @@ body {
   color: #ffffff;
 }
 
-.practice-surface .ant-btn {
+.practice-surface .ant-btn,
+.ant-modal-root .ant-btn {
   border-radius: 999px;
+}
+
+.ant-modal-root .ant-modal-content {
+  background: #ffffff;
+  border: 1px solid #ececec;
+  border-radius: 16px;
+}
+
+.ant-modal-root .ant-modal-header {
+  background: transparent;
 }
 
 .practice-surface .ant-input,
 .practice-surface .ant-input-affix-wrapper,
-.practice-surface .ant-select-selector {
+.practice-surface .ant-select-selector,
+.ant-modal-root .ant-input,
+.ant-modal-root .ant-input-affix-wrapper {
   border-radius: 12px !important;
 }
 
@@ -230,9 +235,9 @@ body {
 
 .practice-range::-webkit-slider-thumb {
   appearance: none;
-  width: 12px;
-  height: 12px;
-  margin-top: -4px;
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
   border-radius: 999px;
   background: #1a1a1a;
   border: 0;
@@ -245,8 +250,8 @@ body {
 }
 
 .practice-range::-moz-range-thumb {
-  width: 12px;
-  height: 12px;
+  width: 18px;
+  height: 18px;
   border: 0;
   border-radius: 999px;
   background: #1a1a1a;

@@ -25,7 +25,7 @@ import { EditOutlined } from "@ant-design/icons";
 import { useRouter } from "next/router";
 
 const ghostBtn =
-  "!rounded-full !border-[#e6e5e0] !bg-transparent !text-[#26251e] hover:!border-[#26251e] hover:!text-[#26251e]";
+  "!rounded-full !border-[#ececec] !bg-transparent !text-[#1a1a1a] hover:!border-[#1a1a1a] hover:!text-[#1a1a1a]";
 
 const modLabel: Record<ModuleType, string> = {
   "guitar.note": "指板音符",
@@ -73,7 +73,7 @@ const PlanPage = () => {
         <title>{t("练习计划")}</title>
       </Head>
 
-      <div className="flex flex-col gap-3 border-b border-[#e6e5e0] pb-5 md:flex-row md:items-center md:justify-between">
+      <div className="flex flex-col gap-3 border-b border-[#ececec] pb-5 md:flex-row md:items-center md:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           <Select
             value={snap.currentTemplateId ?? "__none__"}
@@ -185,7 +185,7 @@ const PlanPage = () => {
 
       {editingTemplate && (
         <>
-          <div className="flex flex-col gap-2 border-b border-[#e6e5e0] py-5 md:flex-row md:items-center">
+          <div className="flex flex-col gap-2 border-b border-[#ececec] py-5 md:flex-row md:items-center">
             <span>{t("计划名称")}</span>
             <Input
               className="md:max-w-xs"
@@ -199,7 +199,7 @@ const PlanPage = () => {
           </div>
 
           {editingTemplate.modules.map((m: ModuleGoal, idx) => (
-            <div key={idx} className="border-b border-[#e6e5e0] py-5">
+            <div key={idx} className="border-b border-[#ececec] py-5">
               <div className="mb-3 font-medium">{t(modLabel[m.type])}</div>
               <div className="grid grid-cols-2 gap-3 md:flex md:flex-wrap md:items-center">
                 <label className="flex items-center gap-2 whitespace-nowrap">

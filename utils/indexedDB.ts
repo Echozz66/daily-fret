@@ -16,6 +16,7 @@ export class IndexedDBManager {
   private db: IDBDatabase | null = null;
   private syncDebounceTimer: NodeJS.Timeout | null = null;
   private isInitialSyncDone = false;
+  private sessionEpoch = 0;
 
   constructor(config: DBConfig) {
     this.config = config;
@@ -183,10 +184,20 @@ export class IndexedDBManager {
     });
   }
 
+  cancelPendingSync(): void {
+    this.sessionEpoch += 1;
+    if (this.syncDebounceTimer) {
+      clearTimeout(this.syncDebounceTimer);
+      this.syncDebounceTimer = null;
+    }
+    this.isInitialSyncDone = false;
+  }
+
   /**
    * 清空所有数据
    */
   async clear(): Promise<void> {
+    this.cancelPendingSync();
     if (!this.db) {
       await this.init();
     }
@@ -242,12 +253,21 @@ export class IndexedDBManager {
    * 初始化数据同步
    */
   async initSync(): Promise<void> {
+    const epoch = this.sessionEpoch;
+    const tokenSnapshot = this.getAuthToken();
+    const isStale = () =>
+      epoch !== this.sessionEpoch ||
+      !tokenSnapshot ||
+      tokenSnapshot !== this.getAuthToken();
+
     try {
       // 获取远程数据
-      const remoteData = await this.fetchRemoteUserData();
+      const remoteData = await this.fetchRemoteUserData(tokenSnapshot);
+      if (isStale()) return;
 
       // 获取本地数据
       const localData = await this.getAllItems();
+      if (isStale()) return;
 
       // 创建本地数据映射
       const localDataMap = new Map();
@@ -305,15 +325,22 @@ export class IndexedDBManager {
 
       // 如果有远程更新，推送到服务器
       if (hasRemoteUpdates) {
-        await this.updateRemoteUserData(updatedRemoteData);
+        if (isStale()) return;
+        await this.updateRemoteUserData(
+          updatedRemoteData,
+          undefined,
+          tokenSnapshot
+        );
       }
 
+      if (isStale()) return;
+      this.isInitialSyncDone = true;
       console.log("Data sync initialization completed");
     } catch (error) {
+      if (epoch === this.sessionEpoch) {
+        this.isInitialSyncDone = false;
+      }
       console.error("Failed to initialize data sync:", error);
-    } finally {
-      // 即使同步失败，也标记为完成，避免阻塞正常使用
-      this.isInitialSyncDone = true;
     }
   }
 
@@ -378,20 +405,37 @@ export class IndexedDBManager {
     timestamp: number,
     field?: string
   ): void {
-    // 清除之前的定时器
+    const epoch = this.sessionEpoch;
+    const tokenSnapshot = this.getAuthToken();
+    if (!tokenSnapshot) return;
+
     if (this.syncDebounceTimer) {
       clearTimeout(this.syncDebounceTimer);
     }
 
-    // 设置新的定时器（5秒防抖）
     this.syncDebounceTimer = setTimeout(async () => {
+      if (
+        epoch !== this.sessionEpoch ||
+        tokenSnapshot !== this.getAuthToken()
+      ) {
+        return;
+      }
       try {
         appStore.syncing = true;
-        await this.syncSingleItemToRemote(key, value, timestamp, field);
+        await this.syncSingleItemToRemote(
+          key,
+          value,
+          timestamp,
+          field,
+          epoch,
+          tokenSnapshot
+        );
       } catch (error) {
         console.error("Failed to sync to remote:", error);
       } finally {
-        appStore.syncing = false;
+        if (epoch === this.sessionEpoch) {
+          appStore.syncing = false;
+        }
       }
     }, 500);
   }
@@ -403,25 +447,28 @@ export class IndexedDBManager {
     key: string,
     value: any,
     timestamp: number,
-    field?: string
+    field?: string,
+    expectedEpoch = this.sessionEpoch,
+    expectedToken = this.getAuthToken()
   ): Promise<void> {
     try {
       const localData = await this.getAllItems();
+      if (
+        expectedEpoch !== this.sessionEpoch ||
+        !expectedToken ||
+        expectedToken !== this.getAuthToken()
+      ) {
+        return;
+      }
       const fullDataMap = {};
       localData.forEach(({ key: k, field: f, ...others }) => {
         if (f === field) {
           fullDataMap[k] = others;
         }
       });
-      // 更新指定key的数据
-      fullDataMap[key] = {
-        value,
-        timestamp,
-      };
+      fullDataMap[key] = { value, timestamp };
 
-      // 推送到远程
-      await this.updateRemoteUserData(fullDataMap, field);
-
+      await this.updateRemoteUserData(fullDataMap, field, expectedToken);
       console.log(`Synced ${key} to remote successfully`);
     } catch (error) {
       console.error(`Failed to sync ${key} to remote:`, error);
@@ -449,33 +496,32 @@ export class IndexedDBManager {
   /**
    * 获取远程用户数据
    */
-  private async fetchRemoteUserData(): Promise<
-    Record<string, { value: any; timestamp: number }>
-  > {
-    try {
-      const token = this.getAuthToken();
-      if (!token) {
-        console.warn("No auth token available for sync");
-        return {};
-      }
-
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_SERVER_BASE ?? ""}/api/user/sync-data`,
-        {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            "authorization-auth": token,
-          },
-        }
-      );
-
-      const data = JSON.parse(await response.json());
-      return data || {};
-    } catch (error) {
-      console.error("Failed to fetch remote user data:", error);
-      return {};
+  private async fetchRemoteUserData(
+    tokenSnapshot?: string
+  ): Promise<Record<string, { value: any; timestamp: number }>> {
+    const token = tokenSnapshot ?? this.getAuthToken();
+    if (!token) {
+      throw new Error("No auth token available for sync");
     }
+
+    const response = await fetch(
+      `${process.env.NEXT_PUBLIC_SERVER_BASE ?? ""}/api/user/sync-data`,
+      {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          "authorization-auth": token,
+        },
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error(`Sync fetch failed with status ${response.status}`);
+    }
+
+    const raw = await response.json();
+    const data = typeof raw === "string" ? JSON.parse(raw || "{}") : raw;
+    return data && typeof data === "object" ? data : {};
   }
 
   /**
@@ -483,15 +529,16 @@ export class IndexedDBManager {
    */
   async updateRemoteUserData(
     userData: Record<string, { value: any; timestamp: number }>,
-    field?: string
+    field?: string,
+    expectedToken?: string
   ): Promise<void> {
     try {
-      const token = this.getAuthToken();
-      if (!token) {
+      const token = expectedToken ?? this.getAuthToken();
+      if (!token || (expectedToken && expectedToken !== this.getAuthToken())) {
         return;
       }
 
-      const response = await api.put("/user/sync-data", {
+      await api.put("/user/sync-data", {
         userData,
         field,
       });

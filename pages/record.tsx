@@ -13,6 +13,11 @@ export default function RecordPage() {
   const { user } = useSnapshot(appStore);
   const loggedIn = Boolean(user?.name);
   const mode = router.query.mode === "audio" ? "audio" : "video";
+  const bpmNum = Number(router.query.bpm);
+  const initialBpm =
+    Number.isInteger(bpmNum) && bpmNum >= 30 && bpmNum <= 240
+      ? bpmNum
+      : undefined;
 
   return (
     <div className="bg-white pb-[62px] text-[#1a1a1a] md:pb-0">
@@ -25,6 +30,7 @@ export default function RecordPage() {
         <PracticeRecorder
           open
           initialMode={mode}
+          initialBpm={initialBpm}
           onClose={() => {
             router.push("/").catch(() => undefined);
           }}

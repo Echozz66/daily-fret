@@ -556,18 +556,11 @@ export function ChordEditor() {
     <div className="flex w-full max-w-full flex-col items-center overflow-x-hidden px-3 pb-[28rem] pt-4 md:px-4 md:pb-[24rem]">
       {/* 收藏区域 */}
       <div
-        className="fixed bottom-0 z-20 w-full max-w-6xl rounded-lg bg-[#f7f7f4] px-4 py-2 pb-24 md:pb-16"
-        style={{
-          boxShadow: "0 0 4px rgba(0, 0, 0, 0.1)",
-        }}
+        className="fixed bottom-[62px] z-20 w-full max-w-6xl border-0 border-t border-solid border-t-[#ececec] bg-white px-4 py-2 md:bottom-0"
         onClick={(e) => {
-          // 检查点击的是否是容器本身（空白区域）
           if (!(e.target instanceof HTMLElement)) return;
-
-          // 检查点击元素的父祖先是否包含 editor 或 favorite-chord 类
           let element = e.target as HTMLElement;
           let hasTargetClass = false;
-
           while (element && element !== e.currentTarget) {
             if (
               element.classList &&
@@ -579,18 +572,13 @@ export function ChordEditor() {
             }
             element = element.parentElement as HTMLElement;
           }
-
-          // 如果没有找到目标类名且点击的是容器本身（空白区域），则取消选中态
-          if (!hasTargetClass) {
-            if (selectedFavoriteIndex !== null) {
-              chordStore.selectedFavoriteIndex = null;
-            }
+          if (!hasTargetClass && selectedFavoriteIndex !== null) {
+            chordStore.selectedFavoriteIndex = null;
           }
-
           e.stopPropagation();
         }}
       >
-        <div className="flex w-full cursor-pointer flex-wrap items-center gap-1 md:gap-2">
+        <div className="flex w-full cursor-pointer flex-wrap items-center gap-1.5 md:gap-2">
           <Button
             onClick={() => chordActions.toggleShowFavorites()}
             type="text"
@@ -601,146 +589,119 @@ export function ChordEditor() {
                 <CaretRightOutlined />
               )
             }
-            className="p-0"
+            className="!h-7 p-0"
           >
-            <span className="text-base">{t("收藏")}</span>
+            <span className="text-sm text-[#1a1a1a]">
+              {t("收藏")}
+              {favorites.length > 0 ? ` (${favorites.length})` : ""}
+            </span>
           </Button>
 
-          <Switch
-            className="edit-switcher"
-            checked={isEditMode}
-            onChange={() => chordActions.toggleEditMode()}
-            unCheckedChildren={t("编辑")}
-          />
+          {showFavorites && (
+            <>
+              <Switch
+                className="edit-switcher"
+                checked={isEditMode}
+                onChange={() => chordActions.toggleEditMode()}
+                unCheckedChildren={t("编辑")}
+              />
 
-          {false && (
-            <Button
-              icon={<ClearOutlined />}
-              onClick={() => {
-                Modal.confirm({
-                  title: t("cleanUnusedFavoritesConfirmTitle"),
-                  content: t("cleanUnusedFavoritesConfirmContent"),
-                  onOk: () => {
-                    const result = chordActions.cleanupUnusedFavorites();
-                    if (result.count > 0) {
-                      message.success(
-                        t("cleanedUnusedFavorites", { count: result.count })
-                      );
-                    } else {
-                      message.info(t("noUnusedFavoritesFound"));
-                    }
-                  },
-                });
-              }}
-              className="w-8 md:w-auto"
-            ></Button>
-          )}
-
-          <Select
-            virtual={false}
-            showSearch={mobile ? false : true}
-            className="w-full basis-full md:w-56 md:basis-auto"
-            value={currentCollectionId}
-            onChange={(value) => chordActions.setCurrentCollection(value)}
-            placeholder={t("选择合集")}
-            popupMatchSelectWidth={false}
-            filterOption={(input, option) =>
-              (option?.label ?? "").toLowerCase().includes(input.toLowerCase())
-            }
-            options={[
-              ...collections.map((collection) => ({
-                value: collection.id,
-                label: collection.name,
-              })),
-            ]}
-            dropdownRender={(menu) => (
-              <>
-                {menu}
-                <div className="border-t border-gray-200 p-2">
-                  <Button
-                    type="text"
-                    size="small"
-                    icon={<EditOutlined />}
-                    onClick={() => {
-                      chordActions.toggleCollectionModal();
-                    }}
-                    className="w-full text-left"
-                  >
-                    {t("编辑合集")}
-                  </Button>
-                </div>
-              </>
-            )}
-          />
-
-          <Select
-            virtual={false}
-            value={currentRootNote}
-            onChange={(value) => chordActions.setCurrentRootNote(value)}
-            placeholder={t("根音")}
-            allowClear
-            popupMatchSelectWidth={false}
-            options={[
-              ...NOTES.map((note) => ({
-                value: note,
-                label: note,
-              })).concat([
-                {
-                  label: t("无"),
-                  value: "",
-                },
-              ]),
-            ]}
-          />
-          {/* 导出MIDI按钮 */}
-          {!mobile && currentCollectionId && (
-            <Button
-              icon={<DownloadOutlined />}
-              className="w-8 md:w-auto"
-              onClick={() => {
-                if (!currentCollectionId) {
-                  message.warning(t("请先选择一个合集"));
-                  return;
+              <Select
+                virtual={false}
+                showSearch={mobile ? false : true}
+                className="w-full basis-full md:w-56 md:basis-auto"
+                value={currentCollectionId}
+                onChange={(value) => chordActions.setCurrentCollection(value)}
+                placeholder={t("选择合集")}
+                popupMatchSelectWidth={false}
+                filterOption={(input, option) =>
+                  (option?.label ?? "")
+                    .toLowerCase()
+                    .includes(input.toLowerCase())
                 }
+                options={[
+                  ...collections.map((collection) => ({
+                    value: collection.id,
+                    label: collection.name,
+                  })),
+                ]}
+                dropdownRender={(menu) => (
+                  <>
+                    {menu}
+                    <div className="border-t border-gray-200 p-2">
+                      <Button
+                        type="text"
+                        size="small"
+                        icon={<EditOutlined />}
+                        onClick={() => {
+                          chordActions.toggleCollectionModal();
+                        }}
+                        className="w-full text-left"
+                      >
+                        {t("编辑合集")}
+                      </Button>
+                    </div>
+                  </>
+                )}
+              />
 
-                const collection = chordStore.collections.find(
-                  (c) => c.id === currentCollectionId
-                );
-                if (!collection) {
-                  message.warning(t("未找到合集"));
-                  return;
-                }
+              <Select
+                virtual={false}
+                value={currentRootNote}
+                onChange={(value) => chordActions.setCurrentRootNote(value)}
+                placeholder={t("根音")}
+                allowClear
+                popupMatchSelectWidth={false}
+                options={[
+                  ...NOTES.map((note) => ({
+                    value: note,
+                    label: note,
+                  })).concat([
+                    {
+                      label: t("无"),
+                      value: "",
+                    },
+                  ]),
+                ]}
+              />
 
-                // 导入midiExporter
-                import("@/utils/midiExporter").then(
-                  ({ exportCollectionToMidi }) => {
-                    // 导出MIDI
-                    const midiBlob = exportCollectionToMidi(
-                      collection,
-                      favorites
+              {!mobile && currentCollectionId && (
+                <Button
+                  icon={<DownloadOutlined />}
+                  className="w-8 md:w-auto"
+                  onClick={() => {
+                    const collection = chordStore.collections.find(
+                      (c) => c.id === currentCollectionId
                     );
-
-                    // 创建下载链接
-                    const url = URL.createObjectURL(midiBlob);
-                    const a = document.createElement("a");
-                    a.href = url;
-                    a.download = `${collection.name}.mid`;
-                    document.body.appendChild(a);
-                    a.click();
-
-                    // 清理
-                    setTimeout(() => {
-                      document.body.removeChild(a);
-                      URL.revokeObjectURL(url);
-                    }, 0);
-
-                    message.success(t("MIDI文件导出成功"));
-                  }
-                );
-              }}
-            >
-              <span className="md:block hidden">{t("MIDI")}</span>
-            </Button>
+                    if (!collection) {
+                      message.warning(t("未找到合集"));
+                      return;
+                    }
+                    import("@/utils/midiExporter").then(
+                      ({ exportCollectionToMidi }) => {
+                        const midiBlob = exportCollectionToMidi(
+                          collection,
+                          favorites
+                        );
+                        const url = URL.createObjectURL(midiBlob);
+                        const a = document.createElement("a");
+                        a.href = url;
+                        a.download = `${collection.name}.mid`;
+                        document.body.appendChild(a);
+                        a.click();
+                        setTimeout(() => {
+                          document.body.removeChild(a);
+                          URL.revokeObjectURL(url);
+                        }, 0);
+                        message.success(t("MIDI文件导出成功"));
+                      }
+                    );
+                  }}
+                >
+                  <span className="hidden md:block">{t("MIDI")}</span>
+                </Button>
+              )}
+            </>
           )}
         </div>
 
@@ -865,7 +826,7 @@ export function ChordEditor() {
         </div>
       </div>
 
-      <div className="chord-panel w-full max-w-4xl bg-[#f7f7f4] px-1 md:px-2">
+      <div className="chord-panel w-full max-w-4xl bg-[#ffffff] px-1 md:px-2">
         {/* 根据当前合集的乐器类型渲染对应的编辑器 */}
         {currentInstrument === "guitar" ? (
           <GuitarEditor
@@ -919,7 +880,7 @@ export function ChordEditor() {
         {/* ABC记谱法渲染区域 */}
         <div className="mt-3 flex w-full flex-col items-center justify-center gap-2 md:flex-row md:gap-6">
           {/* 和弦名称显示 */}
-          <div className="max-w-full break-all text-center font-mono text-2xl font-bold text-[#26251e]">
+          <div className="max-w-full break-all text-center font-mono text-2xl font-bold text-[#1a1a1a]">
             {currentInstrumentData.name ??
               getCurrentChordName(currentInstrumentData, currentInstrument) ??
               "--"}
@@ -1005,7 +966,7 @@ export function ChordEditor() {
               handleInstrumentDataChange({
                 guitarData,
                 notes,
-                name: rootNote + selectedChord.name,
+                name: `${rootNote.name}${selectedChord.name}`,
                 range: {
                   start: lowestFret,
                   end: lowestFret + 5,
@@ -1224,16 +1185,18 @@ export function ChordEditor() {
                               message.error(t("至少保留一个合集"));
                               return;
                             }
-                            if (
-                              confirm(
-                                t("确定要删除合集「{{name}}」吗？", {
-                                  name: collection.name,
-                                })
-                              )
-                            ) {
-                              chordActions.deleteCollection(collection.id);
-                              message.success(t("合集已删除"));
-                            }
+                            Modal.confirm({
+                              title: t("删除合集"),
+                              content: t("确定要删除合集「{{name}}」吗？", {
+                                name: collection.name,
+                              }),
+                              okText: t("删除"),
+                              cancelText: t("取消"),
+                              onOk: () => {
+                                chordActions.deleteCollection(collection.id);
+                                message.success(t("合集已删除"));
+                              },
+                            });
                           }}
                         />
                       </div>

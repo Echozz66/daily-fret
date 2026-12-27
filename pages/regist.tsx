@@ -1,122 +1,121 @@
-import { StateContext } from "@/pages/_app";
 import { api } from "@/services/api";
-import { apiState } from "@/services/state";
-import { useTranslation } from "next-i18next";
+import { appStore } from "@/stores/store";
+import { applyAuthSession } from "@/utils/session";
+import { LoginOrRegist } from "@/components/LoginOrRegist";
 import { serverSideTranslations } from "next-i18next/serverSideTranslations";
 import { GetStaticProps } from "next";
 import Head from "next/head";
+import Link from "next/link";
 import { Button, Form, Input, message } from "antd";
-import { pick } from "lodash";
-import { useContext, useState } from "react";
+import { useState } from "react";
 import { useSnapshot } from "valtio";
 import { useRouter } from "next/router";
-import Link from "next/link";
 
 const RegistPage: React.FC = () => {
-  const { t } = useTranslation("user");
-  const state = useContext(StateContext);
-  const { user } = useSnapshot(state);
+  const { user } = useSnapshot(appStore);
   const [validating, setValidating] = useState(false);
   const [form] = Form.useForm();
   const router = useRouter();
 
-  const onFinish = async (values: any) => {
+  const onFinish = async (values: {
+    name: string;
+    password: string;
+    confirmPassword: string;
+  }) => {
     try {
       setValidating(true);
-
-      const res = await api.post("/user/regist", values);
-      state.user = pick(res, ["name", "id", "token"]);
-      apiState.authToken = res.token;
-      message.success(t("注册成功，正在跳转..."));
-      localStorage.setItem("auth", JSON.stringify(res));
-
-      // 注册成功后跳转到首页
-      setTimeout(() => {
-        router.push("/");
-      }, 1000);
-    } catch (e) {
-      message.error("注册失败，请检查用户名或密码");
+      const res: any = await api.post("/user/regist", {
+        name: values.name.trim(),
+        password: values.password,
+      });
+      await applyAuthSession({
+        id: res.id,
+        name: res.name,
+        token: res.token,
+      });
+      message.success("已注册");
+      void router.push("/");
+    } catch (error: any) {
+      const msg = error?.response?.data?.error;
+      message.error(typeof msg === "string" && msg.trim() ? msg : "注册失败");
     } finally {
       setValidating(false);
     }
   };
 
-  // 如果已登录，显示提示信息
   if (user?.name) {
     return (
-      <div className="mx-auto max-w-md px-4 py-10">
+      <div className="mx-auto max-w-md px-6 py-12 text-[#1a1a1a]">
         <Head>
-          <title>{t("您已登录")}</title>
+          <title>已登录</title>
         </Head>
-        <h1 className="page-title mb-2 text-2xl">{t("您已登录")}</h1>
-        <p className="mb-6 text-[#6f6d66]">
-          {t("当前用户")}：{user.name}
-        </p>
-        <Link legacyBehavior href="/">
-          <Button type="primary" size="large">
-            {t("返回首页")}
-          </Button>
+        <p className="mb-6 text-sm text-[#737373]">{user.name}</p>
+        <Link
+          href="/"
+          className="inline-flex h-11 items-center justify-center rounded-full bg-[#1a1a1a] px-6 text-sm text-white"
+        >
+          回首页
         </Link>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-md px-4 py-8 md:py-12">
+    <div className="mx-auto max-w-md px-6 py-10 text-[#1a1a1a] md:py-14">
       <Head>
-        <title>{t("注册")}</title>
+        <title>注册</title>
       </Head>
-      <h1 className="page-title mb-6 text-2xl">{t("注册")}</h1>
+      <h1 className="page-title mb-6 text-2xl">注册</h1>
 
       <Form form={form} onFinish={onFinish} layout="vertical" size="large">
         <Form.Item
           name="name"
-          label={t("用户名")}
+          label="用户名"
           rules={[
-            { required: true, message: t("请输入用户名") },
-            { min: 2, message: t("用户名至少2个字符") },
-            { max: 20, message: t("用户名最多20个字符") },
+            { required: true, message: "请输入用户名" },
+            { min: 2, message: "至少 2 个字符" },
+            { max: 20, message: "最多 20 个字符" },
             {
               pattern: /^[a-zA-Z0-9_\u4e00-\u9fa5]+$/,
-              message: t("用户名只能包含字母、数字、下划线和中文"),
+              message: "仅支持字母、数字、下划线和中文",
             },
           ]}
         >
-          <Input placeholder={t("请输入用户名")} />
+          <Input placeholder="2–20 位" autoComplete="username" />
         </Form.Item>
 
         <Form.Item
           name="password"
-          label={t("密码")}
+          label="密码"
           rules={[
-            { required: true, message: t("请输入密码") },
-            { min: 6, message: t("密码至少6个字符") },
-            { max: 50, message: t("密码最多50个字符") },
+            { required: true, message: "请输入密码" },
+            { min: 6, message: "至少 6 位" },
+            { max: 50, message: "最多 50 位" },
           ]}
         >
-          <Input.Password placeholder={t("请输入密码")} />
+          <Input.Password placeholder="至少 6 位" autoComplete="new-password" />
         </Form.Item>
 
         <Form.Item
           name="confirmPassword"
-          label={t("确认密码")}
+          label="确认密码"
           dependencies={["password"]}
           rules={[
-            { required: true, message: t("请确认密码") },
+            { required: true, message: "请确认密码" },
             ({ getFieldValue }) => ({
               validator(_, value) {
                 if (!value || getFieldValue("password") === value) {
                   return Promise.resolve();
                 }
-                return Promise.reject(new Error(t("两次输入的密码不一致")));
+                return Promise.reject(new Error("两次密码不一致"));
               },
             }),
           ]}
         >
-          <Input.Password placeholder={t("请再次输入密码")} />
+          <Input.Password placeholder="再次输入" autoComplete="new-password" />
         </Form.Item>
 
-        <Form.Item>
+        <Form.Item className="mb-4">
           <Button
             type="primary"
             htmlType="submit"
@@ -124,20 +123,32 @@ const RegistPage: React.FC = () => {
             className="w-full"
             size="large"
           >
-            {validating ? t("注册中...") : t("立即注册")}
+            注册
           </Button>
         </Form.Item>
       </Form>
+
+      <div className="flex items-center justify-between text-sm text-[#737373]">
+        <div className="inline-flex items-center gap-1">
+          <span>已有账号？</span>
+          <LoginOrRegist
+            buttonType="link"
+            loginLabel="直接登录"
+            buttonClassName="!h-auto !border-0 !p-0 !text-sm !leading-none !text-[#1a1a1a]"
+          />
+        </div>
+        <Link href="/" className="text-[#737373] hover:text-[#1a1a1a]">
+          首页
+        </Link>
+      </div>
     </div>
   );
 };
 
 export default RegistPage;
 
-export const getStaticProps: GetStaticProps = async ({ locale }) => {
-  return {
-    props: {
-      ...(await serverSideTranslations(locale ?? "zh", ["user", "common"])),
-    },
-  };
-};
+export const getStaticProps: GetStaticProps = async ({ locale }) => ({
+  props: {
+    ...(await serverSideTranslations(locale ?? "zh", ["user", "common"])),
+  },
+});

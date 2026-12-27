@@ -66,11 +66,8 @@ export const ChordProgression = () => {
     // Generate voicing for the correct answer
     const progressionVoicing = getVoicing(progression.degrees);
     state.current.progression = { ...progression, voicing: progressionVoicing };
-    const otherOptions = sampleSize(
-      pool.filter((p) => p.label !== progression.label),
-      state.selectedProgressions.filter((p) => p.label !== progression.label)
-        .length - 1
-    );
+    const otherPool = pool.filter((p) => p.label !== progression.label);
+    const otherOptions = sampleSize(otherPool, Math.min(3, otherPool.length));
 
     console.log({ otherOptions });
     // Combine and add voicing to all options

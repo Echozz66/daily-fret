@@ -24,7 +24,7 @@ export const NoteIdentification = () => {
   const { t } = useTranslation("practice");
   const { state, synthRef, resetStats } = usePracticeState(
     () => ({
-      fretRange: [2, 5], // 默认把位范围0-12品
+      fretRange: [0, 3], // 默认把位范围 0-3 品
       pass: 0,
       all: 0,
       current: {

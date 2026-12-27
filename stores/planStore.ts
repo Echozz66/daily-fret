@@ -139,6 +139,16 @@ export const planActions = {
       setupNotificationSync();
     }
   },
+  reset() {
+    planStore.isInit = false;
+    planStore.templates = [];
+    planStore.plans = [];
+    planStore.currentPlanId = null;
+    planStore.currentTemplateId = null;
+    planStore.notificationEnabled = false;
+    planStore.notificationTime = "21:00";
+    schedulePlanReminder(null, "21:00");
+  },
   setNotificationEnabled(enabled: boolean) {
     planStore.notificationEnabled = enabled;
   },
@@ -248,6 +258,7 @@ const setupSubscriptions = () => {
 
   // Persistence Subscriptions
   subscribeKey(planStore, "templates", () => {
+    if (!planStore.isInit) return;
     db.setItem(
       "PRACTICE_PLAN_TEMPLATES",
       JSON.stringify(planStore.templates),
@@ -255,13 +266,8 @@ const setupSubscriptions = () => {
     ).catch(() => {});
   });
 
-  // subscribeKey(planStore, "plans", () => {
-  //   db.setItem("PRACTICE_PLANS", JSON.stringify(planStore.plans)).catch(
-  //     () => {}
-  //   );
-  // });
-
   subscribeKey(planStore, "currentPlanId", () => {
+    if (!planStore.isInit) return;
     db.setItem(
       "CURRENT_PLAN_ID",
       JSON.stringify(planStore.currentPlanId),
@@ -270,6 +276,7 @@ const setupSubscriptions = () => {
   });
 
   subscribeKey(planStore, "currentTemplateId", () => {
+    if (!planStore.isInit) return;
     db.setItem(
       "CURRENT_PLAN_TEMPLATE_ID",
       JSON.stringify(planStore.currentTemplateId),
@@ -278,6 +285,7 @@ const setupSubscriptions = () => {
   });
 
   subscribeKey(planStore, "notificationEnabled", () => {
+    if (!planStore.isInit) return;
     db.setItem(
       "PLAN_NOTIFICATION_ENABLED",
       JSON.stringify(planStore.notificationEnabled),
@@ -286,6 +294,7 @@ const setupSubscriptions = () => {
   });
 
   subscribeKey(planStore, "notificationTime", () => {
+    if (!planStore.isInit) return;
     db.setItem(
       "PLAN_NOTIFICATION_TIME",
       JSON.stringify(planStore.notificationTime),

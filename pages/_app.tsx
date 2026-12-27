@@ -1,57 +1,42 @@
 // Modified 2026-12-20 for an unofficial MoonBox replica.
 // Original work: moayuisuda/two-moons (GPL-3.0).
-// import "../styles/antd.css";
 import "../theme/global.scss";
 
 import type { AppProps } from "next/app";
-import { Button, ConfigProvider, Divider, theme } from "antd";
+import { Button, ConfigProvider, message } from "antd";
 import { token } from "../theme/token";
 import { Header } from "@/components/Header";
-// Mooner 入口暂关，组件与接口保留，后续接入 AI 时再打开
-// import { UniversalSearchFloat } from "@/components/UniversalSearchFloat";
-import { createContext, useEffect, useState, useRef } from "react";
+import { createContext, useEffect, useRef, useState } from "react";
 import { api } from "@/services/api";
 import { useSnapshot } from "valtio";
 import { apiState } from "@/services/state";
 import { appStore } from "@/stores/store";
 import Head from "next/head";
 import zhCN from "antd/locale/zh_CN";
-import enUS from "antd/locale/en_US";
 import Script from "next/script";
 import { NextPageWithLayout } from "@/typings/platform";
-import { saveLastRoute, shouldRedirectToLastRoute } from "@/utils/routeMemory";
 import { isTokenExpiringSoon } from "@/utils/tokenUtils";
-import { dbManager, db } from "@/utils/indexedDB";
+import { resetClientSession } from "@/utils/session";
+import { dbManager } from "@/utils/indexedDB";
 import { GlobalPiano } from "@/components/GlobalPiano";
 import { GlobalShare } from "@/components/GlobalShare";
-import { checkPWA, isBrowser } from "@/utils/env";
+import { isBrowser } from "@/utils/env";
 import { MoaAudio } from "@/utils/MoaTone";
 import { Footer } from "@/components/Footer";
 import { RecordingFloat } from "@/components/PracticeCheckin/RecordingFloat";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { appWithTranslation } from "next-i18next";
-import { useTranslation } from "next-i18next";
 import { planActions } from "@/stores/planStore";
 import { SafeArea } from "capacitor-plugin-safe-area";
 import { App } from "@capacitor/app";
-import { message } from "antd";
-
-// 开发环境下导入 vConsole
-if (process.env.NODE_ENV === "development" && typeof window !== "undefined") {
-  // import("vconsole").then((VConsole) => {
-  // new VConsole.default();
-  // });
-}
 
 const isAudiotimerBlock = async () => {
   await MoaAudio.getContext().resume();
-
   return new Promise((res) => {
     const curr = MoaAudio.getContext().currentTime;
     setTimeout(() => {
       const newCurr = MoaAudio.getContext().currentTime;
       if (newCurr === 0) res(false);
-      console.log(JSON.stringify({ curr, newCurr }));
       if (curr === newCurr) res(true);
       return res(false);
     }, 50);
@@ -73,7 +58,6 @@ type AppPropsWithLayout = AppProps & {
 };
 
 function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
-  const isHome = router.route === "/";
   const mobile = useIsMobile();
   const practiceRoute = [
     "/",
@@ -89,33 +73,26 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
     "/regist",
     "/404",
   ].includes(router.pathname);
-  const [loading, setLoading] = useState(true);
 
-  // Ref to access current router in callbacks
   const routerRef = useRef(router);
   useEffect(() => {
     routerRef.current = router;
   }, [router]);
 
   const { user } = useSnapshot(appStore);
-  const { t, i18n } = useTranslation("common");
-  const locale = i18n.language;
 
   useEffect(() => {
-    // 仅客户端（Capacitor）才执行
     // @ts-ignore
     if (typeof window !== "undefined" && window.Capacitor) {
       (async () => {
         const { insets } = await SafeArea.getSafeAreaInsets();
         injectVars(insets);
-        // 实时更新
         SafeArea.addListener("safeAreaChanged", ({ insets }) =>
           injectVars(insets)
         );
       })();
 
-      // Handle back button
-      App.addListener("backButton", ({ canGoBack }) => {
+      App.addListener("backButton", () => {
         const currentRoute = routerRef.current;
         if (currentRoute.route !== "/") {
           currentRoute.back();
@@ -132,11 +109,9 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
       }
     };
   }, []);
-  // 注入 CSS 变量
+
   function injectVars(insets) {
-    message.config({
-      top: insets.top,
-    });
+    message.config({ top: insets.top });
     for (const [key, value] of Object.entries(insets)) {
       document.documentElement.style.setProperty(
         `--safe-area-inset-${key}`,
@@ -145,233 +120,143 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
     }
   }
 
-  // 根据语言设置 Ant Design 的 locale
-  const antdLocale = locale === "en" ? enUS : zhCN;
-  // 检测是否为iOS系统
   const isIOS = () => {
     if (!isBrowser()) return false;
     const userAgent = navigator.userAgent;
     const platform = navigator.platform;
-
-    // 检测iOS设备（包括桌面模式）
-    if (/iPad|iPhone|iPod/.test(userAgent)) {
-      return true;
-    }
-
-    // iOS 13+ 桌面模式检测：用户代理显示为Mac但平台仍为iOS设备
-    // 或者检测触摸支持 + Mac平台（可能是iPad桌面模式）
-    if (
+    if (/iPad|iPhone|iPod/.test(userAgent)) return true;
+    return Boolean(
       (platform && /iPhone|iPod|iPad/.test(platform)) ||
       (userAgent.includes("Mac OS X") &&
         "maxTouchPoints" in navigator &&
         navigator.maxTouchPoints > 0)
-    ) {
-      return true;
-    }
-
-    return false;
+    );
   };
 
-  // 主动刷新token
+  // 每 5 分钟主动检查 token 是否进入续期窗口，并同步更新 appStore.user.token
   const refreshTokenIfNeeded = async () => {
-    if (apiState.authToken && isTokenExpiringSoon(apiState.authToken)) {
-      try {
-        const response = await api.post("/user/refresh-token");
-        const { token, name, id, refreshed } = response;
-
-        if (refreshed) {
-          apiState.authToken = token;
-          localStorage.setItem("auth", JSON.stringify({ token, name, id }));
-        }
-      } catch (error) {
-        console.log("主动刷新token失败:", error);
-        // 刷新失败时清除认证信息
-        apiState.authToken = "";
-        appStore.user = { id: "", name: "" };
-        localStorage.removeItem("auth");
+    if (!apiState.authToken || !isTokenExpiringSoon(apiState.authToken)) return;
+    try {
+      const res: any = await api.post("/user/refresh-token");
+      if (res?.refreshed && res?.token) {
+        const nextUser = {
+          id: String(res.id),
+          name: String(res.name || ""),
+          token: String(res.token),
+        };
+        apiState.authToken = nextUser.token;
+        appStore.user = nextUser;
+        localStorage.setItem("auth", JSON.stringify(nextUser));
       }
+    } catch {
+      await resetClientSession();
     }
   };
 
-  // 初始化和认证
+  // 挂载后从 localStorage 恢复登录态（保持 SSR/CSR 首帧一致）
   useEffect(() => {
-    api
-      .post("/get-ai-token")
-      .then((res) => {
-        apiState.moonToken = (res as any).token;
-      })
-      .catch(() => {
-        apiState.moonToken = "";
-      });
-
     try {
       const saved = JSON.parse(localStorage.getItem("auth") || "null");
-      if (saved?.token) {
-        appStore.user = {
-          id: saved.id || "",
-          name: saved.name || "",
-          token: saved.token,
+      if (saved?.token && saved?.id) {
+        const restored = {
+          id: String(saved.id),
+          name: String(saved.name || ""),
+          token: String(saved.token),
         };
-        apiState.authToken = saved.token;
+        apiState.authToken = restored.token;
+        appStore.user = restored;
       }
     } catch {
       localStorage.removeItem("auth");
     }
+  }, []);
 
+  // 按账号 ID 触发同步与计划初始化，避免 token 续期重复拉取
+  useEffect(() => {
     appStore.isInit = false;
-
-    if (appStore.user.token) {
-      try {
-        // 用户已登录，触发数据同步
-        dbManager
-          .initSync()
-          .catch((error) => {
-            console.error("Failed to sync data on login:", error);
-          })
-          .finally(() => {
-            appStore.isInit = true;
-            planActions.init();
-          });
-      } catch (e) {
-        localStorage.removeItem("auth");
-      }
+    if (user.id && apiState.authToken) {
+      dbManager
+        .initSync()
+        .catch((error) => {
+          console.error("Failed to sync data on login:", error);
+        })
+        .finally(() => {
+          appStore.isInit = true;
+          planActions.init();
+        });
     } else {
       appStore.isInit = true;
       planActions.init();
     }
-  }, [user.token]);
+  }, [user.id]);
 
-  // 定时检查token过期状态
   useEffect(() => {
-    if (!apiState.authToken) return;
-
-    // 立即检查一次
-    refreshTokenIfNeeded();
-
-    // 每5分钟检查一次
-    const interval = setInterval(refreshTokenIfNeeded, 5 * 1000);
-
+    if (!user.id || !apiState.authToken) return;
+    void refreshTokenIfNeeded();
+    const interval = setInterval(
+      () => {
+        void refreshTokenIfNeeded();
+      },
+      5 * 60 * 1000
+    );
     return () => clearInterval(interval);
-  }, [user.token]);
+  }, [user.id]);
 
-  // 路由记忆和自动重定向
-  useEffect(() => {
-    const redirectRoute = shouldRedirectToLastRoute(router.asPath);
-    if (redirectRoute) {
-      router.replace(redirectRoute).finally(() => {
-        setLoading(false);
-      });
-      return;
-    }
-
-    setLoading(false);
-  }, []);
-
-  useEffect(() => {
-    const handleRouteChangeComplete = (url) => {
-      console.log("Route change complete:", url);
-      saveLastRoute(url);
-    };
-
-    router.events.on("routeChangeComplete", handleRouteChangeComplete);
-
-    return () => {
-      router.events.off("routeChangeComplete", handleRouteChangeComplete);
-    };
-  }, [router]);
-
-  useEffect(() => {
-    const initializeAudioResources = async () => {
-      await appStore.resourceManager.initialize();
-      const allResourceIds = appStore.resourceManager.getAllResourceIds();
-      await appStore.resourceManager.loadCachedResources(allResourceIds);
-    };
-
-    initializeAudioResources().catch(console.error);
-  }, []);
-
-  // 音频重新激活状态
   const [showAudioReactivation, setShowAudioReactivation] = useState(false);
 
-  // 页面可见性检测，从后台重新打开时触发相应逻辑
   useEffect(() => {
     if (!isBrowser()) return;
-
     let wasHidden = false;
-
     const handleVisibilityChange = () => {
       if (document.hidden) {
-        // 页面隐藏时标记状态
         wasHidden = true;
-      } else {
-        // 页面显示时检查是否从后台切回
-        if (wasHidden) {
-          if (isIOS()) {
-            // iOS设备显示音频重新激活提示
-            setShowAudioReactivation(true);
-          } else {
-            // 其他设备直接重新加载
-            // router.reload();
-          }
-          wasHidden = false;
+      } else if (wasHidden) {
+        wasHidden = false;
+        // /record 页面禁止弹音频恢复蒙层与 reload，避免中断录像
+        if (isIOS() && !routerRef.current.pathname.startsWith("/record")) {
+          setShowAudioReactivation(true);
         }
       }
     };
-
     document.addEventListener("visibilitychange", handleVisibilityChange);
-
     return () => {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, []);
 
-  // 处理音频重新激活
   const handleAudioReactivation = async () => {
     try {
       const blocked = await isAudiotimerBlock();
-      if (blocked) {
+      if (blocked && !routerRef.current.pathname.startsWith("/record")) {
         router.reload();
       } else {
         setShowAudioReactivation(false);
       }
-    } catch (error) {
-      console.error(t("音频重新激活失败:"), error);
-      // 如果音频重新激活失败，则重新加载页面
-      router.reload();
+    } catch {
+      if (!routerRef.current.pathname.startsWith("/record")) {
+        router.reload();
+      } else {
+        setShowAudioReactivation(false);
+      }
     }
   };
 
   return (
     <ConfigProvider
       theme={{ token, hashed: false }}
-      locale={antdLocale}
+      locale={zhCN}
       button={{ autoInsertSpace: false }}
     >
       <StateContext.Provider value={appStore}>
         <Head>
-          {/* <script type="text/javascript" src="//api.tongjiniao.com/c?_=622560626766118912" async></script> */}
           <meta
             name="viewport"
             content="width=device-width,initial-scale=1.0,user-scalable=no"
           />
           <meta
             name="description"
-            content="练琴打卡：视唱练耳、吉他指板、和弦图、节拍调音和练习记录。"
+            content="Daily Fret：每天抱琴十分钟，记录练习、节拍调音与成长视频。"
           />
-
-          {/* Google Fonts */}
-          <link rel="preconnect" href="https://fonts.googleapis.com" />
-          <link
-            rel="preconnect"
-            href="https://fonts.gstatic.com"
-            crossOrigin=""
-          />
-          <link
-            href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@500;600&display=swap"
-            rel="stylesheet"
-          />
-
-          {/* PWA Meta Tags */}
           <link rel="manifest" href="/manifest.json" />
           <meta name="theme-color" content="#ffffff" />
           <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -381,63 +266,23 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
           />
           <meta name="apple-mobile-web-app-title" content="Daily Fret" />
           <meta name="mobile-web-app-capable" content="yes" />
-          <meta name="msapplication-TileColor" content="#000000" />
-          <meta name="msapplication-tap-highlight" content="no" />
-
-          {/* Icons */}
           <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
           <link rel="apple-touch-icon" sizes="180x180" href="/apple-icon.png" />
-          <link rel="manifest" href="/manifest.json" />
-
           <title>Daily Fret</title>
         </Head>
-        {/* Replica change 2026-12-20: original site analytics omitted so this copy does not send traffic to the original author's property. */}
         <Script id="disable-scroll-auto">
           {`
             if(location.href.indexOf('#')) {
-                if (history.scrollRestoration) {
-                  history.scrollRestoration = 'manual';
-                }
+              if (history.scrollRestoration) {
+                history.scrollRestoration = 'manual';
               }
+            }
           `}
         </Script>
 
-        <div
-          style={{
-            // fontFamily: `-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans',sans-serif,'Apple Color Emoji','Segoe UI Emoji','Segoe UI Symbol','Noto Color Emoji'`,
-            height: "100vh",
-            width: "100vw",
-            position: "fixed",
-            zIndex: 999,
-            top: 0,
-            opacity: 0.9,
-            left: 0,
-            backgroundColor: "#ffffff",
-            color: "#1a1a1a",
-            display: loading ? "flex" : "none",
-            alignItems: "center",
-            justifyContent: "center",
-            margin: "0 auto",
-          }}
-        >
-          加载中
-        </div>
-        <div
-          className="root practice-surface"
-          style={
-            {
-              // height: checkPWA() ? "100vh" : "",
-              // overflowY: "auto",
-              // overscrollBehavior: "none",
-            }
-          }
-        >
+        <div className="root practice-surface">
           <Header />
-          <div
-            style={{
-              height: "var(--app-header-offset)",
-            }}
-          ></div>
+          <div style={{ height: "var(--app-header-offset)" }} />
           <RecordingFloat />
           {Component.getLayout ? (
             Component.getLayout(
@@ -446,41 +291,16 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
           ) : (
             <Component key={router.asPath} {...pageProps} />
           )}
-          {/* <UniversalSearchFloat /> */}
           {!practiceRoute && !mobile && <GlobalShare />}
           {!practiceRoute && !mobile && <GlobalPiano />}
           <Footer dark />
         </div>
 
-        {/* iOS音频重新激活蒙层 */}
         {showAudioReactivation && (
-          <div
-            style={{
-              position: "fixed",
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              backgroundColor: "rgba(0, 0, 0, 0.8)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              zIndex: 9999,
-              color: "white",
-              flexDirection: "column",
-              gap: "20px",
-              padding: "20px",
-              textAlign: "center",
-            }}
-          >
-            <div style={{ fontSize: "18px", fontWeight: "bold" }}>
-              {t("音频需要重新激活")}
-            </div>
-            <div style={{ fontSize: "14px", opacity: 0.8 }}>
-              {t("为确保音频功能正常工作，请重新激活音频")}
-            </div>
+          <div className="fixed inset-0 z-[9999] flex flex-col items-center justify-center gap-5 bg-[#1a1a1a]/90 px-6 text-center text-white">
+            <p className="m-0 text-base font-medium">轻点恢复声音</p>
             <Button size="large" onClick={handleAudioReactivation}>
-              {t("点击重新激活音频")}
+              恢复
             </Button>
           </div>
         )}

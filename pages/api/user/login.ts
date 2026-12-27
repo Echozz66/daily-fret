@@ -1,6 +1,6 @@
 // Modified 2026-12-20 for an unofficial MoonBox replica.
 // Original work: moayuisuda/two-moons (GPL-3.0).
-import { AUTH_TOKEN_EXPIRES_IN, getAuthSecret } from "@/services/constants";
+import { getAuthSecret } from "@/services/constants";
 import { ensureReplicaSecrets } from "@/services/replicaSecrets";
 import { client } from "@/services/client";
 import { response } from "@/services/utils";
@@ -18,18 +18,24 @@ export default async function handler(req, res) {
 }
 
 const login = async (req, res) => {
-  const { password, name } = req.body;
+  const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
+  const password =
+    typeof req.body?.password === "string" ? req.body.password : "";
 
-  if (!allowRequest(`login:${socketKey(req)}`, 10, 10 * 60 * 1000)) {
+  if (!name || !password) {
+    return res.status(400).json({ error: "用户名和密码都是必填项" });
+  }
+
+  if (!allowRequest(`login:${socketKey(req)}`, 20, 10 * 60 * 1000)) {
     return res.status(429).json({ error: "请求过于频繁，请稍后再试" });
   }
 
-  await ensureReplicaSecrets();
-  const hash = genHash(password);
   try {
+    await ensureReplicaSecrets();
+    const hash = genHash(password);
     const { data, error } = await client
       .from("user")
-      .select("*")
+      .select("id, name")
       .eq("password", hash)
       .eq("name", name)
       .single();
@@ -38,31 +44,19 @@ const login = async (req, res) => {
       throw error;
     }
 
-    const re = data;
-    if (re) {
-      const { id } = re;
-      const headers = { alg: "HS256", sign_type: "SIGN" };
-      const payload = {
-        id,
-        timestamp: Date.now(),
-      };
-
-      // 设置过期时间
-      const token = jwt.sign(payload, getAuthSecret(), {
-        header: headers,
-        expiresIn: AUTH_TOKEN_EXPIRES_IN,
-      });
-
-      response(res, {
-        token,
-        name,
-        id,
-      });
-    } else {
-      res.status(403).json({ error: "WRONG PASSWORD" });
+    if (!data) {
+      return res.status(403).json({ error: "用户名或密码错误" });
     }
+
+    const token = jwt.sign(
+      { id: data.id, timestamp: Date.now() },
+      getAuthSecret(),
+      { algorithm: "HS256", expiresIn: "5d" }
+    );
+
+    response(res, { token, name: data.name, id: data.id });
   } catch (error) {
-    console.log(error);
-    res.status(500).json({ error: error.message });
+    console.error("Login error:", error);
+    res.status(500).json({ error: "登录失败，请稍后重试" });
   }
 };

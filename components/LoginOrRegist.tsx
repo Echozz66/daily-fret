@@ -1,109 +1,160 @@
-import { StateContext } from "@/pages/_app";
 import { api } from "@/services/api";
-import { apiState } from "@/services/state";
-import { useTranslation } from "next-i18next";
-import { Alert, Button, Form, Input, Modal, message } from "antd";
-import { pick } from "lodash";
-import { useContext, useState } from "react";
+import { appStore } from "@/stores/store";
+import { applyAuthSession, resetClientSession } from "@/utils/session";
+import { Button, Form, Input, Modal, message } from "antd";
+import Link from "next/link";
+import { useState } from "react";
 import { useSnapshot } from "valtio";
 
-export const LoginOrRegist: React.FC<{ buttonClassName?: string }> = ({
+function extractApiError(error: any, fallback: string): string {
+  const msg = error?.response?.data?.error;
+  return typeof msg === "string" && msg.trim() ? msg : fallback;
+}
+
+export const LoginOrRegist: React.FC<{
+  buttonClassName?: string;
+  buttonType?: "primary" | "default" | "text" | "link";
+  loginLabel?: string;
+  logoutLabel?: string;
+  confirmLogout?: boolean;
+}> = ({
   buttonClassName,
+  buttonType = "primary",
+  loginLabel = "登录",
+  logoutLabel = "退出登录",
+  confirmLogout = false,
 }) => {
-  const { t } = useTranslation("user");
-  const state = useContext(StateContext);
-  const { user } = useSnapshot(state);
+  const { user } = useSnapshot(appStore);
   const [visible, setVisible] = useState(false);
+  const [logoutOpen, setLogoutOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const [validating, setValidating] = useState(false);
   const [form] = Form.useForm();
-  const onFinish = async (values: any) => {
+
+  const onFinish = async (values: { name: string; password: string }) => {
     try {
       setValidating(true);
-
-      const res = await api.post("/user/login", values);
-      state.user = pick(res, ["name", "id", "token"]);
-      apiState.authToken = res.token;
-      message.success(t("登录成功"));
-      localStorage.setItem("auth", JSON.stringify(res));
-
+      const res: any = await api.post("/user/login", {
+        name: values.name.trim(),
+        password: values.password,
+      });
+      await applyAuthSession({
+        id: res.id,
+        name: res.name,
+        token: res.token,
+      });
+      message.success("已登录");
+      form.resetFields();
       setVisible(false);
-    } catch (e) {
-      message.error(t("登录失败，请检查用户名或密码"));
+    } catch (error) {
+      message.error(extractApiError(error, "用户名或密码错误"));
     } finally {
       setValidating(false);
     }
   };
 
+  const performLogout = async () => {
+    try {
+      setLoggingOut(true);
+      await resetClientSession();
+      setLogoutOpen(false);
+    } finally {
+      setLoggingOut(false);
+    }
+  };
+
   return (
-    <div>
+    <>
       {user.name ? (
         <Button
           className={buttonClassName ?? "w-full"}
-          loading={validating}
-          type="primary"
+          loading={loggingOut}
+          type={buttonType}
           onClick={() => {
-            state.user = {};
-            apiState.authToken = "";
-            localStorage.removeItem("auth");
+            if (confirmLogout) setLogoutOpen(true);
+            else void performLogout();
           }}
         >
-          {t("登出")}
+          {logoutLabel}
         </Button>
       ) : (
         <Button
           className={buttonClassName ?? "w-full"}
           loading={validating}
-          type="primary"
+          type={buttonType}
           onClick={() => setVisible(true)}
         >
-          {t("登录")}
+          {loginLabel}
         </Button>
       )}
+
       <Modal
-        okButtonProps={{
-          loading: validating,
-        }}
-        okText={t("登录")}
+        okButtonProps={{ loading: validating }}
+        okText="登录"
+        cancelText="取消"
         onOk={() => {
-          form.validateFields().then((values) => {
-            onFinish(values);
-          });
+          form
+            .validateFields()
+            .then((values) => onFinish(values))
+            .catch(() => undefined);
         }}
         onCancel={() => setVisible(false)}
-        title={t("登录")}
+        title="登录"
         open={visible}
+        destroyOnClose
       >
-        <Form form={form} onFinish={onFinish}>
+        <Form
+          form={form}
+          layout="vertical"
+          onFinish={onFinish}
+          autoComplete="on"
+        >
           <Form.Item
-            labelCol={{ span: 4 }}
             name="name"
-            label={t("用户名")}
-            rules={[{ required: true }]}
+            label="用户名"
+            rules={[{ required: true, message: "请输入用户名" }]}
           >
-            <Input placeholder={t("用户名")}></Input>
+            <Input
+              placeholder="用户名"
+              autoComplete="username"
+              onPressEnter={() => form.submit()}
+            />
           </Form.Item>
           <Form.Item
-            labelCol={{ span: 4 }}
             name="password"
-            label={t("密码")}
-            rules={[{ required: true }]}
+            label="密码"
+            rules={[{ required: true, message: "请输入密码" }]}
           >
-            <Input.Password placeholder={t("密码")}></Input.Password>
+            <Input.Password
+              placeholder="密码"
+              autoComplete="current-password"
+              onPressEnter={() => form.submit()}
+            />
           </Form.Item>
+          <div className="flex items-center justify-end text-sm text-[#737373]">
+            <span>没有账号？</span>
+            <Link
+              href="/regist"
+              className="ml-1 text-[#1a1a1a] underline underline-offset-4"
+              onClick={() => setVisible(false)}
+            >
+              去注册
+            </Link>
+          </div>
         </Form>
-
-        <Alert
-          showIcon
-          type="warning"
-          message={
-            <div className="text-sm">
-              {t(
-                "多设备中最后一次编辑的数据将会覆盖云端。如果你不希望本机数据覆盖云端，请触发一次最新设备的数据更新，再进行登录。"
-              )}
-            </div>
-          }
-        />
       </Modal>
-    </div>
+
+      <Modal
+        title="退出登录"
+        open={logoutOpen}
+        confirmLoading={loggingOut}
+        okText="退出"
+        cancelText="取消"
+        onOk={() => void performLogout()}
+        onCancel={() => setLogoutOpen(false)}
+      >
+        <p className="text-sm text-[#737373]">仅清理本机缓存，云端记录保留。</p>
+      </Modal>
+    </>
   );
 };

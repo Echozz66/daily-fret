@@ -13,7 +13,7 @@ import { convertIntervalToAbc } from "@/utils/abcConverter";
 import MoaTone from "@/utils/MoaTone";
 import { getRandom } from "@/utils/number";
 import { Slider, Radio } from "antd";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { sample } from "lodash";
 import { useTranslation } from "react-i18next";
 import { useSnapshot } from "valtio";
@@ -80,9 +80,14 @@ export const Fretboard = () => {
       // 从 sample 抽取一个
       const safeCollection = [];
 
-      // 枚举所有可能的音程和八度组合
+      // 枚举所有可能的音程和连续八度范围
+      const [minOct = 0, maxOct = 0] = octaveRange;
       for (const distance of safeIntervals) {
-        for (const addOctave of octaveRange) {
+        for (
+          let addOctave = Math.min(minOct, maxOct);
+          addOctave <= Math.max(minOct, maxOct);
+          addOctave++
+        ) {
           const totalSpan = distance + addOctave * 12;
           const highInterval = rootInterval + totalSpan;
 
@@ -114,7 +119,14 @@ export const Fretboard = () => {
     // 如果不是从用户配置生成，走普通生成逻辑
     if (!genByUserRoot) {
       const distance = sample(safeIntervals);
-      state.current.addOctave = sample(state.octaveRange);
+      const [minOct = 0, maxOct = 0] = state.octaveRange;
+      state.current.addOctave =
+        minOct === maxOct
+          ? minOct
+          : Math.floor(
+              Math.random() * (Math.abs(maxOct - minOct) + 1) +
+                Math.min(minOct, maxOct)
+            );
       // 计算总跨度
       const totalSpan = distance + state.current.addOctave * 12;
 
@@ -149,9 +161,14 @@ export const Fretboard = () => {
     state.all += 1;
   };
 
+  const playTimerRef = useRef<number | null>(null);
   const [_, update] = useState({});
 
   const playOption = async (option) => {
+    if (playTimerRef.current !== null) {
+      window.clearTimeout(playTimerRef.current);
+      playTimerRef.current = null;
+    }
     if (!synthRef.current)
       synthRef.current = new MoaTone.Synth({
         preset: appStore.audioPreset["guitar"],
@@ -188,9 +205,9 @@ export const Fretboard = () => {
       MoaTone.Time.toSeconds("4n")
     );
 
-    setTimeout(
+    playTimerRef.current = window.setTimeout(
       () =>
-        synthRef.current.triggerAttackRelease(
+        synthRef.current?.triggerAttackRelease(
           targetNote,
           MoaTone.Time.toSeconds("4n")
         ),

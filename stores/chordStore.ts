@@ -1,6 +1,7 @@
 import { proxy, subscribe } from "valtio";
 import { subscribeKey } from "valtio/utils";
 import { v4 as uuid } from "uuid";
+import { cloneDeep } from "lodash";
 import { arrayMove } from "@dnd-kit/sortable";
 import { db } from "@/utils/indexedDB";
 import { appStore } from "./store";
@@ -36,7 +37,7 @@ export const chordStore = proxy<ChordState>({
   },
   arpeggioInterval: 0.1,
   favorites: DEFAULT_FAVORITES,
-  showFavorites: true,
+  showFavorites: false,
   selectedFavoriteIndex: null,
   editingFavoriteIndex: null,
   isEditMode: false,
@@ -129,8 +130,29 @@ export const chordActions = {
     } catch (error) {
       console.error("Failed to load chord data:", error);
     } finally {
-      subscibeAll();
+      staticRef.preSubscriptions = subscibeAll();
     }
+  },
+
+  reset() {
+    staticRef.preSubscriptions.forEach((unsubscribe) => unsubscribe());
+    staticRef.preSubscriptions = [];
+    chordStore.favorites.splice(
+      0,
+      chordStore.favorites.length,
+      ...cloneDeep(DEFAULT_FAVORITES)
+    );
+    chordStore.collections.splice(
+      0,
+      chordStore.collections.length,
+      ...(cloneDeep(DEFAULT_COLLECTIONS) as any)
+    );
+    chordStore.currentCollectionId = "fly-me-to-the-moon";
+    chordStore.selectedFavoriteIndex = null;
+    chordStore.editingFavoriteIndex = null;
+    chordStore.isEditMode = false;
+    chordStore.showFavorites = false;
+    chordStore.currentRootNote = null;
   },
 
   // 更新当前乐器数据

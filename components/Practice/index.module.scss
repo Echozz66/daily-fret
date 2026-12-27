@@ -15,27 +15,27 @@
     :global {
       .ant-radio-wrapper-checked,
       .ant-radio-button-wrapper-checked {
-        background-color: #f7f7f4;
-        border-color: #f54e00;
-        color: #f54e00;
+        background-color: #ffffff;
+        border-color: #1a1a1a;
+        color: #1a1a1a;
       }
     }
   }
 
   &--right:global(.ant-radio-button-wrapper),
   &--right:global(.ant-radio-wrapper) {
-    background-color: #26251e;
-    border-color: #26251e;
-    color: #f7f7f4;
+    background-color: #1a1a1a;
+    border-color: #1a1a1a;
+    color: #ffffff;
   }
 
   &--right {
     :global {
       .ant-radio-wrapper-checked,
       .ant-radio-button-wrapper-checked {
-        background-color: #26251e;
-        border-color: #26251e;
-        color: #f7f7f4;
+        background-color: #1a1a1a;
+        border-color: #1a1a1a;
+        color: #ffffff;
       }
     }
   }
@@ -132,18 +132,18 @@
 }
 
 .correct-status {
-  color: #6f6d66;
+  color: #737373;
   font-weight: 400;
 }
 
 .answer-status {
   margin-bottom: 12px;
-  color: #26251e;
+  color: #1a1a1a;
 }
 
 .answer-status-wrong {
   margin-bottom: 12px;
-  color: #f54e00;
+  color: #1a1a1a;
 }
 
 .settings-stack {

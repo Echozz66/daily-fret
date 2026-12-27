@@ -288,7 +288,7 @@ export const Harmony = () => {
   const playOption = async (chordType) => {
     if (!synthRef.current)
       synthRef.current = new MoaTone.Synth({
-        preset: "sine",
+        preset: appStore.audioPreset.piano,
       }).toDestination();
 
     const notes = getChordNotes(chordType);
@@ -344,7 +344,7 @@ export const Harmony = () => {
               );
           return (
             <div className="mb-3">
-              <div className="text-base text-[#26251e]">
+              <div className="text-base text-[#1a1a1a]">
                 {getChordName(correctAnswer)}
               </div>
               {showChordNotes && notes?.length > 0 && (

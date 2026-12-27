@@ -6,7 +6,7 @@ export const token = {
   colorBorder: "#ececec",
   colorText: "#1a1a1a",
   colorTextSecondary: "#737373",
-  colorError: "#1a1a1a",
+  colorError: "#9f3a2e",
   borderRadius: 12,
   borderRadiusLG: 16,
   fontFamily:

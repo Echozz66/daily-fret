@@ -1,66 +1,49 @@
-import jwt from "jsonwebtoken";
+function decodeJwtExp(token: string): number | null {
+  if (!token) return null;
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
 
-/**
- * 检查token是否即将过期
- * @param token JWT token
- * @param bufferMinutes 提前多少分钟判断为即将过期，默认5分钟
- * @returns boolean
- */
+  try {
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
+    const json =
+      typeof atob === "function"
+        ? decodeURIComponent(
+            atob(padded)
+              .split("")
+              .map((c) => "%" + c.charCodeAt(0).toString(16).padStart(2, "0"))
+              .join("")
+          )
+        : Buffer.from(padded, "base64").toString("utf8");
+    const payload = JSON.parse(json) as { exp?: unknown };
+    return typeof payload?.exp === "number" && Number.isFinite(payload.exp)
+      ? payload.exp
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 export const isTokenExpiringSoon = (
   token: string,
-  bufferMinutes: number = 60 * 24 * 2
+  bufferMinutes: number = 60 * 12
 ): boolean => {
-  if (!token) return true;
-
-  try {
-    const decoded = jwt.decode(token) as any;
-    if (!decoded || !decoded.exp) return true;
-
-    const now = Math.floor(Date.now() / 1000);
-    const bufferSeconds = bufferMinutes * 60;
-
-    return decoded.exp - now < bufferSeconds;
-  } catch (error) {
-    return true;
-  }
+  const exp = decodeJwtExp(token);
+  if (exp === null) return true;
+  const now = Math.floor(Date.now() / 1000);
+  return exp - now < bufferMinutes * 60;
 };
 
-/**
- * 检查token是否已过期
- * @param token JWT token
- * @returns boolean
- */
 export const isTokenExpired = (token: string): boolean => {
-  if (!token) return true;
-
-  try {
-    const decoded = jwt.decode(token) as any;
-    if (!decoded || !decoded.exp) return true;
-
-    const now = Math.floor(Date.now() / 1000);
-    return decoded.exp < now;
-  } catch (error) {
-    return true;
-  }
+  const exp = decodeJwtExp(token);
+  if (exp === null) return true;
+  const now = Math.floor(Date.now() / 1000);
+  return exp < now;
 };
 
-/**
- * 获取token的剩余有效时间（秒）
- * @param token JWT token
- * @returns number 剩余秒数，如果token无效返回0
- */
 export const getTokenRemainingTime = (token: string): number => {
-  if (!token) return 0;
-
-  try {
-    const decoded = jwt.decode(token) as any;
-    if (!decoded || !decoded.exp) return 0;
-
-    const now = Math.floor(Date.now() / 1000);
-    const remaining = decoded.exp - now;
-
-    return Math.max(0, remaining);
-  } catch (error) {
-    return 0;
-  }
+  const exp = decodeJwtExp(token);
+  if (exp === null) return 0;
+  const now = Math.floor(Date.now() / 1000);
+  return Math.max(0, exp - now);
 };

@@ -5,9 +5,17 @@ import { serverSideTranslations } from "next-i18next/serverSideTranslations";
 import { MetronomePanel } from "@/components/PracticeTools/MetronomePanel";
 import { TunerPanel } from "@/components/PracticeTools/TunerPanel";
 
+const LINKS = [
+  { href: "/guitar-practice", label: "吉他指板" },
+  { href: "/chord", label: "和弦图" },
+  { href: "/practice", label: "视唱练耳" },
+  { href: "/plan", label: "练习计划" },
+  { href: "/setting", label: "设置" },
+] as const;
+
 export default function ToolsPage() {
   return (
-    <div className="mx-auto max-w-5xl px-4 pb-8 pt-5 md:px-6 md:pt-8">
+    <div className="mx-auto max-w-5xl bg-white px-4 pb-10 pt-5 text-[#1a1a1a] md:px-6 md:pt-8">
       <Head>
         <title>节拍调音</title>
       </Head>
@@ -18,14 +26,16 @@ export default function ToolsPage() {
         <MetronomePanel />
         <TunerPanel />
       </div>
-      <div className="mt-12 border-t border-[#e6e5e0] pt-5">
-        <div className="flex flex-col gap-3 text-sm text-[#6f6d66]">
-          <Link href="/guitar-practice">吉他指板</Link>
-          <Link href="/chord">和弦图</Link>
-          <Link href="/practice">视唱练耳</Link>
-          <Link href="/plan">练习计划</Link>
-          <Link href="/setting">设置</Link>
-        </div>
+      <div className="mt-12 grid grid-cols-2 gap-2 border-0 border-t border-solid border-t-[#ececec] pt-6 md:grid-cols-5">
+        {LINKS.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            className="flex h-11 items-center justify-center rounded-2xl bg-[#f7f7f7] text-sm text-[#1a1a1a] transition-colors hover:bg-[#ececec]"
+          >
+            {item.label}
+          </Link>
+        ))}
       </div>
     </div>
   );

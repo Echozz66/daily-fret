@@ -114,7 +114,9 @@ export const Interval = () => {
 
   const playOption = async (intervalValue) => {
     if (!synthRef.current)
-      synthRef.current = new MoaTone.Synth().toDestination();
+      synthRef.current = new MoaTone.Synth({
+        preset: appStore.audioPreset.piano,
+      }).toDestination();
     const { notes } = state.current;
 
     // 兜底处理：确保 notes 数组有效
