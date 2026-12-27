@@ -373,7 +373,7 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
 
           {/* PWA Meta Tags */}
           <link rel="manifest" href="/manifest.json" />
-          <meta name="theme-color" content="#f7f7f4" />
+          <meta name="theme-color" content="#ffffff" />
           <meta name="apple-mobile-web-app-capable" content="yes" />
           <meta
             name="apple-mobile-web-app-status-bar-style"
@@ -412,8 +412,8 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
             top: 0,
             opacity: 0.9,
             left: 0,
-            backgroundColor: "#f7f7f4",
-            color: "#26251e",
+            backgroundColor: "#ffffff",
+            color: "#1a1a1a",
             display: loading ? "flex" : "none",
             alignItems: "center",
             justifyContent: "center",

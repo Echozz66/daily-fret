@@ -11,11 +11,11 @@
   );
   --adm-toast-top: calc(12px + env(safe-area-inset-top));
   --accent: #f54e00;
-  --ink: #26251e;
-  --muted: #6f6d66;
-  --line: #e6e5e0;
-  --paper: #f7f7f4;
-  --panel: #f2f1ed;
+  --ink: #1a1a1a;
+  --muted: #737373;
+  --line: #ececec;
+  --paper: #ffffff;
+  --panel: #f7f7f7;
   font-family:
     -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC",
     "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -118,16 +118,16 @@ $scroll-bar-w: 8px;
 body {
   @apply text-primary;
   margin: 0;
-  background: #f7f7f4;
-  color: #26251e;
+  background: #ffffff;
+  color: #1a1a1a;
 }
 
 .root {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: #f7f7f4;
-  color: #26251e;
+  background: #ffffff;
+  color: #1a1a1a;
 }
 
 .guitar-display,
@@ -150,8 +150,8 @@ body {
 
 .practice-surface {
   min-height: 100vh;
-  background: #f7f7f4;
-  color: #26251e;
+  background: #ffffff;
+  color: #1a1a1a;
   font-family:
     -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC",
     "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -161,30 +161,30 @@ body {
 .practice-surface h1,
 .practice-surface h2 {
   font-weight: 500;
-  color: #26251e;
+  color: #1a1a1a;
 }
 
 .practice-surface .ant-card {
-  background: #f2f1ed;
+  background: #f7f7f7;
   border: 0;
   box-shadow: none;
 }
 
 .practice-surface .ant-card-head {
   border-bottom: 0;
-  color: #26251e;
+  color: #1a1a1a;
 }
 
 .practice-surface .ant-tabs-card > .ant-tabs-nav .ant-tabs-tab {
-  background: #f2f1ed;
-  border-color: #e6e5e0;
+  background: #f7f7f7;
+  border-color: #ececec;
   border-radius: 999px;
-  color: #26251e;
+  color: #1a1a1a;
 }
 
 .practice-surface .ant-tabs-card > .ant-tabs-nav .ant-tabs-tab-active {
-  background: #26251e;
-  border-color: #26251e;
+  background: #1a1a1a;
+  border-color: #1a1a1a;
 }
 
 .practice-surface
@@ -192,7 +192,7 @@ body {
   > .ant-tabs-nav
   .ant-tabs-tab-active
   .ant-tabs-tab-btn {
-  color: #f7f7f4;
+  color: #ffffff;
 }
 
 .practice-surface .ant-btn {
@@ -210,8 +210,8 @@ body {
     to bottom,
     transparent 0,
     transparent 11px,
-    #e6e5e0 11px,
-    #e6e5e0 12px
+    #ececec 11px,
+    #ececec 12px
   );
 }
 
@@ -225,7 +225,7 @@ body {
 .practice-range::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 999px;
-  background: #e6e5e0;
+  background: #ececec;
 }
 
 .practice-range::-webkit-slider-thumb {
@@ -234,14 +234,14 @@ body {
   height: 12px;
   margin-top: -4px;
   border-radius: 999px;
-  background: #26251e;
+  background: #1a1a1a;
   border: 0;
 }
 
 .practice-range::-moz-range-track {
   height: 4px;
   border-radius: 999px;
-  background: #e6e5e0;
+  background: #ececec;
 }
 
 .practice-range::-moz-range-thumb {
@@ -249,13 +249,13 @@ body {
   height: 12px;
   border: 0;
   border-radius: 999px;
-  background: #26251e;
+  background: #1a1a1a;
 }
 
 .practice-surface .ant-menu,
 .practice-surface .ant-menu-horizontal {
   background: transparent;
-  color: #26251e;
+  color: #1a1a1a;
   border-bottom: 0;
 }
 
@@ -273,10 +273,10 @@ iframe {
 }
 
 a {
-  color: #26251e;
+  color: #1a1a1a;
   text-decoration: inherit;
   @apply transition-colors;
-  @apply hover:text-[#6f6d66];
+  @apply hover:text-[#737373];
   transition-duration: 0.2s;
 }
 
@@ -303,22 +303,22 @@ pre {
 .default-audio-preset-toast {
   .ant-message-notice-content {
     padding: 12px 16px;
-    background: #f7f7f4;
-    border: 1px solid #e6e5e0;
+    background: #ffffff;
+    border: 1px solid #ececec;
     border-radius: 16px;
-    color: #26251e;
+    color: #1a1a1a;
   }
 
   .anticon-loading {
-    color: #26251e !important;
+    color: #1a1a1a !important;
   }
 }
 
 .practice-surface .ant-btn-dangerous,
 .practice-surface .ant-btn-dangerous.ant-btn-primary {
-  color: #26251e;
-  background: #f7f7f4;
-  border-color: #e6e5e0;
+  color: #1a1a1a;
+  background: #ffffff;
+  border-color: #ececec;
 }
 
 .practice-surface .ant-slider.ant-slider-horizontal.ant-slider-with-marks {

@@ -20,9 +20,9 @@ import {
 const WEEK = ["一", "二", "三", "四", "五", "六", "日"];
 
 const TIER_STYLE = [
-  "border-0 bg-transparent text-[#a3a199]",
-  "border-[1.5px] border-solid border-[#d4d3cd] bg-white text-[#1c1c1a]",
-  "border-0 bg-[#1c1c1a] text-white",
+  "border-0 bg-transparent text-[#a1a1aa]",
+  "border border-solid border-[#e5e5e5] bg-[#f7f7f7] text-[#1a1a1a]",
+  "border-0 bg-[#1a1a1a] text-white",
 ] as const;
 
 function shiftMonth(month: string, delta: number) {
@@ -150,12 +150,12 @@ export default function Home() {
         <div>
           <div className="mb-5 flex items-start justify-between gap-3">
             <div>
-              <p className="text-sm text-[#8a8880]">{today}</p>
-              <h1 className="page-title text-[26px] tracking-tight text-[#26251e]">
+              <p className="text-sm text-[#9ca3af]">{today}</p>
+              <h1 className="page-title text-[26px] tracking-tight text-[#1a1a1a]">
                 打卡 {data?.days ?? 0} 天
               </h1>
             </div>
-            <Link href="/tools" className="pt-1 text-sm text-[#6f6d66]">
+            <Link href="/tools" className="pt-1 text-sm text-[#737373]">
               工具
             </Link>
           </div>
@@ -163,7 +163,7 @@ export default function Home() {
           <div className="mb-3 flex items-center justify-end gap-2">
             <button
               type="button"
-              className="h-8 rounded-full border border-[#e6e5e0] px-3 text-sm text-[#26251e]"
+              className="h-8 rounded-full border border-[#ececec] px-3 text-sm text-[#1a1a1a]"
               onClick={() => {
                 const next = shiftMonth(month, -1);
                 setMonth(next);
@@ -172,12 +172,12 @@ export default function Home() {
             >
               上月
             </button>
-            <span className="min-w-16 text-center font-mono text-sm text-[#8a8880]">
+            <span className="min-w-16 text-center font-mono text-sm text-[#9ca3af]">
               {month}
             </span>
             <button
               type="button"
-              className="h-8 rounded-full border border-[#e6e5e0] px-3 text-sm text-[#26251e] disabled:text-[#b0aea6]"
+              className="h-8 rounded-full border border-[#ececec] px-3 text-sm text-[#1a1a1a] disabled:text-[#a3a3a3]"
               disabled={month >= today.slice(0, 7)}
               onClick={() => {
                 const next = shiftMonth(month, 1);
@@ -189,11 +189,11 @@ export default function Home() {
             </button>
           </div>
 
-          <div className="grid grid-cols-7 gap-1.5">
+          <div className="grid grid-cols-7 gap-x-2 gap-y-2.5">
             {WEEK.map((label) => (
               <div
                 key={label}
-                className="py-1 text-center text-xs text-[#8a8880]"
+                className="py-1 text-center text-xs text-[#9ca3af]"
               >
                 {label}
               </div>
@@ -218,7 +218,7 @@ export default function Home() {
                   onClick={() => setSelected(date)}
                   className={`aspect-square w-full rounded-lg text-sm transition-colors ${TIER_STYLE[level]} ${
                     date === selected && level < 2
-                      ? "border-[1.5px] border-solid border-[#1c1c1a] text-[#1c1c1a]"
+                      ? "border border-solid border-[#1a1a1a] text-[#1a1a1a]"
                       : ""
                   } ${date > today ? "opacity-35" : ""}`}
                 >
@@ -229,24 +229,24 @@ export default function Home() {
           </div>
 
 
-          <div className="mt-5 border-t border-[#e6e5e0] pt-4">
-            <p className="text-sm text-[#26251e]">{selected.slice(5)}</p>
+          <div className="mt-5 border-t border-[#ececec] pt-4">
+            <p className="text-sm text-[#1a1a1a]">{selected.slice(5)}</p>
             {selectedCheckin ? (
               <>
-                <p className="mt-1 text-sm text-[#26251e]">
+                <p className="mt-1 text-sm text-[#1a1a1a]">
                   {summary.practiced.join(" · ") ||
                     (selectedRecordings.some((row) => row.kind === "video")
                       ? "上传过视频"
                       : "打开过网站")}
                 </p>
                 {summary.videoMinutes > 0 && (
-                  <p className="mt-1 text-xs text-[#8a8880]">
+                  <p className="mt-1 text-xs text-[#9ca3af]">
                     录像 {summary.videoMinutes} 分钟
                   </p>
                 )}
               </>
             ) : (
-              <p className="mt-1 text-sm text-[#b0aea6]">这天没打开过</p>
+              <p className="mt-1 text-sm text-[#a3a3a3]">这天没打开过</p>
             )}
           </div>
 
@@ -267,7 +267,7 @@ export default function Home() {
                 value={note}
                 maxLength={200}
                 placeholder="备注"
-                className="h-10 flex-1 rounded-full border border-[#e6e5e0] bg-[#f2f1ed] px-3 text-sm text-[#26251e] outline-none"
+                className="h-10 flex-1 rounded-full border border-[#ececec] bg-[#f7f7f7] px-3 text-sm text-[#1a1a1a] outline-none"
                 onChange={(event) => setNote(event.target.value)}
                 onKeyDown={(event) => {
                   if (event.key === "Enter") void saveNote();
@@ -275,7 +275,7 @@ export default function Home() {
               />
               <button
                 type="button"
-                className="h-10 rounded-full border border-[#e6e5e0] px-3 text-sm text-[#26251e]"
+                className="h-10 rounded-full border border-[#ececec] px-3 text-sm text-[#1a1a1a]"
                 onClick={() => void saveNote()}
               >
                 保存
@@ -285,11 +285,11 @@ export default function Home() {
 
           <nav
             aria-label="底部工具栏"
-            className="fixed bottom-0 left-0 right-0 z-20 grid h-16 grid-cols-3 items-center border-t border-[#e6e5e0] bg-[#f7f7f4]/95 px-3 pb-1 backdrop-blur md:hidden"
+            className="fixed bottom-0 left-0 right-0 z-20 grid h-16 grid-cols-3 items-center border-t border-[#ececec] bg-white/95 px-3 pb-1 backdrop-blur md:hidden"
           >
             <Link
               href="/record"
-              className="flex flex-col items-center justify-center gap-0.5 text-[#1c1c1a]"
+              className="flex flex-col items-center justify-center gap-0.5 text-[#1a1a1a]"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -305,7 +305,7 @@ export default function Home() {
             </Link>
             <Link
               href="/metronome"
-              className="flex flex-col items-center justify-center gap-0.5 text-[#6f6d66]"
+              className="flex flex-col items-center justify-center gap-0.5 text-[#737373]"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -323,7 +323,7 @@ export default function Home() {
             </Link>
             <Link
               href="/tuner"
-              className="flex flex-col items-center justify-center gap-0.5 text-[#6f6d66]"
+              className="flex flex-col items-center justify-center gap-0.5 text-[#737373]"
             >
               <svg
                 viewBox="0 0 24 24"

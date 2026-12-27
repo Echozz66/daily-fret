@@ -32,7 +32,7 @@ export const Header: React.FC = () => {
     if (!isInit || syncing) {
       return "w-2 h-2 bg-[#f54e00] rounded-full transition duration-300";
     }
-    return "w-2 h-2 bg-[#26251e] rounded-full transition-all duration-300";
+    return "w-2 h-2 bg-[#1a1a1a] rounded-full transition-all duration-300";
   };
 
   const getStatusTitle = () => {
@@ -54,7 +54,7 @@ export const Header: React.FC = () => {
 
   return (
     <header
-      className="fixed top-0 z-30 w-full overflow-hidden border-0 border-b border-solid border-b-[#e6e5e0] bg-[#f7f7f4] text-[#26251e]"
+      className="fixed top-0 z-30 w-full overflow-hidden border-0 border-b border-solid border-b-[#ececec] bg-[#ffffff] text-[#1a1a1a]"
       style={{
         height: "var(--app-header-offset)",
         paddingTop: "var(--safe-area-inset-top, 0px)",
@@ -68,16 +68,16 @@ export const Header: React.FC = () => {
       >
         <Link
           href="/"
-          className="page-title hidden text-base text-[#26251e] md:inline"
+          className="page-title hidden text-base text-[#1a1a1a] md:inline"
         >
           Daily Fret
         </Link>
-        <p className="page-title m-0 text-base text-[#26251e] md:hidden">
+        <p className="page-title m-0 text-base text-[#1a1a1a] md:hidden">
           {router.pathname === "/" ? "Daily Fret" : pageTitle}
         </p>
         <Space align="center">
           {router.pathname !== "/" && (
-            <Link href="/" className="text-sm text-[#26251e] md:hidden">
+            <Link href="/" className="text-sm text-[#1a1a1a] md:hidden">
               首页
             </Link>
           )}
@@ -88,7 +88,7 @@ export const Header: React.FC = () => {
                 href={item.href}
                 className={`text-sm ${
                   router.pathname === item.href
-                    ? "text-[#26251e]"
+                    ? "text-[#1a1a1a]"
                     : "text-[#6f6d66]"
                 }`}
               >
