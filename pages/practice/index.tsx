@@ -14,11 +14,9 @@ import { Beat } from "@/components/Practice/Beat";
 import { RandomRhythm } from "@/components/Practice/RandomRhythm";
 import { StaffNote } from "@/components/Practice/StaffNote";
 import { ChordProgression } from "@/components/Practice/ChordProgression";
-import { useIsMobile } from "@/hooks/useIsMobile";
 
 const Practice = () => {
   const { t } = useTranslation("practice");
-  const mobile = useIsMobile();
   const [activeKey, setActiveKey] = useState("harmony");
 
   const setMod = (v) => {
@@ -34,16 +32,15 @@ const Practice = () => {
   }, []);
 
   return (
-    <div className={classNames("px-4 pt-4 md:px-8 md:pt-8", styles.practice)}>
+    <div className={classNames("px-4 pt-3 md:px-8 md:pt-4", styles.practice)}>
       <Head>
         <title>{t("视唱练耳")}</title>
       </Head>
-      <h1 className="page-title mb-4 hidden text-3xl md:block">
+      <h1 className="page-title mb-3 hidden text-2xl md:block">
         {t("视唱练耳")}
       </h1>
       <Tabs
         type="card"
-        centered={!mobile}
         onChange={setMod}
         activeKey={activeKey}
         items={[

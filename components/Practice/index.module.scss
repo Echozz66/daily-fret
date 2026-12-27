@@ -15,27 +15,27 @@
     :global {
       .ant-radio-wrapper-checked,
       .ant-radio-button-wrapper-checked {
-        background-color: #f7f7f4;
-        border-color: #f54e00;
-        color: #f54e00;
+        background-color: #fff5f5;
+        border-color: #e5484d;
+        color: #e5484d;
       }
     }
   }
 
   &--right:global(.ant-radio-button-wrapper),
   &--right:global(.ant-radio-wrapper) {
-    background-color: #26251e;
-    border-color: #26251e;
-    color: #f7f7f4;
+    background-color: #f0fdf4;
+    border-color: #16a34a;
+    color: #16a34a;
   }
 
   &--right {
     :global {
       .ant-radio-wrapper-checked,
       .ant-radio-button-wrapper-checked {
-        background-color: #26251e;
-        border-color: #26251e;
-        color: #f7f7f4;
+        background-color: #f0fdf4;
+        border-color: #16a34a;
+        color: #16a34a;
       }
     }
   }
@@ -102,26 +102,26 @@
 .practice-single {
   margin: 0 auto;
   width: 100%;
-  padding: 0 4px 112px;
+  padding: 0 4px;
   @media (min-width: 768px) {
     width: 800px;
-    padding: 0 0 80px;
+    padding: 0;
   }
 }
 
 .practice-settings,
 .practice-settings-modal {
-  margin: 0 0 20px;
-  padding: 4px 4px 8px;
+  margin: 0 0 8px;
+  padding: 2px 4px 4px;
 
   :global {
     .ant-slider.ant-slider-horizontal.ant-slider-with-marks {
-      margin-bottom: 28px;
+      margin-bottom: 12px;
       padding-bottom: 4px;
     }
 
     .ant-slider-horizontal.ant-slider-with-marks .ant-slider-mark {
-      top: 22px;
+      top: 18px;
     }
   }
 }
@@ -137,12 +137,12 @@
 }
 
 .answer-status {
-  margin-bottom: 12px;
+  margin-bottom: 6px;
   color: #26251e;
 }
 
 .answer-status-wrong {
-  margin-bottom: 12px;
+  margin-bottom: 6px;
   color: #f54e00;
 }
 

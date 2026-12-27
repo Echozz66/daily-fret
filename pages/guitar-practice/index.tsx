@@ -29,7 +29,7 @@ const Practice = () => {
   return (
     <div
       className={classNames(
-        "overflow-x-hidden px-4 pb-24 pt-4 md:px-8 md:pb-20 md:pt-8",
+        "overflow-x-hidden px-4 pt-3 md:px-8 md:pt-4",
         styles.practice
       )}
     >

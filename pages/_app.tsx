@@ -6,7 +6,12 @@ import "../theme/global.scss";
 import type { AppProps } from "next/app";
 import { Button, ConfigProvider, Divider, theme } from "antd";
 import { token } from "../theme/token";
-import { Header } from "@/components/Header";
+import { AppNav } from "@/components/MobileBottomBar";
+import { RecorderContext } from "@/components/RecorderContext";
+import { MetronomeContext } from "@/components/MetronomeContext";
+import { useMetronome } from "@/hooks/useMetronome";
+import { PracticeRecorder } from "@/components/PracticeCheckin/PracticeRecorder";
+import { recordingActions, recordingSession } from "@/stores/recordingSession";
 // Mooner 入口暂关，组件与接口保留，后续接入 AI 时再打开
 // import { UniversalSearchFloat } from "@/components/UniversalSearchFloat";
 import { createContext, useEffect, useState, useRef } from "react";
@@ -75,6 +80,33 @@ type AppPropsWithLayout = AppProps & {
 function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
   const isHome = router.route === "/";
   const mobile = useIsMobile();
+  const metro = useMetronome(80);
+  const [recorderOpen, setRecorderOpen] = useState(false);
+  const closeRecorder = () => {
+    setRecorderOpen(false);
+    const phase = recordingSession.phase;
+    if (phase === "ready" || phase === "starting") {
+      recordingActions.teardown();
+    } else if (phase === "preview" || phase === "uploading") {
+      recordingActions.releaseStream();
+    }
+  };
+  const toggleRecorder = () =>
+    recorderOpen ? closeRecorder() : setRecorderOpen(true);
+  useEffect(() => {
+    if (
+      typeof navigator !== "undefined" &&
+      navigator.serviceWorker &&
+      /^(127\.0\.0\.1|localhost)(?::|$)/.test(window.location.host)
+    ) {
+      navigator.serviceWorker
+        .getRegistrations()
+        .then((registrations) =>
+          registrations.forEach((registration) => registration.unregister())
+        )
+        .catch(() => undefined);
+    }
+  }, []);
   const practiceRoute = [
     "/",
     "/tools",
@@ -342,6 +374,8 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
   };
 
   return (
+    <MetronomeContext.Provider value={metro}>
+    <RecorderContext.Provider value={{ open: recorderOpen }}>
     <ConfigProvider
       theme={{ token, hashed: false }}
       locale={antdLocale}
@@ -357,18 +391,6 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
           <meta
             name="description"
             content="练琴打卡：视唱练耳、吉他指板、和弦图、节拍调音和练习记录。"
-          />
-
-          {/* Google Fonts */}
-          <link rel="preconnect" href="https://fonts.googleapis.com" />
-          <link
-            rel="preconnect"
-            href="https://fonts.gstatic.com"
-            crossOrigin=""
-          />
-          <link
-            href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@500;600&display=swap"
-            rel="stylesheet"
           />
 
           {/* PWA Meta Tags */}
@@ -422,34 +444,56 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
         >
           加载中
         </div>
+        {recorderOpen && (
+          <section className="drawer-from-left fixed bottom-0 left-0 right-0 top-[var(--app-header-offset)] z-20 overflow-y-auto bg-white md:right-auto md:w-[calc(100%-360px)]">
+            <PracticeRecorder
+              open
+              compact
+              showMetronome={false}
+              onClose={closeRecorder}
+              onUploaded={closeRecorder}
+            />
+          </section>
+        )}
+        {metro.playing && router.pathname !== "/metronome" && !recorderOpen && (
+          <button
+            type="button"
+            onClick={metro.toggle}
+            aria-label="停止节拍器"
+            className="fixed bottom-6 left-6 z-30 flex h-10 items-center gap-2 rounded-full border border-[#ececec] bg-white px-4 text-xs text-[#1a1a1a] shadow-[0_2px_12px_rgba(0,0,0,0.06)]"
+          >
+            <span className="h-2 w-2 rounded-full bg-[#1a1a1a]" />
+            <span className="tabular-nums">{metro.bpm}</span>
+            <span>停止</span>
+          </button>
+        )}
         <div
-          className="root practice-surface"
-          style={
-            {
-              // height: checkPWA() ? "100vh" : "",
-              // overflowY: "auto",
-              // overscrollBehavior: "none",
-            }
+          className={
+            recorderOpen
+              ? "md:ml-auto md:w-[360px] md:border-l md:border-[#ececec]"
+              : ""
           }
         >
-          <Header />
-          <div
-            style={{
-              height: "var(--app-header-offset)",
-            }}
-          ></div>
-          <RecordingFloat />
-          {Component.getLayout ? (
-            Component.getLayout(
-              <Component key={router.asPath} {...pageProps} />
-            )
-          ) : (
-            <Component key={router.asPath} {...pageProps} />
-          )}
-          {/* <UniversalSearchFloat /> */}
-          {!practiceRoute && !mobile && <GlobalShare />}
-          {!practiceRoute && !mobile && <GlobalPiano />}
-          <Footer dark />
+          <div className="root practice-surface">
+            <div style={{ height: "var(--app-header-offset)" }} />
+            <div className="h-10 md:hidden" />
+            <RecordingFloat />
+            <main className="app-shell-main">
+              {Component.getLayout ? (
+                Component.getLayout(<Component {...pageProps} />)
+              ) : (
+                <Component {...pageProps} />
+              )}
+            </main>
+            {/* <UniversalSearchFloat /> */}
+            {!practiceRoute && !mobile && <GlobalShare />}
+            {!practiceRoute && !mobile && <GlobalPiano />}
+            {!practiceRoute && <Footer dark />}
+            <AppNav
+              recorderOpen={recorderOpen}
+              onToggleRecorder={toggleRecorder}
+            />
+          </div>
         </div>
 
         {/* iOS音频重新激活蒙层 */}
@@ -486,6 +530,8 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
         )}
       </StateContext.Provider>
     </ConfigProvider>
+    </RecorderContext.Provider>
+    </MetronomeContext.Provider>
   );
 }
 

@@ -7,8 +7,8 @@ export const token = {
   colorText: "#1a1a1a",
   colorTextSecondary: "#737373",
   colorError: "#1a1a1a",
-  borderRadius: 12,
-  borderRadiusLG: 16,
+  borderRadius: 10,
+  borderRadiusLG: 14,
   fontFamily:
     '-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif',
 };

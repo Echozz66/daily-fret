@@ -8,7 +8,6 @@ import { useSnapshot } from "valtio";
 import { appStore } from "@/stores/store";
 import { LoginGate } from "@/components/LoginGate";
 import { RecordingPlayer } from "@/components/PracticeCheckin/RecordingPlayer";
-import { MobileBottomBar } from "@/components/MobileBottomBar";
 import { localDateStr } from "@/utils/practiceDate";
 import { practiceGet, practicePost } from "@/utils/practiceApi";
 import type { DayActivity } from "@/utils/practiceSummary";
@@ -243,7 +242,7 @@ export default function Home() {
   );
 
   return (
-    <div className="mx-auto w-full max-w-[480px] bg-white px-6 pb-24 pt-[18px] text-[#1a1a1a] md:pb-10">
+    <div className="mx-auto w-full max-w-[480px] bg-white px-6 pt-[18px] text-[#1a1a1a] md:max-w-[760px] md:pt-10">
       <Head>
         <title>Daily Fret</title>
       </Head>
@@ -320,7 +319,7 @@ export default function Home() {
               <Link
                 key={mod.label}
                 href={mod.href}
-                className="flex h-[86px] flex-col items-center justify-center gap-1.5 rounded-[14px] bg-[#f7f7f7] text-[15px] font-medium text-[#1a1a1a] hover:text-[#1a1a1a]"
+                className="flex h-[86px] flex-col items-center justify-center gap-1.5 rounded-[14px] border border-[#e5e5e5] text-[15px] font-medium text-[#1a1a1a] transition-colors duration-150 hover:border-[#1a1a1a] hover:bg-[#f7f7f7]"
               >
                 <span className="flex h-9 items-center justify-center">
                   {mod.icon}
@@ -351,7 +350,6 @@ export default function Home() {
             </div>
           )}
 
-          <MobileBottomBar />
         </div>
       )}
     </div>

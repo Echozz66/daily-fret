@@ -2,56 +2,57 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 export const MIN_BPM = 30;
 export const MAX_BPM = 240;
+export type BeatsPerBar = 2 | 3 | 4 | 6;
 
-const BPM_KEY = "metro-bpm";
-const VOLUME_KEY = "metro-volume";
-const TAP_RESET_MS = 2000;
-const TAP_WINDOW = 8;
+const KEYS = {
+  bpm: "metro-bpm",
+  beats: "metro-beats",
+};
 
-function loadNumber(key: string): number | null {
+function load(key: string): string | null {
   try {
-    const stored = localStorage.getItem(key);
-    if (stored === null) return null;
-    const value = Number(stored);
-    return Number.isFinite(value) ? value : null;
+    return localStorage.getItem(key);
   } catch {
     return null;
   }
 }
 
-function saveNumber(key: string, value: number) {
+function save(key: string, value: string) {
   try {
-    localStorage.setItem(key, String(value));
+    localStorage.setItem(key, value);
   } catch {
     // Private mode can refuse writes.
   }
 }
 
+function loadNumber(key: string, fallback: number, min: number, max: number) {
+  const stored = load(key);
+  if (stored === null) return fallback;
+  const value = Number(stored);
+  if (!Number.isFinite(value)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(value)));
+}
+
 export function useMetronome(initialBpm = 80) {
   const [bpm, setBpmState] = useState(initialBpm);
   const [playing, setPlaying] = useState(false);
-  const [tick, setTick] = useState(0);
-  const [volume, setVolumeState] = useState(30);
+  const [tick, setTick] = useState(-1);
+  const [beats, setBeatsState] = useState<BeatsPerBar>(4);
 
   const ctxRef = useRef<AudioContext | null>(null);
   const timerRef = useRef<number | null>(null);
   const nextTimeRef = useRef(0);
-  const bpmRef = useRef(bpm);
-  const volumeRef = useRef(volume);
-  const tapsRef = useRef<number[]>([]);
-  bpmRef.current = bpm;
-  volumeRef.current = volume;
+  const beatRef = useRef(0);
+  const settingsRef = useRef({ bpm, beats });
+  settingsRef.current = { bpm, beats };
 
   useEffect(() => {
-    const storedBpm = loadNumber(BPM_KEY);
-    const storedVolume = loadNumber(VOLUME_KEY);
-    if (storedBpm !== null) {
-      setBpmState(Math.min(MAX_BPM, Math.max(MIN_BPM, Math.round(storedBpm))));
-    }
-    if (storedVolume !== null) {
-      setVolumeState(Math.min(100, Math.max(0, Math.round(storedVolume))));
-    }
-  }, []);
+    setBpmState(loadNumber(KEYS.bpm, initialBpm, MIN_BPM, MAX_BPM));
+    const storedBeats = loadNumber(KEYS.beats, 4, 2, 6);
+    setBeatsState(
+      storedBeats === 6 ? 6 : ((Math.min(4, storedBeats) as 2 | 3 | 4))
+    );
+  }, [initialBpm]);
 
   const stop = useCallback(() => {
     if (timerRef.current !== null) {
@@ -62,6 +63,8 @@ export function useMetronome(initialBpm = 80) {
       ctxRef.current.close().catch(() => undefined);
       ctxRef.current = null;
     }
+    beatRef.current = 0;
+    setTick(-1);
     setPlaying(false);
   }, []);
 
@@ -71,16 +74,17 @@ export function useMetronome(initialBpm = 80) {
     const ctx = new AudioContext();
     ctxRef.current = ctx;
     nextTimeRef.current = ctx.currentTime + 0.05;
+    beatRef.current = 0;
 
-    const click = (time: number) => {
-      const peak = (volumeRef.current / 100) * 0.4;
+    const click = (time: number, peak: number, downbeat: boolean) => {
       const delay = Math.max(0, (time - ctx.currentTime) * 1000);
-      window.setTimeout(() => setTick((value) => value + 1), delay);
+      const beatIndex = beatRef.current;
+      window.setTimeout(() => setTick(beatIndex), delay);
       if (peak <= 0) return;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = "sine";
-      osc.frequency.value = 1000;
+      osc.frequency.value = downbeat ? 1320 : 1000;
       gain.gain.setValueAtTime(peak, time);
       gain.gain.exponentialRampToValueAtTime(0.001, time + 0.03);
       osc.connect(gain).connect(ctx.destination);
@@ -89,9 +93,12 @@ export function useMetronome(initialBpm = 80) {
     };
 
     timerRef.current = window.setInterval(() => {
+      const current = settingsRef.current;
+      const peak = 0.12;
       while (nextTimeRef.current < ctx.currentTime + 0.1) {
-        click(nextTimeRef.current);
-        nextTimeRef.current += 60 / bpmRef.current;
+        click(nextTimeRef.current, peak, beatRef.current === 0);
+        nextTimeRef.current += 60 / current.bpm;
+        beatRef.current = (beatRef.current + 1) % current.beats;
       }
     }, 25);
     setPlaying(true);
@@ -100,13 +107,14 @@ export function useMetronome(initialBpm = 80) {
   const setBpm = useCallback((value: number) => {
     const clamped = Math.min(MAX_BPM, Math.max(MIN_BPM, Math.round(value)));
     setBpmState(clamped);
-    saveNumber(BPM_KEY, clamped);
+    save(KEYS.bpm, String(clamped));
   }, []);
 
-  const setVolume = useCallback((value: number) => {
-    const clamped = Math.min(100, Math.max(0, Math.round(value)));
-    setVolumeState(clamped);
-    saveNumber(VOLUME_KEY, clamped);
+  const setBeats = useCallback((value: BeatsPerBar) => {
+    setBeatsState(value);
+    save(KEYS.beats, String(value));
+    beatRef.current = 0;
+    setTick(-1);
   }, []);
 
   const toggle = useCallback(() => {
@@ -114,33 +122,15 @@ export function useMetronome(initialBpm = 80) {
     else start();
   }, [playing, start, stop]);
 
-  const tap = useCallback(() => {
-    const now = performance.now();
-    const taps = tapsRef.current;
-    const last = taps[taps.length - 1];
-    if (last !== undefined && now - last > TAP_RESET_MS) {
-      taps.length = 0;
-    }
-    taps.push(now);
-    if (taps.length > TAP_WINDOW) taps.shift();
-    if (taps.length < 2) return;
-    let sum = 0;
-    for (let i = 1; i < taps.length; i++) sum += taps[i] - taps[i - 1];
-    const avg = sum / (taps.length - 1);
-    if (avg <= 0) return;
-    setBpm(60000 / avg);
-  }, [setBpm]);
-
   return {
     bpm,
     setBpm,
     playing,
     tick,
-    volume,
-    setVolume,
+    beats,
+    setBeats,
     start,
     stop,
     toggle,
-    tap,
   };
 }

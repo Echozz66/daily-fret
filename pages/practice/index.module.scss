@@ -1,10 +1,4 @@
 .practice {
-  padding-bottom: 120px;
-
-  @media (min-width: 768px) {
-    padding-bottom: 88px;
-  }
-
   @media (max-width: 767px) {
     overflow-x: hidden;
 

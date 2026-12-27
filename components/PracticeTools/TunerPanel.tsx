@@ -1,4 +1,3 @@
-import { Button } from "antd";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { playGuitarNote } from "@/utils/guitarTone";
 import { detectPitch } from "@/utils/pitchDetect";
@@ -56,11 +55,13 @@ function freqToReading(freq: number): Reading {
   };
 }
 
-const CLARITY_GATE = 0.6;
-const HISTORY_SIZE = 5;
-const READING_HOLD_MS = 300;
-// 调音器 10Hz 刷新足够，把主线程让给指针渲染
-const DETECT_INTERVAL_MS = 100;
+const CLARITY_GATE = 0.35;
+const HISTORY_SIZE = 7;
+const READING_HOLD_MS = 220;
+// 25Hz 刷新，保证拨弦后读数即时跟上
+const DETECT_INTERVAL_MS = 40;
+// 显示节流，避免指针和读数高频抖动
+const UI_INTERVAL_MS = 120;
 
 function median(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
@@ -70,6 +71,7 @@ function median(values: number[]): number {
 export function TunerPanel({ hideTitle = false }: { hideTitle?: boolean }) {
   const [status, setStatus] = useState<Status>("starting");
   const [reading, setReading] = useState<Reading | null>(null);
+  const [level, setLevel] = useState(0);
   const streamRef = useRef<MediaStream | null>(null);
   const ctxRef = useRef<AudioContext | null>(null);
   const rafRef = useRef(0);
@@ -77,6 +79,9 @@ export function TunerPanel({ hideTitle = false }: { hideTitle?: boolean }) {
   const historyRef = useRef<number[]>([]);
   const lastValidAtRef = useRef(0);
   const lastDetectAtRef = useRef(0);
+  const lastUiAtRef = useRef(0);
+  const levelRef = useRef(0);
+  const readingRef = useRef<Reading | null>(null);
 
   const stop = useCallback(() => {
     cancelledRef.current = true;
@@ -103,15 +108,17 @@ export function TunerPanel({ hideTitle = false }: { hideTitle?: boolean }) {
         },
       });
       if (cancelledRef.current) {
-        // 等权限期间组件已卸载，立即放掉到手的麦克风
         stream.getTracks().forEach((track) => track.stop());
         return;
       }
-      // 参考音按钮可能已建过 AudioContext，先关掉旧的避免累积
       ctxRef.current?.close().catch(() => undefined);
       streamRef.current = stream;
       historyRef.current = [];
       lastValidAtRef.current = 0;
+      lastUiAtRef.current = 0;
+      levelRef.current = 0;
+      readingRef.current = null;
+      setLevel(0);
       const ctx = new AudioContext();
       ctxRef.current = ctx;
       const source = ctx.createMediaStreamSource(stream);
@@ -124,16 +131,31 @@ export function TunerPanel({ hideTitle = false }: { hideTitle?: boolean }) {
         if (now - lastDetectAtRef.current >= DETECT_INTERVAL_MS) {
           lastDetectAtRef.current = now;
           analyser.getFloatTimeDomainData(buf);
+          let sum = 0;
+          for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+          const instant = Math.min(1, Math.sqrt(sum / buf.length) * 12);
+          levelRef.current = levelRef.current * 0.75 + instant * 0.25;
           const pitch = detectPitch(buf, ctx.sampleRate);
           if (pitch && pitch.clarity >= CLARITY_GATE) {
             const history = historyRef.current;
             history.push(pitch.freq);
             if (history.length > HISTORY_SIZE) history.shift();
             lastValidAtRef.current = now;
-            setReading(freqToReading(median(history)));
+            const next = freqToReading(median(history));
+            const prev = readingRef.current;
+            if (prev?.note === next.note) {
+              next.cents = Math.round(prev.cents * 0.5 + next.cents * 0.5);
+            }
+            readingRef.current = next;
           } else if (now - lastValidAtRef.current > READING_HOLD_MS) {
             historyRef.current = [];
+            readingRef.current = null;
             setReading(null);
+          }
+          if (now - lastUiAtRef.current >= UI_INTERVAL_MS) {
+            lastUiAtRef.current = now;
+            setLevel(levelRef.current);
+            if (readingRef.current) setReading(readingRef.current);
           }
         }
         rafRef.current = requestAnimationFrame(loop);
@@ -156,107 +178,108 @@ export function TunerPanel({ hideTitle = false }: { hideTitle?: boolean }) {
   }, [start, stop]);
 
   const cents = reading?.cents ?? 0;
-  const inTune = reading !== null && Math.abs(cents) <= 5;
 
   return (
-    <section className="flex flex-col items-center">
-      {!hideTitle && (
-        <h2 className="page-title mb-5 text-xl md:mb-6 md:text-2xl">调音器</h2>
-      )}
-      {status === "starting" && (
-        <p className="py-10 text-center font-mono text-[#737373]">···</p>
-      )}
-      {status === "denied" && (
-        <div className="mb-4 text-center">
-          <Button className="h-11" onClick={start}>
-            重试
-          </Button>
-        </div>
-      )}
-      {status === "unsupported" && (
-        <p className="mb-4 text-center text-[#737373]">无麦克风</p>
-      )}
-      {(status === "listening" ||
-        status === "denied" ||
-        status === "unsupported") && (
-        <div className="w-full max-w-sm space-y-6">
-          {status === "listening" && (
-            <>
-              <div className="min-h-28 py-4 text-center">
-                {reading ? (
-                  <p
-                    className={`font-mono text-7xl font-normal md:text-8xl ${
-                      inTune ? "text-[#1a1a1a]" : "text-[#1a1a1a]"
-                    }`}
-                  >
-                    {reading.name}
-                    <span className="align-super text-2xl">
-                      {reading.note.replace(reading.name, "")}
-                    </span>
-                  </p>
-                ) : (
-                  <p className="pt-6 font-mono text-5xl text-[#d1d5db]">—</p>
-                )}
-                {reading?.stringLabel && (
-                  <p className="mt-2 text-sm text-[#737373]">
-                    {reading.stringLabel}
-                  </p>
-                )}
-              </div>
-              <div className="relative h-10 rounded-full border border-solid border-[#e5e5e5] bg-[#f7f7f7]">
-                <span className="absolute bottom-0 top-0 left-1/2 w-px bg-[#1a1a1a]" />
-                <span
-                  className={`absolute bottom-2 top-2 w-1 -translate-x-1/2 rounded-full ${
-                    reading
-                      ? inTune
-                        ? "bg-[#1a1a1a]"
-                        : "bg-[#1a1a1a]"
-                      : "bg-[#d1d5db]"
-                  }`}
-                  style={{ left: `${((cents + 50) / 100) * 100}%` }}
-                />
-              </div>
-              <div className="flex justify-between px-1 font-mono text-xs text-[#737373]">
-                <span>♭</span>
-                <span className="tabular-nums">
-                  {reading
-                    ? `${cents > 0 ? "+" : ""}${Math.round(cents)}`
-                    : "0"}
+    <section className="w-full">
+      {!hideTitle && <h2 className="page-title mb-6 text-2xl">调音器</h2>}
+
+      <div className="border-b border-[#e5e5e5]" />
+
+      <div className="flex h-32 items-end justify-between">
+        <div className="flex h-full flex-col justify-end">
+          <div className="flex h-20 items-end">
+            {reading ? (
+              <p className="font-mono text-7xl leading-none tabular-nums text-[#1a1a1a] md:text-8xl">
+                {reading.name}
+                <span className="align-super text-2xl">
+                  {reading.note.replace(reading.name, "")}
                 </span>
-                <span>♯</span>
-              </div>
-            </>
-          )}
-          <div className="grid grid-cols-3 gap-2 md:grid-cols-6">
-            {OPEN_STRINGS.map(([label, note, midi]) => (
-              <button
-                key={note}
-                type="button"
-                className={`min-h-14 rounded-2xl border border-solid px-1 py-2 text-center ${
-                  reading?.note === note
-                    ? "border-[#1a1a1a] bg-[#1a1a1a] text-[#f7f7f7]"
-                    : "border-[#e5e5e5] bg-[#f7f7f7] text-[#1a1a1a]"
-                }`}
-                onClick={() => {
-                  const ctx = ctxRef.current ?? new AudioContext();
-                  ctxRef.current = ctx;
-                  if (ctx.state === "suspended") void ctx.resume();
-                  void playGuitarNote(ctx, midi);
-                }}
-              >
-                <p
-                  className={`text-xs ${
-                    reading?.note === note ? "text-[#f7f7f7]" : "text-[#737373]"
-                  }`}
-                >
-                  {label}
-                </p>
-                <p className="font-mono text-base">{note}</p>
-              </button>
-            ))}
+              </p>
+            ) : (
+              <p className="font-mono text-6xl leading-none text-[#d4d4d4]">—</p>
+            )}
           </div>
+          <p className="mt-2 h-4 text-xs tracking-widest text-[#737373]">
+            {reading?.stringLabel ?? ""}
+          </p>
         </div>
-      )}
+        <span className="font-mono text-lg tabular-nums text-[#1a1a1a]">
+          {reading ? `${cents > 0 ? "+" : ""}${cents}` : ""}
+        </span>
+      </div>
+
+      <div className="relative h-10 overflow-hidden rounded-[10px] border border-[#e5e5e5]">
+        <span
+          className="absolute left-0 top-0 h-0.5 bg-[#1a1a1a] transition-[width] duration-150 ease-out"
+          style={{ width: `${Math.round(level * 100)}%` }}
+        />
+        <div className="absolute inset-x-0 top-1/2 h-px bg-[#e5e5e5]" />
+        {[-40, -20, 0, 20, 40].map((tick) => (
+          <span
+            key={tick}
+            className={`absolute top-0 w-px ${
+              tick === 0 ? "h-full bg-[#1a1a1a]" : "h-2.5 bg-[#d4d4d4]"
+            }`}
+            style={{ left: `${((tick + 50) / 100) * 100}%` }}
+          />
+        ))}
+        <span
+          className={`absolute bottom-0 top-0 w-0.5 -translate-x-1/2 transition-[left] duration-150 ease-out ${
+            reading ? "bg-[#1a1a1a]" : "bg-[#d4d4d4]"
+          }`}
+          style={{ left: `${((cents + 50) / 100) * 100}%` }}
+        />
+      </div>
+      <div className="mt-2 flex justify-between font-mono text-xs text-[#a3a3a3]">
+        <span>♭</span>
+        <span>0</span>
+        <span>♯</span>
+      </div>
+
+      <div className="mt-6 h-11">
+        {status === "denied" && (
+          <button
+            type="button"
+            onClick={start}
+            className="h-11 w-full rounded-[10px] bg-[#1a1a1a] text-sm text-white"
+          >
+            开启麦克风
+          </button>
+        )}
+      </div>
+
+      <div className="mt-8 border-t border-[#e5e5e5] pt-4" />
+      <div className="mt-4 grid grid-cols-6 overflow-hidden rounded-[12px] border border-[#e5e5e5]">
+        {OPEN_STRINGS.map(([label, note, midi]) => {
+          const active = reading?.note === note;
+          return (
+            <button
+              key={note}
+              type="button"
+              className={`flex min-h-14 flex-col items-center justify-center gap-0.5 border-r border-[#e5e5e5] last:border-r-0 transition-colors duration-100 ${
+                active
+                  ? "bg-[#1a1a1a] text-white"
+                  : "bg-white text-[#1a1a1a] hover:bg-[#f7f7f7]"
+              }`}
+              onClick={() => {
+                const ctx = ctxRef.current ?? new AudioContext();
+                ctxRef.current = ctx;
+                if (ctx.state === "suspended") void ctx.resume();
+                void playGuitarNote(ctx, midi);
+              }}
+            >
+              <span
+                className={`text-[10px] ${
+                  active ? "text-[#d4d4d4]" : "text-[#a3a3a3]"
+                }`}
+              >
+                {label}
+              </span>
+              <span className="font-mono text-sm">{note}</span>
+            </button>
+          );
+        })}
+      </div>
     </section>
   );
 }

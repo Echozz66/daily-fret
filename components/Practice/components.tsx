@@ -13,7 +13,8 @@ import { planActions, planStore } from "@/stores/planStore";
 
 const commonStyles = {
   body: {
-    paddingBottom: 24,
+    paddingTop: 12,
+    paddingBottom: 12,
   },
   title: {
     overflow: "visible",
@@ -160,9 +161,7 @@ export const PracticeComponent = ({
       <Card
         className="w-full border-none"
         styles={commonStyles}
-        headStyle={{
-          paddingBottom: 12,
-        }}
+        headStyle={{ paddingBottom: 8 }}
         title={
           <span>
             <span>{title} </span>
@@ -184,9 +183,9 @@ export const PracticeComponent = ({
             <div className={styles["practice-settings"]}>{renderExtra()}</div>
           ) : null}
           {current && Object.keys(current).length > 0 ? (
-            <div className="flex w-full flex-col items-center gap-4">
+            <div className="flex w-full flex-col items-center gap-2.5">
               {onPlay && (
-                <Button type="primary" className="h-11 w-48" onClick={onPlay}>
+                <Button type="primary" className="h-9 w-36" onClick={onPlay}>
                   {t("播放")}
                 </Button>
               )}
@@ -228,15 +227,11 @@ export const PracticeComponent = ({
                     <div className={styles["answer-status"]}>
                       {t("✓ 回答正确！")}
                     </div>
-                  ) : (
-                    <div className={styles["answer-status-wrong"]}>
-                      {t("✗ 回答错误，正确答案已标出")}
-                    </div>
-                  )}
+                  ) : null}
                   {renderAnswerExtra ? renderAnswerExtra(correctAnswer) : null}
                   {getStaffNotationData && (
                     <div
-                      className="m-auto mb-4"
+                      className="m-auto mb-2"
                       style={{
                         width: staffNotationWidth,
                       }}
@@ -249,7 +244,7 @@ export const PracticeComponent = ({
                   )}
                   <Button
                     type="primary"
-                    className="h-11 w-48"
+                    className="h-9 w-36"
                     onClick={() => {
                       onNewQuestion();
                       if (onPlay) {
