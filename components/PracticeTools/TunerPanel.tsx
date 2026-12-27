@@ -67,7 +67,7 @@ function median(values: number[]): number {
   return sorted[Math.floor(sorted.length / 2)];
 }
 
-export function TunerPanel() {
+export function TunerPanel({ hideTitle = false }: { hideTitle?: boolean }) {
   const [status, setStatus] = useState<Status>("starting");
   const [reading, setReading] = useState<Reading | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -160,9 +160,11 @@ export function TunerPanel() {
 
   return (
     <section className="flex flex-col items-center">
-      <h2 className="page-title mb-5 text-xl md:mb-6 md:text-2xl">调音器</h2>
+      {!hideTitle && (
+        <h2 className="page-title mb-5 text-xl md:mb-6 md:text-2xl">调音器</h2>
+      )}
       {status === "starting" && (
-        <p className="py-10 text-center font-mono text-[#8a8880]">···</p>
+        <p className="py-10 text-center font-mono text-[#737373]">···</p>
       )}
       {status === "denied" && (
         <div className="mb-4 text-center">
@@ -172,7 +174,7 @@ export function TunerPanel() {
         </div>
       )}
       {status === "unsupported" && (
-        <p className="mb-4 text-center text-[#8a8880]">无麦克风</p>
+        <p className="mb-4 text-center text-[#737373]">无麦克风</p>
       )}
       {(status === "listening" ||
         status === "denied" ||
@@ -184,7 +186,7 @@ export function TunerPanel() {
                 {reading ? (
                   <p
                     className={`font-mono text-7xl font-normal md:text-8xl ${
-                      inTune ? "text-[#f54e00]" : "text-[#26251e]"
+                      inTune ? "text-[#1a1a1a]" : "text-[#1a1a1a]"
                     }`}
                   >
                     {reading.name}
@@ -193,28 +195,28 @@ export function TunerPanel() {
                     </span>
                   </p>
                 ) : (
-                  <p className="pt-6 font-mono text-5xl text-[#c4c2ba]">—</p>
+                  <p className="pt-6 font-mono text-5xl text-[#d1d5db]">—</p>
                 )}
                 {reading?.stringLabel && (
-                  <p className="mt-2 text-sm text-[#8a8880]">
+                  <p className="mt-2 text-sm text-[#737373]">
                     {reading.stringLabel}
                   </p>
                 )}
               </div>
-              <div className="relative h-10 rounded-full border border-solid border-[#e6e5e0] bg-[#f7f7f4]">
-                <span className="absolute bottom-0 top-0 left-1/2 w-px bg-[#26251e]" />
+              <div className="relative h-10 rounded-full border border-solid border-[#e5e5e5] bg-[#f7f7f7]">
+                <span className="absolute bottom-0 top-0 left-1/2 w-px bg-[#1a1a1a]" />
                 <span
                   className={`absolute bottom-2 top-2 w-1 -translate-x-1/2 rounded-full ${
                     reading
                       ? inTune
-                        ? "bg-[#f54e00]"
-                        : "bg-[#26251e]"
-                      : "bg-[#c4c2ba]"
+                        ? "bg-[#1a1a1a]"
+                        : "bg-[#1a1a1a]"
+                      : "bg-[#d1d5db]"
                   }`}
                   style={{ left: `${((cents + 50) / 100) * 100}%` }}
                 />
               </div>
-              <div className="flex justify-between px-1 font-mono text-xs text-[#8a8880]">
+              <div className="flex justify-between px-1 font-mono text-xs text-[#737373]">
                 <span>♭</span>
                 <span className="tabular-nums">
                   {reading
@@ -232,8 +234,8 @@ export function TunerPanel() {
                 type="button"
                 className={`min-h-14 rounded-2xl border border-solid px-1 py-2 text-center ${
                   reading?.note === note
-                    ? "border-[#26251e] bg-[#26251e] text-[#f7f7f4]"
-                    : "border-[#e6e5e0] bg-[#f7f7f4] text-[#26251e]"
+                    ? "border-[#1a1a1a] bg-[#1a1a1a] text-[#f7f7f7]"
+                    : "border-[#e5e5e5] bg-[#f7f7f7] text-[#1a1a1a]"
                 }`}
                 onClick={() => {
                   const ctx = ctxRef.current ?? new AudioContext();
@@ -244,7 +246,7 @@ export function TunerPanel() {
               >
                 <p
                   className={`text-xs ${
-                    reading?.note === note ? "text-[#f2f1ed]" : "text-[#8a8880]"
+                    reading?.note === note ? "text-[#f7f7f7]" : "text-[#737373]"
                   }`}
                 >
                   {label}

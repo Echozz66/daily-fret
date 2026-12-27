@@ -7,11 +7,14 @@ export function RecordingPlayer({
   kind,
   title,
   durationSeconds,
+  variant = "full",
 }: {
   id: number;
   kind: string;
   title: string;
   durationSeconds?: number | null;
+  /** clip：首页当天记录用的小缩略图，只显示画面、播放键和时长，不显示标题 */
+  variant?: "full" | "clip";
 }) {
   const mediaRef = useRef<HTMLMediaElement | null>(null);
   const [url, setUrl] = useState<string | null>(null);
@@ -58,9 +61,6 @@ export function RecordingPlayer({
     }
   }
 
-  if (!url)
-    return <div className="h-24 animate-pulse rounded-lg bg-[#f7f7f4]" />;
-
   const mediaProps = {
     src: url,
     onTimeUpdate: (event: SyntheticEvent<HTMLMediaElement>) => {
@@ -74,8 +74,95 @@ export function RecordingPlayer({
     onPlay: () => setPlaying(true),
   };
 
+  if (variant === "clip") {
+    const clipDuration =
+      duration > 0 ? duration : durationSeconds && durationSeconds > 0 ? durationSeconds : 0;
+    if (kind === "audio") {
+      return (
+        <div className="flex h-[88px] w-[148px] flex-col items-center justify-center gap-2 rounded-[8px] border border-solid border-[#ececec] bg-[#f7f7f7]">
+          {url && (
+            <audio
+              ref={(node) => {
+                mediaRef.current = node;
+              }}
+              {...mediaProps}
+            />
+          )}
+          <button
+            type="button"
+            onClick={toggle}
+            disabled={!url}
+            aria-label={playing ? "暂停" : "播放"}
+            className="flex h-7 w-7 items-center justify-center rounded-full border-0 bg-[#1a1a1a] p-0 text-white"
+          >
+            {playing ? (
+              <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden>
+                <path d="M2 1.5h2v7H2zm4 0h2v7H6z" fill="currentColor" />
+              </svg>
+            ) : (
+              <svg width="11" height="12" viewBox="0 0 11 12" aria-hidden>
+                <path d="M2 1.5L9.5 6L2 10.5V1.5Z" fill="currentColor" />
+              </svg>
+            )}
+          </button>
+          <span className="font-mono text-[10px] tabular-nums text-[#737373]">
+            {playing && clipDuration > 0
+              ? `${formatClock(current)} / ${formatClock(clipDuration)}`
+              : clipDuration > 0
+                ? formatClock(clipDuration)
+                : "音频"}
+          </span>
+        </div>
+      );
+    }
+    return (
+      <div
+        className="relative h-[88px] w-[148px] shrink-0 overflow-hidden rounded-[8px] bg-[#1c1b18]"
+        style={{
+          backgroundImage:
+            "linear-gradient(145deg, #2b2923 0%, #1c1b18 100%)",
+        }}
+      >
+        {url && (
+          <video
+            ref={(node) => {
+              mediaRef.current = node;
+            }}
+            playsInline
+            preload="metadata"
+            className="absolute inset-0 h-full w-full object-cover"
+            onClick={toggle}
+            {...mediaProps}
+          />
+        )}
+        {!playing && (
+          <button
+            type="button"
+            onClick={toggle}
+            disabled={!url}
+            aria-label="播放"
+            className="absolute left-1/2 top-1/2 z-[1] flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-0 bg-white/[0.92] p-0"
+          >
+            <svg width="11" height="12" viewBox="0 0 11 12" fill="none" aria-hidden>
+              <path d="M2 1.5L9.5 6L2 10.5V1.5Z" fill="#1a1a1a" />
+            </svg>
+          </button>
+        )}
+        {clipDuration > 0 && (
+          <span className="absolute bottom-1 right-[5px] z-[1] rounded bg-black/45 px-[5px] py-px text-[10px] tabular-nums text-white/[0.88]">
+            {playing ? formatClock(current) : formatClock(clipDuration)}
+          </span>
+        )}
+      </div>
+    );
+  }
+
+  if (!url)
+    return <div className="h-24 animate-pulse rounded-lg bg-[#f7f7f7]" />;
+
+
   return (
-    <div className="overflow-hidden rounded-lg border border-[#e6e5e0] bg-[#f2f1ed]">
+    <div className="overflow-hidden rounded-lg border border-[#ececec] bg-[#f7f7f7]">
       {kind === "audio" ? (
         <audio
           ref={(node) => {
@@ -98,7 +185,7 @@ export function RecordingPlayer({
         <button
           type="button"
           onClick={toggle}
-          className="flex h-8 w-8 items-center justify-center rounded-md border border-[#e6e5e0] text-[#26251e]"
+          className="flex h-8 w-8 items-center justify-center rounded-md border border-[#e5e5e5] text-[#1a1a1a]"
           aria-label={playing ? "暂停" : "播放"}
         >
           {playing ? (
@@ -127,11 +214,11 @@ export function RecordingPlayer({
             setCurrent(next);
           }}
         />
-        <span className="w-16 shrink-0 text-right font-mono text-xs text-[#8a8880]">
+        <span className="w-16 shrink-0 text-right font-mono text-xs text-[#737373]">
           {duration > 0 ? formatClock(current) : ""}
         </span>
       </div>
-      <p className="border-t border-[#e6e5e0] px-3 py-2 text-sm text-[#8a8880]">
+      <p className="border-t border-[#e6e5e0] px-3 py-2 text-sm text-[#737373]">
         {title}
       </p>
     </div>

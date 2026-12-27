@@ -6,6 +6,7 @@ import { useSnapshot } from "valtio";
 import { appStore } from "@/stores/store";
 import { LoginGate } from "@/components/LoginGate";
 import { PracticeRecorder } from "@/components/PracticeCheckin/PracticeRecorder";
+import { MobileBottomBar } from "@/components/MobileBottomBar";
 
 export default function RecordPage() {
   const router = useRouter();
@@ -14,7 +15,7 @@ export default function RecordPage() {
   const mode = router.query.mode === "audio" ? "audio" : "video";
 
   return (
-    <div className="bg-[#f7f7f4] text-[#26251e]">
+    <div className="bg-white pb-[62px] text-[#1a1a1a] md:pb-0">
       <Head>
         <title>录制</title>
       </Head>
@@ -32,6 +33,7 @@ export default function RecordPage() {
           }}
         />
       )}
+      <MobileBottomBar />
     </div>
   );
 }

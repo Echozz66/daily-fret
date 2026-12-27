@@ -14,6 +14,8 @@ const PAGE_TITLES: Record<string, string> = {
   "/plan": "练习计划",
   "/chord": "和弦图",
   "/record": "录制",
+  "/metronome": "节拍器",
+  "/tuner": "调音器",
   "/tools": "节拍调音",
   "/setting": "设置",
   "/regist": "注册",
@@ -52,6 +54,13 @@ export const Header: React.FC = () => {
     { href: "/setting", label: t("设置") },
   ];
 
+  const fourPages = ["/", "/record", "/metronome", "/tuner"];
+  const isFourPage = fourPages.includes(router.pathname);
+  const showBack =
+    router.pathname === "/record" ||
+    router.pathname === "/metronome" ||
+    router.pathname === "/tuner";
+
   return (
     <header
       className="fixed top-0 z-30 w-full overflow-hidden border-0 border-b border-solid border-b-[#ececec] bg-[#ffffff] text-[#1a1a1a]"
@@ -61,22 +70,45 @@ export const Header: React.FC = () => {
       }}
     >
       <div
-        className="relative flex items-center justify-between px-4 text-sm"
+        className={`relative flex items-center justify-between text-sm ${
+          isFourPage ? "px-6" : "px-4"
+        }`}
         style={{
           height: "var(--app-header-height)",
         }}
       >
+        {showBack ? (
+          <Link
+            href="/"
+            aria-label="返回首页"
+            className="-ml-2 flex items-center gap-1 text-[#1a1a1a] md:hidden"
+          >
+            <span className="flex h-8 w-6 items-center justify-center">
+              <svg width="18" height="18" viewBox="0 0 16 16" fill="none" aria-hidden>
+                <path
+                  d="M10 3.5L5.5 8L10 12.5"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </span>
+            <span className="page-title text-base">{pageTitle}</span>
+          </Link>
+        ) : (
+          <p className="page-title m-0 text-base font-medium text-[#1a1a1a] md:hidden">
+            {router.pathname === "/" ? "Daily Fret" : pageTitle}
+          </p>
+        )}
         <Link
           href="/"
-          className="page-title hidden text-base text-[#1a1a1a] md:inline"
+          className="page-title hidden text-base font-medium text-[#1a1a1a] md:inline"
         >
           Daily Fret
         </Link>
-        <p className="page-title m-0 text-base text-[#1a1a1a] md:hidden">
-          {router.pathname === "/" ? "Daily Fret" : pageTitle}
-        </p>
         <Space align="center">
-          {router.pathname !== "/" && (
+          {router.pathname !== "/" && !showBack && (
             <Link href="/" className="text-sm text-[#1a1a1a] md:hidden">
               首页
             </Link>
@@ -87,7 +119,10 @@ export const Header: React.FC = () => {
                 key={item.href}
                 href={item.href}
                 className={`text-sm ${
-                  router.pathname === item.href
+                  router.pathname === item.href ||
+                  (item.href === "/tools" &&
+                    (router.pathname === "/metronome" ||
+                      router.pathname === "/tuner"))
                     ? "text-[#1a1a1a]"
                     : "text-[#6f6d66]"
                 }`}
@@ -96,7 +131,7 @@ export const Header: React.FC = () => {
               </Link>
             ))}
           </nav>
-          {isLoggedIn && (
+          {isLoggedIn && !isFourPage && (
             <div className="mr-2 flex items-center">
               <div
                 style={{

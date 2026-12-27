@@ -266,7 +266,7 @@ export const recordingActions = {
       );
       form.append(
         "title",
-        `${localDateStr().slice(5)} ${mode === "audio" ? "练习录音" : "练习录像"}`
+        `${localDateStr().slice(5)} ${mode === "audio" ? "练习音频" : "练习视频"}`
       );
       await uploadPracticeRecording(form);
       recordingActions.teardown();

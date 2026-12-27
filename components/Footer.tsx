@@ -1,12 +1,18 @@
 // Modified 2026-12-20 for an unofficial MoonBox replica.
 // Original work: moayuisuda/two-moons (GPL-3.0).
 import { checkPWA } from "@/utils/env";
+import { useRouter } from "next/router";
 import { Drawer } from "antd";
 import { useEffect, useState } from "react";
 
 export const Footer = ({ dark = false }: { dark?: boolean }) => {
   const [isPWA, setIsPWA] = useState(false);
   const [drawerVisible, setDrawerVisible] = useState(false);
+  const router = useRouter();
+  // 首页、录制、节拍器、调音器四个界面保持干净，不显示页脚
+  const hidden = ["/", "/record", "/metronome", "/tuner"].includes(
+    router.pathname
+  );
 
   const getDocumentUrl = () => {
     if (typeof navigator === "undefined") {
@@ -47,10 +53,12 @@ export const Footer = ({ dark = false }: { dark?: boolean }) => {
     };
   }, []);
 
+  if (hidden) return null;
+
   return (
     <footer
       className={`mt-auto px-4 pt-3 text-center text-xs font-thin text-gray-400 ${
-        dark ? "bg-[#f7f7f4]" : ""
+        dark ? "bg-[#ffffff]" : ""
       }`}
       style={{
         paddingBottom: "calc(0.75rem + var(--safe-area-inset-bottom, 0px))",

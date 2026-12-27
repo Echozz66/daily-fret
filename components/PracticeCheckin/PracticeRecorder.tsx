@@ -105,10 +105,10 @@ export function PracticeRecorder({
   const previewVisible = snap.phase === "preview" || snap.phase === "uploading";
 
   return (
-    <div className="flex min-h-[calc(100dvh-var(--app-header-offset)-5.5rem)] flex-col bg-[#f7f7f4] text-[#26251e]">
+    <div className="flex min-h-[calc(100dvh-var(--app-header-offset)-62px)] md:min-h-[calc(100dvh-var(--app-header-offset)-5.5rem)] flex-col bg-[#ffffff] text-[#1a1a1a]">
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <div className="flex min-h-0 flex-1 flex-col">
-          <div className="relative m-3 flex min-h-[220px] flex-1 items-center justify-center overflow-hidden rounded-2xl bg-[#26251e] md:m-4 md:min-h-[360px]">
+          <div className="relative m-3 flex min-h-[220px] flex-1 items-center justify-center overflow-hidden rounded-2xl bg-[#1a1a1a] md:m-4 md:min-h-[360px]">
             <video
               ref={(el) => recordingActions.attachVideo(el)}
               muted
@@ -121,7 +121,7 @@ export function PracticeRecorder({
             {snap.mode === "audio" &&
               (snap.phase === "ready" || snap.phase === "recording") && (
                 <div className="practice-staff flex h-28 w-4/5 items-center justify-center">
-                  <p className="bg-[#26251e] px-3 font-mono text-4xl text-[#f7f7f4]">
+                  <p className="bg-[#1a1a1a] px-3 font-mono text-4xl text-[#ffffff]">
                     {snap.phase === "recording" ? `${mm}:${ss}` : "00:00"}
                   </p>
                 </div>
@@ -146,15 +146,15 @@ export function PracticeRecorder({
               </div>
             )}
             {snap.phase === "starting" && !snap.error && (
-              <p className="relative z-10 font-mono text-[#8a8880]">···</p>
+              <p className="relative z-10 font-mono text-[#737373]">···</p>
             )}
             {snap.error && (
-              <div className="absolute left-1/2 top-4 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full bg-[#26251e]/90 px-4 py-2">
-                <p className="text-sm text-[#f7f7f4]">{snap.error}</p>
+              <div className="absolute left-1/2 top-4 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full bg-[#1a1a1a]/90 px-4 py-2">
+                <p className="text-sm text-[#ffffff]">{snap.error}</p>
                 {snap.phase === "idle" && (
                   <button
                     type="button"
-                    className="text-sm text-[#f54e00]"
+                    className="text-sm text-[#1a1a1a]"
                     onClick={() => recordingActions.openDevice(snap.mode)}
                   >
                     重试
@@ -163,7 +163,7 @@ export function PracticeRecorder({
                 <button
                   type="button"
                   aria-label="关闭提示"
-                  className="text-sm text-[#8a8880]"
+                  className="text-sm text-[#737373]"
                   onClick={() => {
                     recordingSession.error = null;
                   }}
@@ -173,7 +173,7 @@ export function PracticeRecorder({
               </div>
             )}
             {snap.phase === "recording" && snap.mode === "video" && (
-              <span className="absolute left-1/2 top-4 -translate-x-1/2 rounded bg-[#26251e]/80 px-3 py-1 font-mono text-sm text-[#f7f7f4]">
+              <span className="absolute left-1/2 top-4 -translate-x-1/2 rounded bg-[#1a1a1a]/80 px-3 py-1 font-mono text-sm text-[#ffffff]">
                 {mm}:{ss}
               </span>
             )}
@@ -187,27 +187,27 @@ export function PracticeRecorder({
                     ? recordingActions.stop
                     : recordingActions.start
                 }
-                className="flex h-16 w-16 items-center justify-center rounded-full border border-[#26251e] bg-[#f7f7f4]"
+                className="flex h-16 w-16 items-center justify-center rounded-full border border-[#1a1a1a] bg-[#ffffff]"
                 aria-label={
                   snap.phase === "recording" ? "停止录制" : "开始录制"
                 }
                 aria-pressed={snap.phase === "recording"}
               >
                 {snap.phase === "recording" ? (
-                  <span className="h-5 w-5 rounded-sm bg-[#26251e]" />
+                  <span className="h-5 w-5 rounded-sm bg-[#1a1a1a]" />
                 ) : (
-                  <span className="h-8 w-8 rounded-full bg-[#f54e00]" />
+                  <span className="h-8 w-8 rounded-full bg-[#1a1a1a]" />
                 )}
               </button>
             </div>
           )}
         </div>
-        <div className="space-y-4 border-t border-[#e6e5e0] p-4 pb-6 md:w-72 md:border-l md:border-t-0">
+        <div className="space-y-4 border-t border-[#e5e5e5] p-4 pb-6 md:w-72 md:border-l md:border-t-0">
           <div className="grid grid-cols-2 gap-2">
             {(
               [
-                ["video", "录像"],
-                ["audio", "录音"],
+                ["video", "视频"],
+                ["audio", "音频"],
               ] as const
             ).map(([value, label]) => (
               <button
@@ -217,8 +217,8 @@ export function PracticeRecorder({
                 onClick={() => switchMode(value)}
                 className={`flex h-16 items-center justify-center rounded-2xl border border-solid text-sm ${
                   snap.mode === value
-                    ? "border-[#26251e] bg-[#f2f1ed] text-[#26251e]"
-                    : "border-[#e6e5e0] bg-[#f7f7f4] text-[#8a8880]"
+                    ? "border-[#1a1a1a] bg-[#f7f7f7] text-[#1a1a1a]"
+                    : "border-[#e5e5e5] bg-[#ffffff] text-[#737373]"
                 }`}
               >
                 {label}
@@ -233,8 +233,8 @@ export function PracticeRecorder({
                 aria-pressed={showTuner}
                 className={`h-11 w-full rounded-full border border-solid text-sm ${
                   showTuner
-                    ? "border-[#26251e] bg-[#f2f1ed] text-[#26251e]"
-                    : "border-[#e6e5e0] text-[#8a8880]"
+                    ? "border-[#1a1a1a] bg-[#f7f7f7] text-[#1a1a1a]"
+                    : "border-[#e5e5e5] text-[#737373]"
                 }`}
               >
                 调音
@@ -253,7 +253,7 @@ export function PracticeRecorder({
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  className="flex h-12 w-12 items-center justify-center rounded-2xl border border-solid border-[#e6e5e0] text-xl"
+                  className="flex h-12 w-12 items-center justify-center rounded-2xl border border-solid border-[#e5e5e5] text-xl"
                   aria-label="减慢速度"
                   onClick={() => metro.setBpm(metro.bpm - 1)}
                 >
@@ -264,7 +264,7 @@ export function PracticeRecorder({
                 </p>
                 <button
                   type="button"
-                  className="flex h-12 w-12 items-center justify-center rounded-2xl border border-solid border-[#e6e5e0] text-xl"
+                  className="flex h-12 w-12 items-center justify-center rounded-2xl border border-solid border-[#e5e5e5] text-xl"
                   aria-label="加快速度"
                   onClick={() => metro.setBpm(metro.bpm + 1)}
                 >
@@ -286,8 +286,8 @@ export function PracticeRecorder({
                   onClick={metro.toggle}
                   className={`flex h-12 w-12 items-center justify-center rounded-2xl border border-solid text-lg ${
                     metro.playing
-                      ? "border-[#26251e] bg-[#f2f1ed]"
-                      : "border-[#e6e5e0] bg-[#f7f7f4]"
+                      ? "border-[#1a1a1a] bg-[#f7f7f7]"
+                      : "border-[#e5e5e5] bg-[#ffffff]"
                   }`}
                   aria-label={metro.playing ? "停止节拍" : "开始节拍"}
                   aria-pressed={metro.playing}
@@ -299,12 +299,12 @@ export function PracticeRecorder({
           )}
           {previewVisible && (
             <div className="space-y-2">
-              <p className="text-center font-mono text-sm text-[#8a8880]">
+              <p className="text-center font-mono text-sm text-[#737373]">
                 {mm}:{ss}
               </p>
               <button
                 type="button"
-                className="h-11 w-full rounded-full border border-solid border-[#e6e5e0] text-sm disabled:text-[#c4c2ba]"
+                className="h-11 w-full rounded-full border border-solid border-[#e5e5e5] text-sm disabled:text-[#d1d5db]"
                 disabled={snap.phase === "uploading"}
                 onClick={() => void handleSaveLocal()}
               >
@@ -318,7 +318,7 @@ export function PracticeRecorder({
               >
                 <button
                   type="button"
-                  className="h-11 w-full rounded-full border border-solid border-[#e6e5e0] text-sm disabled:text-[#c4c2ba]"
+                  className="h-11 w-full rounded-full border border-solid border-[#e5e5e5] text-sm disabled:text-[#d1d5db]"
                   disabled={snap.phase === "uploading"}
                 >
                   重录
@@ -326,7 +326,7 @@ export function PracticeRecorder({
               </Popconfirm>
               <button
                 type="button"
-                className="h-12 w-full rounded-full bg-[#26251e] text-sm text-[#f7f7f4] disabled:opacity-60"
+                className="h-12 w-full rounded-full bg-[#1a1a1a] text-sm text-[#ffffff] disabled:opacity-60"
                 disabled={snap.phase === "uploading"}
                 onClick={() => void handleUpload()}
               >
