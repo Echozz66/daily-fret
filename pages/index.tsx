@@ -53,7 +53,6 @@ export default function Home() {
   const [data, setData] = useState<MonthData | null>(null);
   const [todayHasVideo, setTodayHasVideo] = useState(false);
   const [note, setNote] = useState("");
-  const [saving, setSaving] = useState(false);
   const visitedDayRef = useRef<string | null>(null);
   const loggedIn = Boolean(user?.name);
 
@@ -61,13 +60,13 @@ export default function Home() {
     if (!loggedIn) return;
     const [monthData, todayData] = await Promise.all([
       practiceGet<MonthData>(`calendar?month=${month}&day=${today}`),
-      practiceGet<{ checkin: unknown; recordings?: unknown[] }>(
+      practiceGet<{ checkin: unknown; recordings?: { kind: string }[] }>(
         `today?day=${today}`
       ),
     ]);
     setData(monthData);
     setTodayHasVideo(
-      Boolean(todayData.recordings && todayData.recordings.length > 0)
+      Boolean(todayData.recordings?.some((row) => row.kind === "video"))
     );
     const selectedCheckin = monthData.checkins.find(
       (row) => row.practiced_on === selected
@@ -131,7 +130,9 @@ export default function Home() {
   );
   const summary = summarizeDay(selectedActivities, selectedRecordings);
   const recordedDates = new Set(
-    (data?.recordings ?? []).map((row) => row.practiced_on)
+    (data?.recordings ?? [])
+      .filter((row) => row.kind === "video")
+      .map((row) => row.practiced_on)
   );
 
   async function saveNote() {
@@ -141,20 +142,6 @@ export default function Home() {
       await reload();
     } catch (err) {
       message.error(err instanceof Error ? err.message : "保存失败");
-    }
-  }
-
-  async function markDay(day: string) {
-    if (saving) return;
-    setSaving(true);
-    try {
-      await practicePost("checkin", { practicedOn: day });
-      setSelected(day);
-      await reload();
-    } catch (err) {
-      message.error(err instanceof Error ? err.message : "没记上");
-    } finally {
-      setSaving(false);
     }
   }
 
@@ -292,7 +279,7 @@ export default function Home() {
               <>
                 <p className="mt-1 text-sm text-[#26251e]">
                   {summary.practiced.join(" · ") ||
-                    (selectedRecordings.length > 0
+                    (selectedRecordings.some((row) => row.kind === "video")
                       ? "上传过视频"
                       : "打开过网站")}
                 </p>
@@ -303,19 +290,7 @@ export default function Home() {
                 )}
               </>
             ) : (
-              <div className="mt-1 flex items-center justify-between gap-3">
-                <p className="text-sm text-[#b0aea6]">这天没打开过</p>
-                {selected < today && (
-                  <button
-                    type="button"
-                    disabled={saving}
-                    onClick={() => void markDay(selected)}
-                    className="h-8 rounded-full border border-[#e6e5e0] px-3 text-sm text-[#26251e] disabled:opacity-50"
-                  >
-                    补记这天
-                  </button>
-                )}
-              </div>
+              <p className="mt-1 text-sm text-[#b0aea6]">这天没打开过</p>
             )}
           </div>
 
