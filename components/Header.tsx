@@ -26,7 +26,7 @@ export const Header: React.FC = () => {
   const { isInit, syncing } = useSnapshot(appStore);
   const isLoggedIn = !!user?.name;
   const { t } = useTranslation("common");
-  const pageTitle = PAGE_TITLES[router.pathname] ?? "练琴打卡";
+  const pageTitle = PAGE_TITLES[router.pathname] ?? "Daily Fret";
 
   const getStatusDotStyle = () => {
     if (!isInit || syncing) {
@@ -74,10 +74,10 @@ export const Header: React.FC = () => {
           href="/"
           className="page-title hidden text-base text-[#26251e] md:inline"
         >
-          练琴打卡
+          Daily Fret
         </Link>
         <p className="page-title m-0 text-base text-[#26251e] md:hidden">
-          {router.pathname === "/" ? "练琴打卡" : pageTitle}
+          {router.pathname === "/" ? "Daily Fret" : pageTitle}
         </p>
         <Space align="center">
           {router.pathname !== "/" && (
