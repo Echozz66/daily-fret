@@ -56,10 +56,6 @@ export const Header: React.FC = () => {
 
   const fourPages = ["/", "/record", "/metronome", "/tuner"];
   const isFourPage = fourPages.includes(router.pathname);
-  const showBack =
-    router.pathname === "/record" ||
-    router.pathname === "/metronome" ||
-    router.pathname === "/tuner";
 
   return (
     <header
@@ -77,30 +73,9 @@ export const Header: React.FC = () => {
           height: "var(--app-header-height)",
         }}
       >
-        {showBack ? (
-          <Link
-            href="/"
-            aria-label="返回首页"
-            className="-ml-2 flex items-center gap-1 text-[#1a1a1a] md:hidden"
-          >
-            <span className="flex h-8 w-6 items-center justify-center">
-              <svg width="18" height="18" viewBox="0 0 16 16" fill="none" aria-hidden>
-                <path
-                  d="M10 3.5L5.5 8L10 12.5"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </span>
-            <span className="page-title text-base">{pageTitle}</span>
-          </Link>
-        ) : (
-          <p className="page-title m-0 text-base font-medium text-[#1a1a1a] md:hidden">
-            {router.pathname === "/" ? "Daily Fret" : pageTitle}
-          </p>
-        )}
+        <p className="page-title m-0 text-base font-medium text-[#1a1a1a] md:hidden">
+          {router.pathname === "/" ? "Daily Fret" : pageTitle}
+        </p>
         <Link
           href="/"
           className="page-title hidden text-base font-medium text-[#1a1a1a] md:inline"
@@ -108,7 +83,7 @@ export const Header: React.FC = () => {
           Daily Fret
         </Link>
         <Space align="center">
-          {router.pathname !== "/" && !showBack && (
+          {router.pathname !== "/" && !isFourPage && (
             <Link href="/" className="text-sm text-[#1a1a1a] md:hidden">
               首页
             </Link>
