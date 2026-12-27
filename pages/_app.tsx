@@ -27,7 +27,6 @@ import { GlobalShare } from "@/components/GlobalShare";
 import { checkPWA, isBrowser } from "@/utils/env";
 import { MoaAudio } from "@/utils/MoaTone";
 import { Footer } from "@/components/Footer";
-import { TheoryCheckinTracker } from "@/components/PracticeCheckin/TheoryCheckinTracker";
 import { RecordingFloat } from "@/components/PracticeCheckin/RecordingFloat";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { appWithTranslation } from "next-i18next";
@@ -380,7 +379,7 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
             name="apple-mobile-web-app-status-bar-style"
             content="default"
           />
-          <meta name="apple-mobile-web-app-title" content="练琴打卡" />
+          <meta name="apple-mobile-web-app-title" content="Daily Fret" />
           <meta name="mobile-web-app-capable" content="yes" />
           <meta name="msapplication-TileColor" content="#000000" />
           <meta name="msapplication-tap-highlight" content="no" />
@@ -439,7 +438,6 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
               height: "var(--app-header-offset)",
             }}
           ></div>
-          <TheoryCheckinTracker />
           <RecordingFloat />
           {Component.getLayout ? (
             Component.getLayout(

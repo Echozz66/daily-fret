@@ -1,4 +1,5 @@
 import Head from "next/head";
+import Link from "next/link";
 import { GetStaticProps } from "next";
 import { serverSideTranslations } from "next-i18next/serverSideTranslations";
 import { MetronomePanel } from "@/components/PracticeTools/MetronomePanel";
@@ -16,6 +17,15 @@ export default function ToolsPage() {
       <div className="grid gap-12 md:grid-cols-2 md:items-start md:gap-10">
         <MetronomePanel />
         <TunerPanel />
+      </div>
+      <div className="mt-12 border-t border-[#e6e5e0] pt-5">
+        <div className="flex flex-col gap-3 text-sm text-[#6f6d66]">
+          <Link href="/guitar-practice">吉他指板</Link>
+          <Link href="/chord">和弦图</Link>
+          <Link href="/practice">视唱练耳</Link>
+          <Link href="/plan">练习计划</Link>
+          <Link href="/setting">设置</Link>
+        </div>
       </div>
     </div>
   );

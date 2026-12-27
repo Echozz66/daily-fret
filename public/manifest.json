@@ -1,6 +1,6 @@
 {
-  "name": "练琴打卡",
-  "short_name": "练琴打卡",
+  "name": "Daily Fret",
+  "short_name": "Daily Fret",
   "description": "练琴打卡与视唱练耳",
   "start_url": "/",
   "display": "standalone",

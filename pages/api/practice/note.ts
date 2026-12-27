@@ -1,7 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { readAuthUser } from "@/services/auth";
 import { updateCheckinNote } from "@/services/practiceStore";
-import { acceptPracticeDay } from "@/utils/practiceDate";
+import { isDateStr, todayShanghai } from "@/utils/practiceDate";
 
 export default async function handler(
   req: NextApiRequest,
@@ -16,7 +16,10 @@ export default async function handler(
   const note = String(req.body?.note ?? "")
     .trim()
     .slice(0, 200);
-  const practicedOn = acceptPracticeDay(req.body?.practicedOn);
+  const raw = req.body?.practicedOn;
+  const today = todayShanghai();
+  const practicedOn =
+    typeof raw === "string" && isDateStr(raw) && raw <= today ? raw : today;
   const checkin = await updateCheckinNote({
     userId: Number(user.id),
     practicedOn,

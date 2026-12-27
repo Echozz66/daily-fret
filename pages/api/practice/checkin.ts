@@ -1,7 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { readAuthUser } from "@/services/auth";
 import { upsertCheckin } from "@/services/practiceStore";
-import { todayShanghai } from "@/utils/practiceDate";
+import { isDateStr, todayShanghai } from "@/utils/practiceDate";
 
 export default async function handler(
   req: NextApiRequest,
@@ -13,7 +13,13 @@ export default async function handler(
   const user = await readAuthUser(req);
   if (!user?.id) return res.status(401).json({ error: "USER NOT LOGIN" });
 
-  const practicedOn = todayShanghai();
+  const today = todayShanghai();
+  const raw = req.body?.practicedOn;
+  const practicedOn = typeof raw === "string" && isDateStr(raw) ? raw : today;
+  if (practicedOn > today) {
+    return res.status(400).json({ error: "不能记下还没到的日子" });
+  }
+
   const checkin = await upsertCheckin({
     userId: Number(user.id),
     practicedOn,

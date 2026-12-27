@@ -19,31 +19,13 @@ import {
 
 const WEEK = ["一", "二", "三", "四", "五", "六", "日"];
 
-const PRACTICE_LINKS = [
-  { href: "/practice", label: "视唱练耳" },
-  { href: "/guitar-practice", label: "吉他指板" },
-  { href: "/chord", label: "和弦图" },
-  { href: "/practice#rhythm", label: "节奏练习" },
-  { href: "/plan", label: "练习计划" },
-  { href: "/record", label: "录制" },
-  { href: "/tools", label: "节拍调音" },
-  { href: "/setting", label: "设置" },
-] as const;
-
 const HEAT = [
   "bg-[#e7e5de] text-[#26251e]",
-  "bg-[#f6d5c8] text-[#26251e]",
-  "bg-[#f0b199] text-[#26251e]",
-  "bg-[#f54e00] text-[#f7f7f4]",
-  "bg-[#c43c00] text-[#f7f7f4]",
+  "bg-[#e7e5de] text-[#26251e]",
 ] as const;
 
 function heatLevel(minutes: number) {
-  if (minutes <= 0) return 0;
-  if (minutes < 5) return 1;
-  if (minutes < 15) return 2;
-  if (minutes < 30) return 3;
-  return 4;
+  return minutes > 0 ? 1 : 0;
 }
 
 function shiftMonth(month: string, delta: number) {
@@ -65,30 +47,6 @@ type MonthData = {
   activities: (DayActivity & { practiced_on: string })[];
 };
 
-type PlanData = {
-  mode: string;
-  summary: string;
-  actions?: { label: string; href: string; primary?: boolean }[];
-};
-
-function TodayPractice({ plan }: { plan: PlanData }) {
-  const action = plan.actions?.find((item) => item.primary) ??
-    plan.actions?.[0] ?? { label: "视唱练耳", href: "/practice" };
-
-  return (
-    <section>
-      <h2 className="text-sm text-[#8a8880]">今天练什么</h2>
-      <p className="mt-2 text-sm leading-6 text-[#26251e]">{plan.summary}</p>
-      <Link
-        href={action.href}
-        className="mt-3 flex h-11 items-center justify-center rounded-full bg-[#26251e] text-sm text-[#f7f7f4]"
-      >
-        {action.label}
-      </Link>
-    </section>
-  );
-}
-
 export default function Home() {
   const router = useRouter();
   const { user } = useSnapshot(appStore);
@@ -96,19 +54,19 @@ export default function Home() {
   const [month, setMonth] = useState(today.slice(0, 7));
   const [selected, setSelected] = useState(today);
   const [data, setData] = useState<MonthData | null>(null);
-  const [plan, setPlan] = useState<PlanData | null>(null);
+  const [todayDone, setTodayDone] = useState(false);
   const [note, setNote] = useState("");
-  const [savingCheckin, setSavingCheckin] = useState(false);
+  const [saving, setSaving] = useState(false);
   const loggedIn = Boolean(user?.name);
 
   const reload = useCallback(async () => {
     if (!loggedIn) return;
-    const [monthData, planData] = await Promise.all([
+    const [monthData, todayData] = await Promise.all([
       practiceGet<MonthData>(`calendar?month=${month}&day=${today}`),
-      practiceGet<PlanData>(`plan?day=${today}`),
+      practiceGet<{ checkin: unknown }>(`today?day=${today}`),
     ]);
     setData(monthData);
-    setPlan(planData);
+    setTodayDone(Boolean(todayData.checkin));
     const selectedCheckin = monthData.checkins.find(
       (row) => row.practiced_on === selected
     );
@@ -161,231 +119,210 @@ export default function Home() {
     (row) => row.practiced_on === selected
   );
   const summary = summarizeDay(selectedActivities, selectedRecordings);
-  const monthDays = data?.checkins.length ?? 0;
   const minutesByDate = new Map<string, number>();
   for (const row of data?.checkins ?? []) {
     minutesByDate.set(row.practiced_on, Math.max(row.minutes, 1));
   }
-  for (const row of data?.activities ?? []) {
-    const current = minutesByDate.get(row.practiced_on) ?? 0;
-    minutesByDate.set(
-      row.practiced_on,
-      Math.max(current, Math.round(row.seconds / 60), row.seconds > 0 ? 1 : 0)
-    );
-  }
-  for (const row of data?.recordings ?? []) {
-    // 录像保存时已经写进当天打卡分钟，再加一遍会把热力图算深
-    if (checkinByDate.has(row.practiced_on)) continue;
-    const current = minutesByDate.get(row.practiced_on) ?? 0;
-    const recorded = Math.max(1, Math.round((row.duration_seconds ?? 0) / 60));
-    minutesByDate.set(row.practiced_on, Math.max(current, recorded));
-  }
-
-  async function markToday() {
-    if (savingCheckin) return;
-    setSavingCheckin(true);
-    try {
-      await practicePost("checkin", {});
-      await reload();
-    } catch (err) {
-      message.error(err instanceof Error ? err.message : "打卡失败");
-    } finally {
-      setSavingCheckin(false);
-    }
-  }
 
   async function saveNote() {
-    if (!selectedCheckin || selected !== today) return;
+    if (!selectedCheckin) return;
     try {
-      await practicePost("note", { practicedOn: today, note });
+      await practicePost("note", { practicedOn: selected, note });
       await reload();
     } catch (err) {
       message.error(err instanceof Error ? err.message : "保存失败");
     }
   }
 
+  async function markDay(day: string) {
+    if (saving) return;
+    setSaving(true);
+    try {
+      await practicePost("checkin", { practicedOn: day });
+      setSelected(day);
+      await reload();
+    } catch (err) {
+      message.error(err instanceof Error ? err.message : "没记上");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
-    <div className="mx-auto max-w-lg px-4 pb-6 pt-5 md:max-w-5xl md:px-6 md:pt-6">
+    <div className="mx-auto max-w-lg px-4 pb-6 pt-5 md:max-w-[420px] md:px-6 md:pt-6">
       <Head>
         <title>Daily Fret</title>
       </Head>
 
       {!loggedIn ? (
-        <LoginGate description="记录每天的练习，看到自己的进步。" />
+        <LoginGate description="记录每天的练习，看见自己的积累。" />
       ) : (
-        <div className="md:grid md:grid-cols-[minmax(0,420px)_minmax(260px,1fr)] md:items-start md:gap-8">
-          <div>
-            <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <p className="text-sm text-[#8a8880]">{today}</p>
-                <h1 className="page-title text-[26px] tracking-tight text-[#26251e]">
-                  打卡 {data?.days ?? 0} 天
-                </h1>
-              </div>
-              <p className="text-sm text-[#8a8880]">
-                连续 {data?.streak ?? 0} ·{" "}
-                {month === today.slice(0, 7) ? "本月" : month} {monthDays}
-              </p>
+        <div>
+          <div className="mb-5 flex items-start justify-between gap-3">
+            <div>
+              <p className="text-sm text-[#8a8880]">{today}</p>
+              <h1 className="page-title text-[26px] tracking-tight text-[#26251e]">
+                打卡 {data?.days ?? 0} 天
+              </h1>
             </div>
-
-            {plan && (
-              <div className="mb-6 border-t border-[#e6e5e0] pt-4 md:hidden">
-                <TodayPractice plan={plan} />
-              </div>
-            )}
-
-            <div className="mb-3 flex items-center justify-end gap-2">
-              <button
-                type="button"
-                className="h-8 rounded-full border border-[#e6e5e0] px-3 text-sm text-[#26251e]"
-                onClick={() => {
-                  const next = shiftMonth(month, -1);
-                  setMonth(next);
-                  setSelected(`${next}-01`);
-                }}
-              >
-                上月
-              </button>
-              <span className="min-w-16 text-center font-mono text-sm text-[#8a8880]">
-                {month}
-              </span>
-              <button
-                type="button"
-                className="h-8 rounded-full border border-[#e6e5e0] px-3 text-sm text-[#26251e] disabled:text-[#b0aea6]"
-                disabled={month >= today.slice(0, 7)}
-                onClick={() => {
-                  const next = shiftMonth(month, 1);
-                  setMonth(next);
-                  setSelected(
-                    next === today.slice(0, 7) ? today : `${next}-01`
-                  );
-                }}
-              >
-                下月
-              </button>
-            </div>
-
-            <div className="grid grid-cols-7 gap-1.5">
-              {WEEK.map((label) => (
-                <div
-                  key={label}
-                  className="py-1 text-center text-xs text-[#8a8880]"
-                >
-                  {label}
-                </div>
-              ))}
-              {cells.map((date, index) => {
-                if (!date)
-                  return (
-                    <div
-                      key={`blank-${index}`}
-                      className="aspect-square w-full"
-                    />
-                  );
-                const level = heatLevel(minutesByDate.get(date) ?? 0);
-                return (
-                  <button
-                    key={date}
-                    disabled={date > today}
-                    onClick={() => setSelected(date)}
-                    className={`aspect-square w-full rounded-md border-0 text-sm ${HEAT[level]} ${
-                      date === selected
-                        ? "ring-2 ring-[#26251e] ring-offset-1 ring-offset-[#f7f7f4]"
-                        : ""
-                    } ${date > today ? "opacity-40" : ""}`}
-                  >
-                    {Number(date.slice(8))}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="mt-5 border-t border-[#e6e5e0] pt-4">
-              <p className="text-sm text-[#26251e]">{selected.slice(5)}</p>
-              {selectedCheckin ? (
-                <>
-                  <p className="mt-1 text-sm text-[#26251e]">
-                    {summary.practiced.join(" · ") || "已练"}
-                  </p>
-                  <p className="mt-1 text-xs text-[#8a8880]">
-                    {[
-                      summary.exerciseCount > 0
-                        ? `${summary.exerciseCount} 项练习`
-                        : "",
-                      summary.videoMinutes > 0
-                        ? `录像 ${summary.videoMinutes} 分钟`
-                        : "",
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </p>
-                </>
-              ) : (
-                <p className="mt-1 text-sm text-[#b0aea6]">这天没有练习</p>
-              )}
-              {selected === today && !selectedCheckin && (
-                <button
-                  type="button"
-                  disabled={savingCheckin}
-                  onClick={() => void markToday()}
-                  className="mt-3 flex h-11 w-full items-center justify-center rounded-full bg-[#26251e] text-sm text-[#f7f7f4] disabled:opacity-60"
-                >
-                  {savingCheckin ? "记下中" : "今天练了"}
-                </button>
-              )}
-            </div>
-
-            {selectedRecordings.map((recording) => (
-              <div key={recording.id} className="mt-4">
-                <RecordingPlayer
-                  id={recording.id}
-                  kind={recording.kind}
-                  title={recording.title}
-                  durationSeconds={recording.duration_seconds}
-                />
-              </div>
-            ))}
-
-            {selected === today && selectedCheckin && (
-              <div className="mt-4 flex gap-2">
-                <input
-                  value={note}
-                  maxLength={200}
-                  placeholder="备注"
-                  className="h-10 flex-1 rounded-full border border-[#e6e5e0] bg-[#f2f1ed] px-3 text-sm text-[#26251e] outline-none"
-                  onChange={(event) => setNote(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") void saveNote();
-                  }}
-                />
-                <button
-                  type="button"
-                  className="h-10 rounded-full border border-[#e6e5e0] px-3 text-sm text-[#26251e]"
-                  onClick={saveNote}
-                >
-                  保存
-                </button>
-              </div>
-            )}
-
-            <div className="mt-6 md:hidden">
-              <div className="grid grid-cols-2 gap-2">
-                {PRACTICE_LINKS.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className="flex h-12 items-center justify-center rounded-2xl bg-[#f2f1ed] text-sm text-[#26251e]"
-                  >
-                    {item.label}
-                  </Link>
-                ))}
-              </div>
-            </div>
+            <Link href="/tools" className="pt-1 text-sm text-[#6f6d66]">
+              工具
+            </Link>
           </div>
 
-          <aside className="mt-6 hidden md:mt-0 md:block">
-            {plan && <TodayPractice plan={plan} />}
-          </aside>
+          <div className="mb-6 flex gap-2">
+            {todayDone ? (
+              <p className="flex h-12 flex-1 items-center justify-center rounded-full bg-[#f2f1ed] text-sm text-[#26251e]">
+                今天已记下
+              </p>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void markDay(today)}
+                disabled={saving}
+                className="h-12 flex-1 rounded-full bg-[#26251e] text-sm text-[#f7f7f4]"
+              >
+                记下今天
+              </button>
+            )}
+            <Link
+              href="/record"
+              className="flex h-12 items-center justify-center rounded-full border border-[#e6e5e0] px-5 text-sm text-[#26251e]"
+            >
+              录一段
+            </Link>
+          </div>
+
+          <div className="mb-3 flex items-center justify-end gap-2">
+            <button
+              type="button"
+              className="h-8 rounded-full border border-[#e6e5e0] px-3 text-sm text-[#26251e]"
+              onClick={() => {
+                const next = shiftMonth(month, -1);
+                setMonth(next);
+                setSelected(`${next}-01`);
+              }}
+            >
+              上月
+            </button>
+            <span className="min-w-16 text-center font-mono text-sm text-[#8a8880]">
+              {month}
+            </span>
+            <button
+              type="button"
+              className="h-8 rounded-full border border-[#e6e5e0] px-3 text-sm text-[#26251e] disabled:text-[#b0aea6]"
+              disabled={month >= today.slice(0, 7)}
+              onClick={() => {
+                const next = shiftMonth(month, 1);
+                setMonth(next);
+                setSelected(next === today.slice(0, 7) ? today : `${next}-01`);
+              }}
+            >
+              下月
+            </button>
+          </div>
+
+          <div className="grid grid-cols-7 gap-1.5">
+            {WEEK.map((label) => (
+              <div
+                key={label}
+                className="py-1 text-center text-xs text-[#8a8880]"
+              >
+                {label}
+              </div>
+            ))}
+            {cells.map((date, index) => {
+              if (!date)
+                return (
+                  <div
+                    key={`blank-${index}`}
+                    className="aspect-square w-full"
+                  />
+                );
+              const level = heatLevel(minutesByDate.get(date) ?? 0);
+              return (
+                <button
+                  key={date}
+                  disabled={date > today}
+                  onClick={() => setSelected(date)}
+                  className={`relative aspect-square w-full rounded-md border-0 text-sm ${HEAT[level]} ${
+                    level > 0
+                      ? "after:absolute after:bottom-[5px] after:left-1/2 after:h-[5px] after:w-[5px] after:-translate-x-1/2 after:rounded-full after:bg-[#26251e]"
+                      : ""
+                  } ${
+                    date === selected
+                      ? "ring-2 ring-[#26251e] ring-offset-1 ring-offset-[#f7f7f4]"
+                      : ""
+                  } ${date > today ? "opacity-40" : ""}`}
+                >
+                  {Number(date.slice(8))}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="mt-5 border-t border-[#e6e5e0] pt-4">
+            <p className="text-sm text-[#26251e]">{selected.slice(5)}</p>
+            {selectedCheckin ? (
+              <>
+                <p className="mt-1 text-sm text-[#26251e]">
+                  {summary.practiced.join(" · ") || "已记下"}
+                </p>
+                {summary.videoMinutes > 0 && (
+                  <p className="mt-1 text-xs text-[#8a8880]">
+                    录像 {summary.videoMinutes} 分钟
+                  </p>
+                )}
+              </>
+            ) : (
+              <div className="mt-1 flex items-center justify-between gap-3">
+                <p className="text-sm text-[#b0aea6]">这天没有记下</p>
+                {selected < today && (
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => void markDay(selected)}
+                    className="h-8 rounded-full border border-[#e6e5e0] px-3 text-sm text-[#26251e] disabled:opacity-50"
+                  >
+                    补记这天
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          {selectedRecordings.map((recording) => (
+            <div key={recording.id} className="mt-4">
+              <RecordingPlayer
+                id={recording.id}
+                kind={recording.kind}
+                title={recording.title}
+                durationSeconds={recording.duration_seconds}
+              />
+            </div>
+          ))}
+
+          {selectedCheckin && (
+            <div className="mt-4 flex gap-2">
+              <input
+                value={note}
+                maxLength={200}
+                placeholder="备注"
+                className="h-10 flex-1 rounded-full border border-[#e6e5e0] bg-[#f2f1ed] px-3 text-sm text-[#26251e] outline-none"
+                onChange={(event) => setNote(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") void saveNote();
+                }}
+              />
+              <button
+                type="button"
+                className="h-10 rounded-full border border-[#e6e5e0] px-3 text-sm text-[#26251e]"
+                onClick={() => void saveNote()}
+              >
+                保存
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

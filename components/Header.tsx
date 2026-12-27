@@ -47,12 +47,8 @@ export const Header: React.FC = () => {
 
   const navItems = [
     { href: "/", label: "首页" },
-    { href: "/practice", label: "视唱练耳" },
-    { href: "/guitar-practice", label: "吉他指板" },
-    { href: "/plan", label: "练习计划" },
-    { href: "/chord", label: "和弦图" },
-    { href: "/record", label: "录制" },
-    { href: "/tools", label: "节拍调音" },
+    { href: "/record", label: "录一段" },
+    { href: "/tools", label: "工具" },
     { href: "/setting", label: t("设置") },
   ];
 
