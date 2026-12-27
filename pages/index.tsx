@@ -98,6 +98,7 @@ export default function Home() {
   const [data, setData] = useState<MonthData | null>(null);
   const [plan, setPlan] = useState<PlanData | null>(null);
   const [note, setNote] = useState("");
+  const [savingCheckin, setSavingCheckin] = useState(false);
   const loggedIn = Boolean(user?.name);
 
   const reload = useCallback(async () => {
@@ -173,9 +174,24 @@ export default function Home() {
     );
   }
   for (const row of data?.recordings ?? []) {
+    // 录像保存时已经写进当天打卡分钟，再加一遍会把热力图算深
+    if (checkinByDate.has(row.practiced_on)) continue;
     const current = minutesByDate.get(row.practiced_on) ?? 0;
-    const added = Math.max(1, Math.round((row.duration_seconds ?? 0) / 60));
-    minutesByDate.set(row.practiced_on, current + added);
+    const recorded = Math.max(1, Math.round((row.duration_seconds ?? 0) / 60));
+    minutesByDate.set(row.practiced_on, Math.max(current, recorded));
+  }
+
+  async function markToday() {
+    if (savingCheckin) return;
+    setSavingCheckin(true);
+    try {
+      await practicePost("checkin", {});
+      await reload();
+    } catch (err) {
+      message.error(err instanceof Error ? err.message : "打卡失败");
+    } finally {
+      setSavingCheckin(false);
+    }
   }
 
   async function saveNote() {
@@ -306,6 +322,16 @@ export default function Home() {
                 </>
               ) : (
                 <p className="mt-1 text-sm text-[#b0aea6]">这天没有练习</p>
+              )}
+              {selected === today && !selectedCheckin && (
+                <button
+                  type="button"
+                  disabled={savingCheckin}
+                  onClick={() => void markToday()}
+                  className="mt-3 flex h-11 w-full items-center justify-center rounded-full bg-[#26251e] text-sm text-[#f7f7f4] disabled:opacity-60"
+                >
+                  {savingCheckin ? "记下中" : "今天练了"}
+                </button>
               )}
             </div>
 
