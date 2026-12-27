@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { GetStaticProps } from "next";
 import { serverSideTranslations } from "next-i18next/serverSideTranslations";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSnapshot } from "valtio";
 import { appStore } from "@/stores/store";
 import { LoginGate } from "@/components/LoginGate";
@@ -19,14 +19,11 @@ import {
 
 const WEEK = ["一", "二", "三", "四", "五", "六", "日"];
 
-const HEAT = [
-  "bg-[#e7e5de] text-[#26251e]",
-  "bg-[#e7e5de] text-[#26251e]",
+const TIER_STYLE = [
+  "border-0 bg-transparent text-[#a3a199]",
+  "border-[1.5px] border-solid border-[#d4d3cd] bg-white text-[#1c1c1a]",
+  "border-0 bg-[#1c1c1a] text-white",
 ] as const;
-
-function heatLevel(minutes: number) {
-  return minutes > 0 ? 1 : 0;
-}
 
 function shiftMonth(month: string, delta: number) {
   const [y, m] = month.split("-").map(Number);
@@ -54,19 +51,20 @@ export default function Home() {
   const [month, setMonth] = useState(today.slice(0, 7));
   const [selected, setSelected] = useState(today);
   const [data, setData] = useState<MonthData | null>(null);
-  const [todayDone, setTodayDone] = useState(false);
+  const [todayHasVideo, setTodayHasVideo] = useState(false);
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
+  const visitedDayRef = useRef<string | null>(null);
   const loggedIn = Boolean(user?.name);
 
   const reload = useCallback(async () => {
     if (!loggedIn) return;
     const [monthData, todayData] = await Promise.all([
       practiceGet<MonthData>(`calendar?month=${month}&day=${today}`),
-      practiceGet<{ checkin: unknown }>(`today?day=${today}`),
+      practiceGet<{ checkin: unknown; recordings?: unknown[] }>(`today?day=${today}`),
     ]);
     setData(monthData);
-    setTodayDone(Boolean(todayData.checkin));
+    setTodayHasVideo(Boolean(todayData.recordings && todayData.recordings.length > 0));
     const selectedCheckin = monthData.checkins.find(
       (row) => row.practiced_on === selected
     );
@@ -84,9 +82,16 @@ export default function Home() {
           if (tries >= 8) window.clearInterval(timer);
         });
     }, 400);
-    reload().catch(() => undefined);
+    if (visitedDayRef.current !== today) {
+      visitedDayRef.current = today;
+      practicePost("checkin", { practicedOn: today })
+        .then(() => reload())
+        .catch(() => reload().catch(() => undefined));
+    } else {
+      reload().catch(() => undefined);
+    }
     return () => window.clearInterval(timer);
-  }, [loggedIn, reload]);
+  }, [loggedIn, reload, today]);
 
   useEffect(() => {
     const record = router.query.record;
@@ -119,10 +124,9 @@ export default function Home() {
     (row) => row.practiced_on === selected
   );
   const summary = summarizeDay(selectedActivities, selectedRecordings);
-  const minutesByDate = new Map<string, number>();
-  for (const row of data?.checkins ?? []) {
-    minutesByDate.set(row.practiced_on, Math.max(row.minutes, 1));
-  }
+  const recordedDates = new Set(
+    (data?.recordings ?? []).map((row) => row.practiced_on)
+  );
 
   async function saveNote() {
     if (!selectedCheckin) return;
@@ -171,26 +175,26 @@ export default function Home() {
           </div>
 
           <div className="mb-6 flex gap-2">
-            {todayDone ? (
-              <p className="flex h-12 flex-1 items-center justify-center rounded-full bg-[#f2f1ed] text-sm text-[#26251e]">
-                今天已记下
-              </p>
+            {todayHasVideo ? (
+              <>
+                <p className="flex h-12 flex-1 items-center justify-center rounded-full bg-[#f2f1ed] text-sm text-[#26251e]">
+                  今天已上传视频
+                </p>
+                <Link
+                  href="/record"
+                  className="flex h-12 items-center justify-center rounded-full border border-[#e6e5e0] px-5 text-sm text-[#26251e]"
+                >
+                  再录一段
+                </Link>
+              </>
             ) : (
-              <button
-                type="button"
-                onClick={() => void markDay(today)}
-                disabled={saving}
-                className="h-12 flex-1 rounded-full bg-[#26251e] text-sm text-[#f7f7f4]"
+              <Link
+                href="/record"
+                className="flex h-12 flex-1 items-center justify-center rounded-full bg-[#1c1c1a] text-sm text-[#f7f7f4]"
               >
-                记下今天
-              </button>
+                录一段
+              </Link>
             )}
-            <Link
-              href="/record"
-              className="flex h-12 items-center justify-center rounded-full border border-[#e6e5e0] px-5 text-sm text-[#26251e]"
-            >
-              录一段
-            </Link>
           </div>
 
           <div className="mb-3 flex items-center justify-end gap-2">
@@ -239,21 +243,21 @@ export default function Home() {
                     className="aspect-square w-full"
                   />
                 );
-              const level = heatLevel(minutesByDate.get(date) ?? 0);
+              const level = recordedDates.has(date)
+                ? 2
+                : checkinByDate.has(date)
+                  ? 1
+                  : 0;
               return (
                 <button
                   key={date}
                   disabled={date > today}
                   onClick={() => setSelected(date)}
-                  className={`relative aspect-square w-full rounded-md border-0 text-sm ${HEAT[level]} ${
-                    level > 0
-                      ? "after:absolute after:bottom-[5px] after:left-1/2 after:h-[5px] after:w-[5px] after:-translate-x-1/2 after:rounded-full after:bg-[#26251e]"
-                      : ""
-                  } ${
+                  className={`aspect-square w-full rounded-full text-sm transition-colors ${TIER_STYLE[level]} ${
                     date === selected
-                      ? "ring-2 ring-[#26251e] ring-offset-1 ring-offset-[#f7f7f4]"
+                      ? "ring-[1.5px] ring-[#1c1c1a] ring-offset-2 ring-offset-[#f7f7f4]"
                       : ""
-                  } ${date > today ? "opacity-40" : ""}`}
+                  } ${date > today ? "opacity-35" : ""}`}
                 >
                   {Number(date.slice(8))}
                 </button>
@@ -261,12 +265,28 @@ export default function Home() {
             })}
           </div>
 
+          <div className="mt-4 flex items-center gap-4 text-[11px] text-[#8a8880]">
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block h-3 w-3 rounded-full border border-[#e2e0d8] bg-transparent" />
+              未打开
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block h-3 w-3 rounded-full border-[1.5px] border-[#d4d3cd] bg-white" />
+              打开过
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block h-3 w-3 rounded-full bg-[#1c1c1a]" />
+              上传过视频
+            </span>
+          </div>
+
           <div className="mt-5 border-t border-[#e6e5e0] pt-4">
             <p className="text-sm text-[#26251e]">{selected.slice(5)}</p>
             {selectedCheckin ? (
               <>
                 <p className="mt-1 text-sm text-[#26251e]">
-                  {summary.practiced.join(" · ") || "已记下"}
+                  {summary.practiced.join(" · ") ||
+                    (selectedRecordings.length > 0 ? "上传过视频" : "打开过网站")}
                 </p>
                 {summary.videoMinutes > 0 && (
                   <p className="mt-1 text-xs text-[#8a8880]">
@@ -276,7 +296,7 @@ export default function Home() {
               </>
             ) : (
               <div className="mt-1 flex items-center justify-between gap-3">
-                <p className="text-sm text-[#b0aea6]">这天没有记下</p>
+                <p className="text-sm text-[#b0aea6]">这天没打开过</p>
                 {selected < today && (
                   <button
                     type="button"
