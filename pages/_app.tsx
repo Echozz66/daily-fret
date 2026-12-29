@@ -98,10 +98,19 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
   // /record 页自带录制界面，抽屉在那里不渲染，避免双实例抢设备
   const recorderVisible = recorderOpen && router.pathname !== "/record";
   useEffect(() => {
+    // 自托管场景（localhost / 局域网 IP）注销 service worker，
+    // 避免旧 SW 在服务器重启间隙把缓存的旧 bundle 又喂给页面
+    const host = window.location.hostname;
+    const isLocal =
+      host === "localhost" ||
+      host === "127.0.0.1" ||
+      host.startsWith("192.168.") ||
+      host.startsWith("10.") ||
+      /^172\.(1[6-9]|2\d|3[01])\./.test(host);
     if (
       typeof navigator !== "undefined" &&
       navigator.serviceWorker &&
-      /^(127\.0\.0\.1|localhost)(?::|$)/.test(window.location.host)
+      isLocal
     ) {
       navigator.serviceWorker
         .getRegistrations()
@@ -453,7 +462,7 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
               加载中
             </div>
             {recorderVisible && (
-              <section className="drawer-from-left fixed bottom-0 left-0 right-0 top-[var(--app-header-offset)] z-20 overflow-y-auto bg-white md:right-auto md:w-[calc(100%-360px)]">
+              <section className="drawer-from-left fixed bottom-0 left-0 right-0 top-[var(--app-header-offset)] z-20 overflow-y-auto bg-white md:right-auto md:w-[440px] md:border-r md:border-[#ececec]">
                 <PracticeRecorder
                   open
                   onClose={closeRecorder}
@@ -475,13 +484,7 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
                   <span>停止</span>
                 </button>
               )}
-            <div
-              className={
-                recorderVisible
-                  ? "md:ml-auto md:w-[360px] md:border-l md:border-[#ececec]"
-                  : ""
-              }
-            >
+            <div className={recorderVisible ? "md:ml-[440px]" : ""}>
               <div className="root practice-surface">
                 <div style={{ height: "var(--app-header-offset)" }} />
                 <div className="h-10 md:hidden" />

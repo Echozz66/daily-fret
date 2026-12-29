@@ -136,31 +136,32 @@ export function AppNav({
         className="fixed bottom-0 left-0 right-0 z-30 grid h-[62px] grid-cols-3 items-center border-t border-[#ececec] bg-white md:hidden"
         style={{ paddingBottom: "var(--safe-area-inset-bottom, 0px)" }}
       >
-        {[
-          { href: "/", label: "首页", icon: <HomeIcon /> },
-          ...TOOLS,
-        ].map((item) => {
-          const active = router.pathname === item.href;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={active ? "page" : undefined}
-              className={`flex h-full min-h-[44px] cursor-pointer flex-col items-center justify-center gap-1 text-[11px] transition-colors duration-200 ${
-                active ? "font-medium text-[#1a1a1a]" : "text-[#737373]"
-              }`}
-            >
-              {item.icon}
-              <span>{item.label}</span>
-            </Link>
-          );
-        })}
+        {[{ href: "/", label: "首页", icon: <HomeIcon /> }, ...TOOLS].map(
+          (item) => {
+            const active = router.pathname === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={`flex h-full min-h-[44px] cursor-pointer flex-col items-center justify-center gap-1 text-[11px] transition-colors duration-200 ${
+                  active ? "font-medium text-[#1a1a1a]" : "text-[#737373]"
+                }`}
+              >
+                {item.icon}
+                <span>{item.label}</span>
+              </Link>
+            );
+          }
+        )}
       </nav>
 
-      {/* 桌面左侧垂直居中悬浮工具栏（对应手机底部三入口） */}
+      {/* 桌面左侧垂直居中悬浮工具栏（对应手机底部三入口）；录制抽屉打开时让位 */}
       <nav
         aria-label="快捷工具"
-        className="fixed left-6 top-1/2 z-30 hidden -translate-y-1/2 flex-col gap-3 md:flex"
+        className={`fixed left-6 top-1/2 z-30 -translate-y-1/2 flex-col gap-3 ${
+          recorderOpen ? "hidden" : "hidden md:flex"
+        }`}
       >
         {[{ href: "/", label: "首页", icon: <HomeIcon /> }, ...TOOLS].map(
           (item) => {
