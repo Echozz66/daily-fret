@@ -33,6 +33,7 @@ export const recordingSession = proxy<{
 
 // 设备与录制产物持有在页面之外，路由切换不受影响
 let streamRef: MediaStream | null = null;
+let videoEl: HTMLVideoElement | null = null;
 let recorderRef: MediaRecorder | null = null;
 let chunksRef: Blob[] = [];
 let blobRef: Blob | null = null;
@@ -155,6 +156,7 @@ export const recordingActions = {
       }
       streamRef = stream;
       recordingSession.mode = mode;
+      recordingActions.attachVideo(videoEl);
       recordingSession.phase = "ready";
     } catch (err) {
       if (mode === "video") {
@@ -292,9 +294,16 @@ export const recordingActions = {
   },
 
   attachVideo(el: HTMLVideoElement | null) {
-    if (!el || recordingSession.mode !== "video" || !streamRef) return;
-    el.srcObject = streamRef;
-    void el.play().catch(() => undefined);
+    if (el) videoEl = el;
+    else videoEl = null;
+    const target = videoEl;
+    if (!target || recordingSession.mode !== "video" || !streamRef) return;
+    if (target.srcObject !== streamRef) {
+      target.srcObject = streamRef;
+    }
+    if (target.paused) {
+      void target.play().catch(() => undefined);
+    }
   },
 
   teardown() {

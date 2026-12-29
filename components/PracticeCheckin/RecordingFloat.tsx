@@ -1,4 +1,5 @@
 import { useRouter } from "next/router";
+import { useCallback } from "react";
 import { useSnapshot } from "valtio";
 import { recordingActions, recordingSession } from "@/stores/recordingSession";
 
@@ -6,6 +7,10 @@ import { recordingActions, recordingSession } from "@/stores/recordingSession";
 export function RecordingFloat() {
   const router = useRouter();
   const snap = useSnapshot(recordingSession);
+
+  const attachPreview = useCallback((el: HTMLVideoElement | null) => {
+    recordingActions.attachVideo(el);
+  }, []);
 
   const active =
     snap.phase === "recording" ||
@@ -28,7 +33,7 @@ export function RecordingFloat() {
     >
       {snap.phase === "recording" && snap.mode === "video" && (
         <video
-          ref={(el) => recordingActions.attachVideo(el)}
+          ref={attachPreview}
           muted
           playsInline
           className="h-14 w-20 rounded-xl object-cover"
