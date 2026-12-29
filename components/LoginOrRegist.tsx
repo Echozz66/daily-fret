@@ -6,6 +6,10 @@ import { Alert, Button, Form, Input, Modal, message } from "antd";
 import { pick } from "lodash";
 import { useContext, useState } from "react";
 import { useSnapshot } from "valtio";
+import {
+  clearLocalAutoLoginSkip,
+  markLocalAutoLoginSkipped,
+} from "@/utils/localAuth";
 
 export const LoginOrRegist: React.FC<{ buttonClassName?: string }> = ({
   buttonClassName,
@@ -25,6 +29,7 @@ export const LoginOrRegist: React.FC<{ buttonClassName?: string }> = ({
       apiState.authToken = res.token;
       message.success(t("登录成功"));
       localStorage.setItem("auth", JSON.stringify(res));
+      clearLocalAutoLoginSkip();
 
       setVisible(false);
     } catch (e) {
@@ -45,6 +50,7 @@ export const LoginOrRegist: React.FC<{ buttonClassName?: string }> = ({
             state.user = {};
             apiState.authToken = "";
             localStorage.removeItem("auth");
+            markLocalAutoLoginSkipped();
           }}
         >
           {t("登出")}
@@ -80,7 +86,7 @@ export const LoginOrRegist: React.FC<{ buttonClassName?: string }> = ({
             label={t("用户名")}
             rules={[{ required: true }]}
           >
-            <Input placeholder={t("用户名")}></Input>
+            <Input placeholder={t("用户名")} autoComplete="username"></Input>
           </Form.Item>
           <Form.Item
             labelCol={{ span: 4 }}
@@ -88,7 +94,10 @@ export const LoginOrRegist: React.FC<{ buttonClassName?: string }> = ({
             label={t("密码")}
             rules={[{ required: true }]}
           >
-            <Input.Password placeholder={t("密码")}></Input.Password>
+            <Input.Password
+              placeholder={t("密码")}
+              autoComplete="current-password"
+            ></Input.Password>
           </Form.Item>
         </Form>
 

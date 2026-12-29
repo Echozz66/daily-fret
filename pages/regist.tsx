@@ -9,6 +9,7 @@ import { Button, Form, Input, message } from "antd";
 import { pick } from "lodash";
 import { useContext, useState } from "react";
 import { useSnapshot } from "valtio";
+import { clearLocalAutoLoginSkip } from "@/utils/localAuth";
 import { useRouter } from "next/router";
 import Link from "next/link";
 
@@ -29,6 +30,7 @@ const RegistPage: React.FC = () => {
       apiState.authToken = res.token;
       message.success(t("注册成功，正在跳转..."));
       localStorage.setItem("auth", JSON.stringify(res));
+      clearLocalAutoLoginSkip();
 
       // 注册成功后跳转到首页
       setTimeout(() => {
