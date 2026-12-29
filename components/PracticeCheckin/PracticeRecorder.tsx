@@ -15,43 +15,35 @@ type Snap = typeof recordingSession;
 function RecordRingButton({
   recording,
   onClick,
-  size = "lg",
 }: {
   recording: boolean;
   onClick: () => void;
-  size?: "lg" | "md";
 }) {
-  const outer = size === "lg" ? "h-[72px] w-[72px]" : "h-14 w-14";
-  const ring = size === "lg" ? "border-[3px]" : "border-2";
-  const innerIdle = size === "lg" ? "h-14 w-14" : "h-10 w-10";
-  const innerStop =
-    size === "lg" ? "h-6 w-6 rounded-[6px]" : "h-5 w-5 rounded-[5px]";
-
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`relative z-10 flex ${outer} items-center justify-center rounded-full ${ring} border-white/90 bg-transparent transition-transform duration-150 active:scale-95`}
+      className="flex h-[72px] w-[72px] items-center justify-center rounded-full border-[3px] border-[#1a1a1a] bg-transparent transition-transform duration-150 active:scale-95"
       aria-label={recording ? "停止录制" : "开始录制"}
       aria-pressed={recording}
     >
       {recording ? (
-        <span className={`${innerStop} bg-[#e5484d]`} />
+        <span className="h-6 w-6 rounded-[6px] bg-[#e5484d]" />
       ) : (
-        <span className={`${innerIdle} rounded-full bg-[#e5484d]`} />
+        <span className="h-14 w-14 rounded-full bg-[#e5484d]" />
       )}
     </button>
   );
 }
 
-function Preview({
+/** 画面区：只负责看，不放任何操作。 */
+function Stage({
   snap,
   mm,
   ss,
   liveVisible,
   previewVisible,
   className,
-  showRecordButton,
 }: {
   snap: Snap;
   mm: string;
@@ -59,14 +51,10 @@ function Preview({
   liveVisible: boolean;
   previewVisible: boolean;
   className: string;
-  showRecordButton?: boolean;
 }) {
   const attachPreview = useCallback((el: HTMLVideoElement | null) => {
     recordingActions.attachVideo(el);
   }, []);
-
-  const canRecord =
-    showRecordButton && (snap.phase === "ready" || snap.phase === "recording");
 
   return (
     <div
@@ -83,8 +71,8 @@ function Preview({
       />
       {snap.mode === "audio" &&
         (snap.phase === "ready" || snap.phase === "recording") && (
-          <div className="pointer-events-none absolute left-1/2 top-4 z-10 -translate-x-1/2">
-            <p className="font-mono text-2xl text-white">
+          <div className="practice-staff flex h-28 w-4/5 items-center justify-center">
+            <p className="bg-[#1a1a1a] px-3 font-mono text-4xl text-white">
               {snap.phase === "recording" ? `${mm}:${ss}` : "00:00"}
             </p>
           </div>
@@ -117,7 +105,7 @@ function Preview({
           {snap.phase === "idle" && (
             <button
               type="button"
-              className="text-sm text-[#1a1a1a]"
+              className="text-sm text-white underline"
               onClick={() => recordingActions.openDevice(snap.mode)}
             >
               重试
@@ -140,18 +128,6 @@ function Preview({
           {mm}:{ss}
         </span>
       )}
-      {canRecord && (
-        <div className="absolute inset-0 z-10 flex items-center justify-center">
-          <RecordRingButton
-            recording={snap.phase === "recording"}
-            onClick={
-              snap.phase === "recording"
-                ? recordingActions.stop
-                : recordingActions.start
-            }
-          />
-        </div>
-      )}
     </div>
   );
 }
@@ -159,15 +135,11 @@ function Preview({
 export function PracticeRecorder({
   open,
   initialMode = "video",
-  showMetronome = true,
-  compact = false,
   onClose,
   onUploaded,
 }: {
   open: boolean;
   initialMode?: RecordingMode;
-  showMetronome?: boolean;
-  compact?: boolean;
   onClose: () => void;
   onUploaded: () => void;
 }) {
@@ -215,8 +187,7 @@ export function PracticeRecorder({
   const canSwitchMode = ["idle", "starting", "ready"].includes(snap.phase);
 
   function switchMode(next: RecordingMode) {
-    if (snap.phase === "recording" || snap.phase === "uploading") return;
-    if (recordingSession.phase === "preview") recordingActions.discard();
+    if (!canSwitchMode) return;
     void recordingActions.openDevice(next);
   }
 
@@ -247,140 +218,133 @@ export function PracticeRecorder({
     }
   }
 
-  const modeButtons = (
-    <div className="flex gap-1">
-      {(
-        [
-          ["video", "视频"],
-          ["audio", "音频"],
-        ] as const
-      ).map(([value, label]) => (
-        <button
-          key={value}
-          type="button"
-          disabled={!canSwitchMode}
-          onClick={() => switchMode(value)}
-          className={`h-9 rounded-[10px] text-sm transition-colors duration-150 ${
-            snap.mode === value
-              ? "bg-[#1a1a1a] text-white"
-              : "bg-[#f7f7f7] text-[#a3a3a3] hover:text-[#1a1a1a]"
-          }`}
-          aria-pressed={snap.mode === value}
-        >
-          <span className="block px-4">{label}</span>
-        </button>
-      ))}
-    </div>
-  );
-
-  const tunerButton = (snap.phase === "starting" || snap.phase === "ready") && (
-    <button
-      type="button"
-      onClick={() => setShowTuner((v) => !v)}
-      aria-pressed={showTuner}
-      className={`h-9 rounded-[10px] px-4 text-sm transition-colors duration-150 ${
-        showTuner
-          ? "bg-[#1a1a1a] text-white"
-          : "bg-[#f7f7f7] text-[#a3a3a3] hover:text-[#1a1a1a]"
-      }`}
-    >
-      调音
-    </button>
-  );
-
-  const previewActions = previewVisible && (
-    <>
-      <span className="text-sm tabular-nums text-[#737373]">
-        {mm}:{ss}
-      </span>
-      <button
-        type="button"
-        className="h-9 rounded-[10px] bg-[#f7f7f7] px-4 text-sm text-[#1a1a1a] disabled:text-[#d1d5db]"
-        disabled={snap.phase === "uploading"}
-        onClick={() => void handleSaveLocal()}
-      >
-        保存到本地
-      </button>
-      <Popconfirm
-        title="丢掉这段，重新录？"
-        okText="重录"
-        cancelText="保留"
-        onConfirm={() => recordingActions.discard()}
-      >
-        <button
-          type="button"
-          className="h-9 rounded-[10px] bg-[#f7f7f7] px-4 text-sm text-[#737373] disabled:text-[#d1d5db]"
-          disabled={snap.phase === "uploading"}
-        >
-          重录
-        </button>
-      </Popconfirm>
-      <button
-        type="button"
-        className="h-9 rounded-[10px] bg-[#1a1a1a] px-4 text-sm text-white disabled:opacity-60"
-        disabled={snap.phase === "uploading"}
-        onClick={() => void handleUpload()}
-      >
-        {snap.phase === "uploading" ? "保存中" : "保存打卡"}
-      </button>
-    </>
-  );
-
-  if (compact) {
-    return (
-      <div className="flex h-full flex-col bg-white text-[#1a1a1a]">
-        <Preview
-          snap={snap}
-          mm={mm}
-          ss={ss}
-          liveVisible={liveVisible}
-          previewVisible={previewVisible}
-          showRecordButton
-          className="m-3 min-h-0 flex-1 rounded-[14px]"
-        />
-        <div className="flex flex-wrap items-center gap-2 px-3 pb-3">
-          {modeButtons}
-          {tunerButton}
-          {previewActions}
-        </div>
-        {showTuner && (snap.phase === "starting" || snap.phase === "ready") && (
-          <div className="border-t border-[#ececec] px-3 py-3">
-            <TunerPanel />
-          </div>
-        )}
-      </div>
-    );
-  }
+  const secondaryButton =
+    "h-11 rounded-full bg-[#f7f7f7] text-sm text-[#1a1a1a] transition-colors duration-150 hover:bg-[#ececec] disabled:text-[#d1d5db]";
 
   return (
-    <div className="flex min-h-[calc(100dvh-var(--app-header-offset)-62px)] flex-col bg-white text-[#1a1a1a] md:min-h-[calc(100dvh-var(--app-header-offset)-5.5rem)]">
-      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <div className="flex min-h-0 flex-1 flex-col">
-          <Preview
-            snap={snap}
-            mm={mm}
-            ss={ss}
-            liveVisible={liveVisible}
-            previewVisible={previewVisible}
-            showRecordButton
-            className="m-3 min-h-[220px] flex-1 rounded-[14px] md:m-4 md:min-h-[360px]"
-          />
-        </div>
-        <div className="space-y-5 p-4 pb-6 md:w-80">
-          <div className="flex gap-1.5">{modeButtons}</div>
-          {tunerButton && <div>{tunerButton}</div>}
-          {showTuner &&
-            (snap.phase === "starting" || snap.phase === "ready") && (
-              <div className="mt-3">
+    <div className="flex h-full min-h-[calc(100dvh-var(--app-header-offset)-8rem)] flex-col bg-white text-[#1a1a1a]">
+      <Stage
+        snap={snap}
+        mm={mm}
+        ss={ss}
+        liveVisible={liveVisible}
+        previewVisible={previewVisible}
+        className="m-3 min-h-[220px] flex-1 rounded-[14px]"
+      />
+
+      <div className="mx-auto flex w-full max-w-md flex-col px-4 pb-5">
+        {(snap.phase === "starting" ||
+          snap.phase === "ready" ||
+          snap.phase === "recording") && (
+          <>
+            <div className="flex items-center justify-center gap-4 py-3">
+              {snap.phase === "recording" && (
+                <span className="font-mono text-sm tabular-nums text-[#737373]">
+                  {mm}:{ss}
+                </span>
+              )}
+              <RecordRingButton
+                recording={snap.phase === "recording"}
+                onClick={
+                  snap.phase === "recording"
+                    ? recordingActions.stop
+                    : recordingActions.start
+                }
+              />
+              {snap.phase === "recording" && (
+                <span className="w-10" aria-hidden />
+              )}
+            </div>
+
+            {snap.phase !== "recording" && (
+              <div className="flex items-center justify-center gap-2 pb-3">
+                {(
+                  [
+                    ["video", "视频"],
+                    ["audio", "音频"],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    disabled={!canSwitchMode}
+                    onClick={() => switchMode(value)}
+                    aria-pressed={snap.mode === value}
+                    className={`h-9 rounded-[10px] px-4 text-sm transition-colors duration-150 ${
+                      snap.mode === value
+                        ? "bg-[#1a1a1a] text-white"
+                        : "bg-[#f7f7f7] text-[#a3a3a3] hover:text-[#1a1a1a]"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setShowTuner((v) => !v)}
+                  aria-pressed={showTuner}
+                  className={`h-9 rounded-[10px] px-4 text-sm transition-colors duration-150 ${
+                    showTuner
+                      ? "bg-[#1a1a1a] text-white"
+                      : "bg-[#f7f7f7] text-[#a3a3a3] hover:text-[#1a1a1a]"
+                  }`}
+                >
+                  调音
+                </button>
+              </div>
+            )}
+
+            {showTuner && snap.phase !== "recording" && (
+              <div className="border-t border-[#ececec] pt-3">
                 <TunerPanel />
               </div>
             )}
-          {(snap.phase === "starting" ||
-            snap.phase === "ready" ||
-            snap.phase === "recording") &&
-            showMetronome && <MetronomePanel hideTitle />}
-          {previewActions && <div className="space-y-2">{previewActions}</div>}
-        </div>
+
+            <div className="border-t border-[#ececec] pt-1">
+              <MetronomePanel hideTitle compact />
+            </div>
+          </>
+        )}
+
+        {previewVisible && (
+          <div className="flex flex-col gap-2 py-3">
+            <p className="text-center font-mono text-sm tabular-nums text-[#737373]">
+              {mm}:{ss}
+            </p>
+            <button
+              type="button"
+              className="h-12 w-full rounded-full bg-[#1a1a1a] text-sm text-white transition-opacity duration-150 disabled:opacity-60"
+              disabled={snap.phase === "uploading"}
+              onClick={() => void handleUpload()}
+            >
+              {snap.phase === "uploading" ? "保存中" : "保存打卡"}
+            </button>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                className={`${secondaryButton} flex-1`}
+                disabled={snap.phase === "uploading"}
+                onClick={() => void handleSaveLocal()}
+              >
+                保存到本地
+              </button>
+              <Popconfirm
+                title="丢掉这段，重新录？"
+                okText="重录"
+                cancelText="保留"
+                onConfirm={() => recordingActions.discard()}
+              >
+                <button
+                  type="button"
+                  className={`${secondaryButton} flex-1 text-[#737373]`}
+                  disabled={snap.phase === "uploading"}
+                >
+                  重录
+                </button>
+              </Popconfirm>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

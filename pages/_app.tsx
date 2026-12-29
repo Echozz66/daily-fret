@@ -84,6 +84,8 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
   const [recorderOpen, setRecorderOpen] = useState(false);
   const closeRecorder = () => {
     setRecorderOpen(false);
+    // /record 页的设备由页面自己管，关抽屉不动它
+    if (router.pathname === "/record") return;
     const phase = recordingSession.phase;
     if (phase === "ready" || phase === "starting") {
       recordingActions.teardown();
@@ -93,6 +95,8 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
   };
   const toggleRecorder = () =>
     recorderOpen ? closeRecorder() : setRecorderOpen(true);
+  // /record 页自带录制界面，抽屉在那里不渲染，避免双实例抢设备
+  const recorderVisible = recorderOpen && router.pathname !== "/record";
   useEffect(() => {
     if (
       typeof navigator !== "undefined" &&
@@ -375,162 +379,166 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
 
   return (
     <MetronomeContext.Provider value={metro}>
-    <RecorderContext.Provider value={{ open: recorderOpen }}>
-    <ConfigProvider
-      theme={{ token, hashed: false }}
-      locale={antdLocale}
-      button={{ autoInsertSpace: false }}
-    >
-      <StateContext.Provider value={appStore}>
-        <Head>
-          {/* <script type="text/javascript" src="//api.tongjiniao.com/c?_=622560626766118912" async></script> */}
-          <meta
-            name="viewport"
-            content="width=device-width,initial-scale=1.0,user-scalable=no"
-          />
-          <meta
-            name="description"
-            content="练琴打卡：视唱练耳、吉他指板、和弦图、节拍调音和练习记录。"
-          />
+      <RecorderContext.Provider value={{ open: recorderOpen }}>
+        <ConfigProvider
+          theme={{ token, hashed: false }}
+          locale={antdLocale}
+          button={{ autoInsertSpace: false }}
+        >
+          <StateContext.Provider value={appStore}>
+            <Head>
+              {/* <script type="text/javascript" src="//api.tongjiniao.com/c?_=622560626766118912" async></script> */}
+              <meta
+                name="viewport"
+                content="width=device-width,initial-scale=1.0,user-scalable=no"
+              />
+              <meta
+                name="description"
+                content="练琴打卡：视唱练耳、吉他指板、和弦图、节拍调音和练习记录。"
+              />
 
-          {/* PWA Meta Tags */}
-          <link rel="manifest" href="/manifest.json" />
-          <meta name="theme-color" content="#ffffff" />
-          <meta name="apple-mobile-web-app-capable" content="yes" />
-          <meta
-            name="apple-mobile-web-app-status-bar-style"
-            content="default"
-          />
-          <meta name="apple-mobile-web-app-title" content="Daily Fret" />
-          <meta name="mobile-web-app-capable" content="yes" />
-          <meta name="msapplication-TileColor" content="#000000" />
-          <meta name="msapplication-tap-highlight" content="no" />
+              {/* PWA Meta Tags */}
+              <link rel="manifest" href="/manifest.json" />
+              <meta name="theme-color" content="#ffffff" />
+              <meta name="apple-mobile-web-app-capable" content="yes" />
+              <meta
+                name="apple-mobile-web-app-status-bar-style"
+                content="default"
+              />
+              <meta name="apple-mobile-web-app-title" content="Daily Fret" />
+              <meta name="mobile-web-app-capable" content="yes" />
+              <meta name="msapplication-TileColor" content="#000000" />
+              <meta name="msapplication-tap-highlight" content="no" />
 
-          {/* Icons */}
-          <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-          <link rel="apple-touch-icon" sizes="180x180" href="/apple-icon.png" />
-          <link rel="manifest" href="/manifest.json" />
+              {/* Icons */}
+              <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+              <link
+                rel="apple-touch-icon"
+                sizes="180x180"
+                href="/apple-icon.png"
+              />
+              <link rel="manifest" href="/manifest.json" />
 
-          <title>Daily Fret</title>
-        </Head>
-        {/* Replica change 2026-12-20: original site analytics omitted so this copy does not send traffic to the original author's property. */}
-        <Script id="disable-scroll-auto">
-          {`
+              <title>Daily Fret</title>
+            </Head>
+            {/* Replica change 2026-12-20: original site analytics omitted so this copy does not send traffic to the original author's property. */}
+            <Script id="disable-scroll-auto">
+              {`
             if(location.href.indexOf('#')) {
                 if (history.scrollRestoration) {
                   history.scrollRestoration = 'manual';
                 }
               }
           `}
-        </Script>
+            </Script>
 
-        <div
-          style={{
-            // fontFamily: `-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans',sans-serif,'Apple Color Emoji','Segoe UI Emoji','Segoe UI Symbol','Noto Color Emoji'`,
-            height: "100vh",
-            width: "100vw",
-            position: "fixed",
-            zIndex: 999,
-            top: 0,
-            opacity: 0.9,
-            left: 0,
-            backgroundColor: "#ffffff",
-            color: "#1a1a1a",
-            display: loading ? "flex" : "none",
-            alignItems: "center",
-            justifyContent: "center",
-            margin: "0 auto",
-          }}
-        >
-          加载中
-        </div>
-        {recorderOpen && (
-          <section className="drawer-from-left fixed bottom-0 left-0 right-0 top-[var(--app-header-offset)] z-20 overflow-y-auto bg-white md:right-auto md:w-[calc(100%-360px)]">
-            <PracticeRecorder
-              open
-              compact
-              showMetronome={false}
-              onClose={closeRecorder}
-              onUploaded={closeRecorder}
-            />
-          </section>
-        )}
-        {metro.playing && router.pathname !== "/metronome" && !recorderOpen && (
-          <button
-            type="button"
-            onClick={metro.toggle}
-            aria-label="停止节拍器"
-            className="fixed bottom-6 left-6 z-30 flex h-10 items-center gap-2 rounded-full border border-[#ececec] bg-white px-4 text-xs text-[#1a1a1a] shadow-[0_2px_12px_rgba(0,0,0,0.06)]"
-          >
-            <span className="h-2 w-2 rounded-full bg-[#1a1a1a]" />
-            <span className="tabular-nums">{metro.bpm}</span>
-            <span>停止</span>
-          </button>
-        )}
-        <div
-          className={
-            recorderOpen
-              ? "md:ml-auto md:w-[360px] md:border-l md:border-[#ececec]"
-              : ""
-          }
-        >
-          <div className="root practice-surface">
-            <div style={{ height: "var(--app-header-offset)" }} />
-            <div className="h-10 md:hidden" />
-            <RecordingFloat />
-            <main className="app-shell-main">
-              {Component.getLayout ? (
-                Component.getLayout(<Component {...pageProps} />)
-              ) : (
-                <Component {...pageProps} />
+            <div
+              style={{
+                // fontFamily: `-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans',sans-serif,'Apple Color Emoji','Segoe UI Emoji','Segoe UI Symbol','Noto Color Emoji'`,
+                height: "100vh",
+                width: "100vw",
+                position: "fixed",
+                zIndex: 999,
+                top: 0,
+                opacity: 0.9,
+                left: 0,
+                backgroundColor: "#ffffff",
+                color: "#1a1a1a",
+                display: loading ? "flex" : "none",
+                alignItems: "center",
+                justifyContent: "center",
+                margin: "0 auto",
+              }}
+            >
+              加载中
+            </div>
+            {recorderVisible && (
+              <section className="drawer-from-left fixed bottom-0 left-0 right-0 top-[var(--app-header-offset)] z-20 overflow-y-auto bg-white md:right-auto md:w-[calc(100%-360px)]">
+                <PracticeRecorder
+                  open
+                  onClose={closeRecorder}
+                  onUploaded={closeRecorder}
+                />
+              </section>
+            )}
+            {metro.playing &&
+              router.pathname !== "/metronome" &&
+              !recorderVisible && (
+                <button
+                  type="button"
+                  onClick={metro.toggle}
+                  aria-label="停止节拍器"
+                  className="fixed bottom-6 left-6 z-30 flex h-10 items-center gap-2 rounded-full border border-[#ececec] bg-white px-4 text-xs text-[#1a1a1a] shadow-[0_2px_12px_rgba(0,0,0,0.06)]"
+                >
+                  <span className="h-2 w-2 rounded-full bg-[#1a1a1a]" />
+                  <span className="tabular-nums">{metro.bpm}</span>
+                  <span>停止</span>
+                </button>
               )}
-            </main>
-            {/* <UniversalSearchFloat /> */}
-            {!practiceRoute && !mobile && <GlobalShare />}
-            {!practiceRoute && !mobile && <GlobalPiano />}
-            {!practiceRoute && <Footer dark />}
-            <AppNav
-              recorderOpen={recorderOpen}
-              onToggleRecorder={toggleRecorder}
-            />
-          </div>
-        </div>
+            <div
+              className={
+                recorderVisible
+                  ? "md:ml-auto md:w-[360px] md:border-l md:border-[#ececec]"
+                  : ""
+              }
+            >
+              <div className="root practice-surface">
+                <div style={{ height: "var(--app-header-offset)" }} />
+                <div className="h-10 md:hidden" />
+                <RecordingFloat />
+                <main className="app-shell-main">
+                  {Component.getLayout ? (
+                    Component.getLayout(<Component {...pageProps} />)
+                  ) : (
+                    <Component {...pageProps} />
+                  )}
+                </main>
+                {/* <UniversalSearchFloat /> */}
+                {!practiceRoute && !mobile && <GlobalShare />}
+                {!practiceRoute && !mobile && <GlobalPiano />}
+                {!practiceRoute && <Footer dark />}
+                <AppNav
+                  recorderOpen={recorderOpen}
+                  onToggleRecorder={toggleRecorder}
+                />
+              </div>
+            </div>
 
-        {/* iOS音频重新激活蒙层 */}
-        {showAudioReactivation && (
-          <div
-            style={{
-              position: "fixed",
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              backgroundColor: "rgba(0, 0, 0, 0.8)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              zIndex: 9999,
-              color: "white",
-              flexDirection: "column",
-              gap: "20px",
-              padding: "20px",
-              textAlign: "center",
-            }}
-          >
-            <div style={{ fontSize: "18px", fontWeight: "bold" }}>
-              {t("音频需要重新激活")}
-            </div>
-            <div style={{ fontSize: "14px", opacity: 0.8 }}>
-              {t("为确保音频功能正常工作，请重新激活音频")}
-            </div>
-            <Button size="large" onClick={handleAudioReactivation}>
-              {t("点击重新激活音频")}
-            </Button>
-          </div>
-        )}
-      </StateContext.Provider>
-    </ConfigProvider>
-    </RecorderContext.Provider>
+            {/* iOS音频重新激活蒙层 */}
+            {showAudioReactivation && (
+              <div
+                style={{
+                  position: "fixed",
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  backgroundColor: "rgba(0, 0, 0, 0.8)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  zIndex: 9999,
+                  color: "white",
+                  flexDirection: "column",
+                  gap: "20px",
+                  padding: "20px",
+                  textAlign: "center",
+                }}
+              >
+                <div style={{ fontSize: "18px", fontWeight: "bold" }}>
+                  {t("音频需要重新激活")}
+                </div>
+                <div style={{ fontSize: "14px", opacity: 0.8 }}>
+                  {t("为确保音频功能正常工作，请重新激活音频")}
+                </div>
+                <Button size="large" onClick={handleAudioReactivation}>
+                  {t("点击重新激活音频")}
+                </Button>
+              </div>
+            )}
+          </StateContext.Provider>
+        </ConfigProvider>
+      </RecorderContext.Provider>
     </MetronomeContext.Provider>
   );
 }

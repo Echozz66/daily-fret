@@ -42,14 +42,15 @@ let startedAtRef = 0;
 
 function pickMime(mode: RecordingMode) {
   if (typeof MediaRecorder === "undefined") return "";
+  // 桌面优先 webm：H.264 硬件编码在部分 GPU 上会产出黑帧，Safari 不支持 webm 时自然落到 mp4
   const candidates =
     mode === "video"
       ? [
-          "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
-          "video/mp4",
           "video/webm;codecs=vp9,opus",
           "video/webm;codecs=vp8,opus",
           "video/webm",
+          "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
+          "video/mp4",
         ]
       : ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"];
   return candidates.find((type) => MediaRecorder.isTypeSupported(type)) ?? "";
