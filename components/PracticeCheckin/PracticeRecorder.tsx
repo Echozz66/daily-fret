@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useSnapshot } from "valtio";
 import { TunerPanel } from "@/components/PracticeTools/TunerPanel";
 import { MetronomePanel } from "@/components/PracticeTools/MetronomePanel";
+import { useRecorder } from "@/components/RecorderContext";
 import {
   recordingActions,
   recordingSession,
@@ -36,21 +37,29 @@ function RecordRingButton({
   );
 }
 
-/** 画面区：只负责看，不放任何操作。 */
+/** 画面区：只负责看，不放任何操作。比例跟随真实视频流，不出黑边。 */
 function Stage({
   snap,
   mm,
   ss,
   liveVisible,
   previewVisible,
+  aspect,
+  onAspect,
+  onLiveClick,
   className,
+  videoKey,
 }: {
   snap: Snap;
   mm: string;
   ss: string;
   liveVisible: boolean;
   previewVisible: boolean;
+  aspect: number | null;
+  onAspect: (aspect: number) => void;
+  onLiveClick: () => void;
   className: string;
+  videoKey: string;
 }) {
   const attachPreview = useCallback((el: HTMLVideoElement | null) => {
     recordingActions.attachVideo(el);
@@ -59,15 +68,25 @@ function Stage({
   return (
     <div
       className={`relative flex items-center justify-center overflow-hidden bg-[#1a1a1a] ${className}`}
+      style={aspect ? { aspectRatio: String(aspect) } : undefined}
     >
       <video
+        key={videoKey}
         ref={attachPreview}
         muted
         playsInline
-        className={`absolute inset-0 h-full w-full object-contain ${
-          liveVisible ? "" : "hidden"
+        onLoadedMetadata={(event) => {
+          const media = event.currentTarget;
+          if (media.videoWidth && media.videoHeight) {
+            onAspect(media.videoWidth / media.videoHeight);
+          }
+        }}
+        onClick={liveVisible ? onLiveClick : undefined}
+        className={`absolute inset-0 h-full w-full object-cover ${
+          liveVisible ? "cursor-zoom-in" : "hidden"
         }`}
         style={{ transform: "scaleX(-1)" }}
+        title="点击放大"
       />
       {snap.mode === "audio" &&
         (snap.phase === "ready" || snap.phase === "recording") && (
@@ -132,6 +151,98 @@ function Stage({
   );
 }
 
+/** 点一下画面：放大成镜子（不关抽屉、不停节拍器）；再点全屏才占满屏幕。 */
+function MirrorOverlay({
+  snap,
+  mm,
+  ss,
+  aspect,
+  onClose,
+}: {
+  snap: Snap;
+  mm: string;
+  ss: string;
+  aspect: number | null;
+  onClose: () => void;
+}) {
+  const boxRef = useRef<HTMLDivElement | null>(null);
+  const ratio = aspect ?? 16 / 9;
+
+  const attachMirror = useCallback((el: HTMLVideoElement | null) => {
+    if (el) recordingActions.attachVideo(el);
+  }, []);
+
+  const toggleFullscreen = () => {
+    const box = boxRef.current;
+    if (!box) return;
+    if (document.fullscreenElement) {
+      void document.exitFullscreen();
+    } else {
+      void box.requestFullscreen?.();
+    }
+  };
+
+  const overlayButton =
+    "rounded-full bg-white/10 px-4 py-2 text-sm text-white backdrop-blur transition-colors duration-150 hover:bg-white/25";
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85"
+      onClick={onClose}
+    >
+      <div
+        ref={boxRef}
+        className="relative max-h-[86vh] overflow-hidden rounded-[14px] bg-black"
+        style={{
+          aspectRatio: String(ratio),
+          width: `min(1100px, 94vw, ${Math.round(86 * ratio)}vh)`,
+        }}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <video
+          ref={attachMirror}
+          muted
+          playsInline
+          className="h-full w-full object-cover"
+          style={{ transform: "scaleX(-1)" }}
+        />
+        {snap.phase === "recording" && (
+          <span className="absolute left-4 top-4 rounded bg-[#1a1a1a]/80 px-3 py-1 font-mono text-sm text-white">
+            {mm}:{ss}
+          </span>
+        )}
+        {snap.phase === "recording" && (
+          <button
+            type="button"
+            aria-label="停止录制"
+            onClick={recordingActions.stop}
+            className="absolute bottom-5 left-1/2 flex h-14 w-14 -translate-x-1/2 items-center justify-center rounded-full border-[3px] border-white/90 transition-transform duration-150 active:scale-95"
+          >
+            <span className="h-5 w-5 rounded-[5px] bg-[#e5484d]" />
+          </button>
+        )}
+        <div className="absolute right-3 top-3 flex gap-2">
+          <button
+            type="button"
+            className={overlayButton}
+            onClick={toggleFullscreen}
+          >
+            全屏
+          </button>
+          <button
+            type="button"
+            aria-label="缩小"
+            className={overlayButton}
+            onClick={onClose}
+          >
+            收起
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function PracticeRecorder({
   open,
   initialMode = "video",
@@ -144,7 +255,9 @@ export function PracticeRecorder({
   onUploaded: () => void;
 }) {
   const snap = useSnapshot(recordingSession);
-  const [showTuner, setShowTuner] = useState(false);
+  const { tunerOpen } = useRecorder();
+  const [aspect, setAspect] = useState<number | null>(null);
+  const [enlarged, setEnlarged] = useState(false);
   const uploadingRef = useRef(false);
   const mountedRef = useRef(true);
 
@@ -185,6 +298,7 @@ export function PracticeRecorder({
       snap.phase === "recording");
   const previewVisible = snap.phase === "preview" || snap.phase === "uploading";
   const canSwitchMode = ["idle", "starting", "ready"].includes(snap.phase);
+  const mirrorVisible = enlarged && liveVisible;
 
   function switchMode(next: RecordingMode) {
     if (!canSwitchMode) return;
@@ -229,8 +343,22 @@ export function PracticeRecorder({
         ss={ss}
         liveVisible={liveVisible}
         previewVisible={previewVisible}
-        className="m-3 min-h-[220px] flex-1 rounded-[14px]"
+        aspect={aspect}
+        onAspect={setAspect}
+        onLiveClick={() => setEnlarged(true)}
+        className="m-3 mx-auto aspect-video max-h-[55vh] min-h-[200px] w-[calc(100%-1.5rem)] max-w-5xl rounded-[14px]"
+        videoKey={String(mirrorVisible)}
       />
+
+      {mirrorVisible && (
+        <MirrorOverlay
+          snap={snap}
+          mm={mm}
+          ss={ss}
+          aspect={aspect}
+          onClose={() => setEnlarged(false)}
+        />
+      )}
 
       <div className="mx-auto flex w-full max-w-md flex-col px-4 pb-5">
         {(snap.phase === "starting" ||
@@ -279,22 +407,10 @@ export function PracticeRecorder({
                     {label}
                   </button>
                 ))}
-                <button
-                  type="button"
-                  onClick={() => setShowTuner((v) => !v)}
-                  aria-pressed={showTuner}
-                  className={`h-9 rounded-[10px] px-4 text-sm transition-colors duration-150 ${
-                    showTuner
-                      ? "bg-[#1a1a1a] text-white"
-                      : "bg-[#f7f7f7] text-[#a3a3a3] hover:text-[#1a1a1a]"
-                  }`}
-                >
-                  调音
-                </button>
               </div>
             )}
 
-            {showTuner && snap.phase !== "recording" && (
+            {tunerOpen && snap.phase !== "recording" && (
               <div className="border-t border-[#ececec] pt-3">
                 <TunerPanel />
               </div>

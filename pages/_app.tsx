@@ -82,6 +82,7 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
   const mobile = useIsMobile();
   const metro = useMetronome(80);
   const [recorderOpen, setRecorderOpen] = useState(false);
+  const [tunerOpen, setTunerOpen] = useState(false);
   const closeRecorder = () => {
     setRecorderOpen(false);
     // /record 页的设备由页面自己管，关抽屉不动它
@@ -388,7 +389,13 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
 
   return (
     <MetronomeContext.Provider value={metro}>
-      <RecorderContext.Provider value={{ open: recorderOpen }}>
+      <RecorderContext.Provider
+        value={{
+          open: recorderOpen,
+          tunerOpen,
+          toggleTuner: () => setTunerOpen((v) => !v),
+        }}
+      >
         <ConfigProvider
           theme={{ token, hashed: false }}
           locale={antdLocale}
