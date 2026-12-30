@@ -1,4 +1,13 @@
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+// PGlite 已整体 mock，不会真的读写磁盘；给个独立临时目录只为通过测试环境保护
+process.env.PGLITE_DATA_DIR = mkdtempSync(
+  join(tmpdir(), "daily-fret-db-persistence-test-")
+);
+const dataDir = process.env.PGLITE_DATA_DIR;
 
 const { ctorArgs } = vi.hoisted(() => ({
   ctorArgs: [] as (string | undefined)[],
@@ -43,12 +52,12 @@ describe("数据库持久化", () => {
   it("生产模式也使用持久化数据目录，不用内存库", async () => {
     const { sql } = await importDb("production");
     await sql("select 1");
-    expect(ctorArgs[0]).toBe(".pglite");
+    expect(ctorArgs[0]).toBe(dataDir);
   });
 
   it("开发模式使用持久化数据目录", async () => {
     const { sql } = await importDb("development");
     await sql("select 1");
-    expect(ctorArgs[0]).toBe(".pglite");
+    expect(ctorArgs[0]).toBe(dataDir);
   });
 });
