@@ -23,12 +23,14 @@ export const recordingSession = proxy<{
   seconds: number;
   error: string | null;
   previewUrl: string | null;
+  savedLocal: boolean;
 }>({
   mode: "video",
   phase: "idle",
   seconds: 0,
   error: null,
   previewUrl: null,
+  savedLocal: false,
 });
 
 // 设备与录制产物持有在页面之外，路由切换不受影响
@@ -42,17 +44,18 @@ let startedAtRef = 0;
 
 function pickMime(mode: RecordingMode) {
   if (typeof MediaRecorder === "undefined") return "";
-  // 桌面优先 webm：H.264 硬件编码在部分 GPU 上会产出黑帧，Safari 不支持 webm 时自然落到 mp4
+  // mp4 优先：本地保存和转发到其他平台（微信等）都能直接播；
+  // 老浏览器不支持 mp4 录制时落到 webm
   const candidates =
     mode === "video"
       ? [
+          "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
+          "video/mp4",
           "video/webm;codecs=vp9,opus",
           "video/webm;codecs=vp8,opus",
           "video/webm",
-          "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
-          "video/mp4",
         ]
-      : ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"];
+      : ["audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg"];
   return candidates.find((type) => MediaRecorder.isTypeSupported(type)) ?? "";
 }
 
@@ -117,6 +120,9 @@ async function finalizeRecording(
   recordingSession.previewUrl = URL.createObjectURL(recorded);
   recordingSession.phase = "preview";
   updateBeforeUnload();
+  // 录完即自动存一份到本地，转发和备份都不依赖手动操作；
+  // 被浏览器拦住时预览态里仍可手动保存
+  void recordingActions.saveLocal().catch(() => undefined);
 }
 
 export const recordingActions = {
@@ -209,6 +215,7 @@ export const recordingActions = {
     recorder.start(1000);
     recordingSession.seconds = 0;
     recordingSession.error = null;
+    recordingSession.savedLocal = false;
     recordingSession.phase = "recording";
     // 由时钟推导秒数：后台标签页 interval 被节流失真时不低估时长
     timerRef = setInterval(() => {
@@ -292,6 +299,7 @@ export const recordingActions = {
         `${localDateStr()}-${Date.now()}`
       )
     );
+    recordingSession.savedLocal = true;
   },
 
   attachVideo(el: HTMLVideoElement | null) {
@@ -325,6 +333,7 @@ export const recordingActions = {
     recordingSession.phase = "idle";
     recordingSession.seconds = 0;
     recordingSession.error = null;
+    recordingSession.savedLocal = false;
     updateBeforeUnload();
   },
 };

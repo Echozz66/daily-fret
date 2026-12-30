@@ -443,14 +443,20 @@ export function PracticeRecorder({
               {snap.phase === "uploading" ? "保存中" : "保存打卡"}
             </button>
             <div className="flex gap-2">
-              <button
-                type="button"
-                className={`${secondaryButton} flex-1`}
-                disabled={snap.phase === "uploading"}
-                onClick={() => void handleSaveLocal()}
-              >
-                保存到本地
-              </button>
+              {snap.savedLocal ? (
+                <p className="flex flex-1 items-center justify-center text-sm text-[#a3a3a3]">
+                  已自动存到本地
+                </p>
+              ) : (
+                <button
+                  type="button"
+                  className={`${secondaryButton} flex-1`}
+                  disabled={snap.phase === "uploading"}
+                  onClick={() => void handleSaveLocal()}
+                >
+                  保存到本地
+                </button>
+              )}
               <Popconfirm
                 title="丢掉这段，重新录？"
                 okText="重录"
