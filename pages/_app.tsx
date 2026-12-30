@@ -100,6 +100,14 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
   // /record 页自带录制界面，抽屉在那里不渲染，避免双实例抢设备
   const recorderVisible = recorderOpen && router.pathname !== "/record";
   useEffect(() => {
+    // 页面内 position:fixed 的元素（如和弦图的收藏栏）相对视口定位，
+    // 通过这个变量让它们给抽屉让出宽度（仅 md+ 抽屉才是侧栏）
+    document.documentElement.style.setProperty(
+      "--recorder-drawer-w",
+      recorderVisible ? "440px" : "0px"
+    );
+  }, [recorderVisible]);
+  useEffect(() => {
     // 自托管场景（localhost / 局域网 IP）注销 service worker，
     // 避免旧 SW 在服务器重启间隙把缓存的旧 bundle 又喂给页面
     const host = window.location.hostname;
@@ -263,7 +271,9 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
         localStorage.removeItem("auth");
       }
 
-      const hasValidAuth = Boolean(saved?.token && !isTokenExpired(saved.token));
+      const hasValidAuth = Boolean(
+        saved?.token && !isTokenExpired(saved.token)
+      );
       if (
         !hasValidAuth &&
         !localAutoLoginAttempted.current &&

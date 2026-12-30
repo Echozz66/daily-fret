@@ -1,4 +1,5 @@
 import { message, Popconfirm } from "antd";
+import { useRouter } from "next/router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSnapshot } from "valtio";
 import { TunerPanel } from "@/components/PracticeTools/TunerPanel";
@@ -256,6 +257,10 @@ export function PracticeRecorder({
 }) {
   const snap = useSnapshot(recordingSession);
   const { tunerOpen } = useRecorder();
+  const router = useRouter();
+  // 抽屉工具与当前页是同一个东西时，让位给页面，避免屏上出现两个
+  const showTuner = tunerOpen && router.pathname !== "/tuner";
+  const showMetronome = router.pathname !== "/metronome";
   const [aspect, setAspect] = useState<number | null>(null);
   const [enlarged, setEnlarged] = useState(false);
   const uploadingRef = useRef(false);
@@ -410,15 +415,17 @@ export function PracticeRecorder({
               </div>
             )}
 
-            {tunerOpen && snap.phase !== "recording" && (
+            {showTuner && snap.phase !== "recording" && (
               <div className="border-t border-[#ececec] pt-3">
                 <TunerPanel />
               </div>
             )}
 
-            <div className="border-t border-[#ececec] pt-1">
-              <MetronomePanel hideTitle compact />
-            </div>
+            {showMetronome && (
+              <div className="border-t border-[#ececec] pt-1">
+                <MetronomePanel hideTitle compact />
+              </div>
+            )}
           </>
         )}
 
