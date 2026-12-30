@@ -5,6 +5,7 @@ import { Alert, Button, Form, Input, Modal, message } from "antd";
 import { pick } from "lodash";
 import { useContext, useState } from "react";
 import { useSnapshot } from "valtio";
+import { clearLocalAutoLoginSkip } from "@/utils/localAuth";
 
 export const RegistInvitation: React.FC = () => {
   const state = useContext(StateContext);
@@ -22,6 +23,7 @@ export const RegistInvitation: React.FC = () => {
       apiState.authToken = res.token;
       message.success("注册成功");
       localStorage.setItem("auth", JSON.stringify(res));
+      clearLocalAutoLoginSkip();
 
       setVisible(false);
     } catch (e) {

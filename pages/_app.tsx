@@ -25,7 +25,8 @@ import enUS from "antd/locale/en_US";
 import Script from "next/script";
 import { NextPageWithLayout } from "@/typings/platform";
 import { saveLastRoute, shouldRedirectToLastRoute } from "@/utils/routeMemory";
-import { isTokenExpiringSoon } from "@/utils/tokenUtils";
+import { isTokenExpired, isTokenExpiringSoon } from "@/utils/tokenUtils";
+import { shouldSkipLocalAutoLogin } from "@/utils/localAuth";
 import { dbManager, db } from "@/utils/indexedDB";
 import { GlobalPiano } from "@/components/GlobalPiano";
 import { GlobalShare } from "@/components/GlobalShare";
@@ -239,6 +240,8 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
     }
   };
 
+  const localAutoLoginAttempted = useRef(false);
+
   // 初始化和认证
   useEffect(() => {
     api
@@ -250,8 +253,36 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
         apiState.moonToken = "";
       });
 
-    try {
-      const saved = JSON.parse(localStorage.getItem("auth") || "null");
+    let cancelled = false;
+
+    const restoreAuth = async () => {
+      let saved: { id?: string; name?: string; token?: string } | null = null;
+      try {
+        saved = JSON.parse(localStorage.getItem("auth") || "null");
+      } catch {
+        localStorage.removeItem("auth");
+      }
+
+      const hasValidAuth = Boolean(saved?.token && !isTokenExpired(saved.token));
+      if (
+        !hasValidAuth &&
+        !localAutoLoginAttempted.current &&
+        !shouldSkipLocalAutoLogin()
+      ) {
+        localAutoLoginAttempted.current = true;
+        try {
+          const res = await api.post("/user/local-auto-login");
+          if (res?.token) {
+            saved = res;
+            localStorage.setItem("auth", JSON.stringify(res));
+          }
+        } catch {
+          // 未开启或被服务端拒绝时保持未登录
+        }
+      }
+
+      if (cancelled) return;
+
       if (saved?.token) {
         appStore.user = {
           id: saved.id || "",
@@ -260,31 +291,36 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
         };
         apiState.authToken = saved.token;
       }
-    } catch {
-      localStorage.removeItem("auth");
-    }
 
-    appStore.isInit = false;
+      appStore.isInit = false;
 
-    if (appStore.user.token) {
-      try {
-        // 用户已登录，触发数据同步
-        dbManager
-          .initSync()
-          .catch((error) => {
-            console.error("Failed to sync data on login:", error);
-          })
-          .finally(() => {
-            appStore.isInit = true;
-            planActions.init();
-          });
-      } catch (e) {
-        localStorage.removeItem("auth");
+      if (appStore.user.token) {
+        try {
+          // 用户已登录，触发数据同步
+          dbManager
+            .initSync()
+            .catch((error) => {
+              console.error("Failed to sync data on login:", error);
+            })
+            .finally(() => {
+              if (!cancelled) {
+                appStore.isInit = true;
+                planActions.init();
+              }
+            });
+        } catch (e) {
+          localStorage.removeItem("auth");
+        }
+      } else {
+        appStore.isInit = true;
+        planActions.init();
       }
-    } else {
-      appStore.isInit = true;
-      planActions.init();
-    }
+    };
+
+    restoreAuth();
+    return () => {
+      cancelled = true;
+    };
   }, [user.token]);
 
   // 定时检查token过期状态
