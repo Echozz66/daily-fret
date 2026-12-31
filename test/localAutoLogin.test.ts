@@ -1,7 +1,10 @@
 /**
  * @vitest-environment node
  */
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { NextApiRequest } from "next";
 import jwt from "jsonwebtoken";
 import { client } from "@/services/client";
@@ -14,6 +17,14 @@ import {
 import { ensureReplicaSecrets } from "@/services/replicaSecrets";
 import { sql } from "@/services/db";
 import handler from "@/pages/api/user/local-auto-login";
+
+// 测试在独立临时数据目录里跑，绝不碰真实本地库
+// （曾经直接对真实库 delete 用户，把真实账号删掉了）
+process.env.PGLITE_DATA_DIR = mkdtempSync(
+  join(tmpdir(), "daily-fret-autologin-test-")
+);
+
+const TEST_USER_NAME = "local-auto-login-test-user";
 
 const ENV_KEYS = [
   "LOCAL_AUTO_LOGIN_USER",
@@ -96,7 +107,7 @@ describe("local auto-login guards", () => {
   });
 
   it("is refused on non-loopback requests", async () => {
-    process.env.LOCAL_AUTO_LOGIN_USER = "Ekko";
+    process.env.LOCAL_AUTO_LOGIN_USER = TEST_USER_NAME;
     const denied = localAutoLoginDenial(mockReq("203.0.113.10"));
     expect(denied).toEqual({
       ok: false,
@@ -110,7 +121,7 @@ describe("local auto-login guards", () => {
   });
 
   it("is refused in published or remote-db mode", async () => {
-    process.env.LOCAL_AUTO_LOGIN_USER = "Ekko";
+    process.env.LOCAL_AUTO_LOGIN_USER = TEST_USER_NAME;
 
     process.env.CURSOR_APP_ID = "app_published";
     expect(localAutoLoginDenial(mockReq("127.0.0.1"))?.ok).toBe(false);
@@ -128,17 +139,22 @@ describe("local auto-login guards", () => {
 });
 
 describe("local auto-login user lookup", () => {
+  // 首次打开临时 PGlite 要初始化并跑全部迁移，给足预热时间
+  beforeAll(async () => {
+    await sql("select 1");
+  }, 60000);
+
   beforeEach(async () => {
     restoreEnv();
     delete process.env.CURSOR_APP_ID;
     delete process.env.VERCEL;
     delete process.env.DATABASE_URL;
-    process.env.LOCAL_AUTO_LOGIN_USER = "Ekko";
-    await sql('delete from "user" where name = $1', ["Ekko"]);
+    process.env.LOCAL_AUTO_LOGIN_USER = TEST_USER_NAME;
+    await sql('delete from "user" where name = $1', [TEST_USER_NAME]);
   });
 
   afterEach(async () => {
-    await sql('delete from "user" where name = $1', ["Ekko"]);
+    await sql('delete from "user" where name = $1', [TEST_USER_NAME]);
     restoreEnv();
   });
 
@@ -147,7 +163,7 @@ describe("local auto-login user lookup", () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
 
-    expect(result.user.name).toBe("Ekko");
+    expect(result.user.name).toBe(TEST_USER_NAME);
     expect(result.user.id).toBeTruthy();
     expect(result.user.token).toBeTruthy();
 
@@ -159,7 +175,7 @@ describe("local auto-login user lookup", () => {
 
     const rows = await sql<{ name: string; password: string }>(
       'select name, password from "user" where name = $1',
-      ["Ekko"]
+      [TEST_USER_NAME]
     );
     expect(rows).toHaveLength(1);
     expect(rows[0].password).toMatch(/^[0-9a-f]+$/);
@@ -171,7 +187,7 @@ describe("local auto-login user lookup", () => {
     const { data: created, error } = await client
       .from("user")
       .insert({
-        name: "Ekko",
+        name: TEST_USER_NAME,
         password: "existing-hash",
       })
       .select("id, name")
@@ -183,11 +199,11 @@ describe("local auto-login user lookup", () => {
     if (!result.ok) return;
 
     expect(String(result.user.id)).toBe(String(created.id));
-    expect(result.user.name).toBe("Ekko");
+    expect(result.user.name).toBe(TEST_USER_NAME);
 
     const rows = await sql<{ id: number }>(
       'select id from "user" where name = $1',
-      ["Ekko"]
+      [TEST_USER_NAME]
     );
     expect(rows).toHaveLength(1);
 
@@ -195,7 +211,7 @@ describe("local auto-login user lookup", () => {
     await handler(mockReq("127.0.0.1"), res as any);
     expect(res.statusCode).toBe(200);
     expect(res.body).toMatchObject({
-      name: "Ekko",
+      name: TEST_USER_NAME,
       id: created.id,
     });
     expect((res.body as { token: string }).token).toBeTruthy();

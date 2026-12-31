@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { useRouter } from "next/router";
+import { useRecorder } from "@/components/RecorderContext";
 
 const MODULES = [
   { href: "/practice", label: "视唱练耳" },
@@ -77,6 +78,9 @@ export function AppNav({
   onToggleRecorder?: () => void;
 }) {
   const router = useRouter();
+  const { tunerOpen, toggleTuner } = useRecorder();
+  // 录制抽屉打开或在 /record 页时，调音器入口改为就地开关面板，不再跳走
+  const tunerInPlace = recorderOpen || router.pathname === "/record";
   const isModuleActive = (href: string) =>
     href.includes("#")
       ? router.asPath === href
@@ -136,35 +140,74 @@ export function AppNav({
         className="fixed bottom-0 left-0 right-0 z-30 grid h-[62px] grid-cols-3 items-center border-t border-[#ececec] bg-white md:hidden"
         style={{ paddingBottom: "var(--safe-area-inset-bottom, 0px)" }}
       >
-        {[
-          { href: "/", label: "首页", icon: <HomeIcon /> },
-          ...TOOLS,
-        ].map((item) => {
-          const active = router.pathname === item.href;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={active ? "page" : undefined}
-              className={`flex h-full min-h-[44px] cursor-pointer flex-col items-center justify-center gap-1 text-[11px] transition-colors duration-200 ${
-                active ? "font-medium text-[#1a1a1a]" : "text-[#737373]"
-              }`}
-            >
-              {item.icon}
-              <span>{item.label}</span>
-            </Link>
-          );
-        })}
+        {[{ href: "/", label: "首页", icon: <HomeIcon /> }, ...TOOLS].map(
+          (item) => {
+            const inPlace = item.href === "/tuner" && tunerInPlace;
+            const active = inPlace ? tunerOpen : router.pathname === item.href;
+            const itemClass = `flex h-full min-h-[44px] cursor-pointer flex-col items-center justify-center gap-1 text-[11px] transition-colors duration-200 ${
+              active ? "font-medium text-[#1a1a1a]" : "text-[#737373]"
+            }`;
+            if (inPlace) {
+              return (
+                <button
+                  key={item.href}
+                  type="button"
+                  onClick={toggleTuner}
+                  aria-pressed={tunerOpen}
+                  aria-label={item.label}
+                  className={itemClass}
+                >
+                  {item.icon}
+                  <span>{item.label}</span>
+                </button>
+              );
+            }
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={itemClass}
+              >
+                {item.icon}
+                <span>{item.label}</span>
+              </Link>
+            );
+          }
+        )}
       </nav>
 
-      {/* 桌面左侧垂直居中悬浮工具栏（对应手机底部三入口） */}
+      {/* 桌面左侧垂直居中悬浮工具栏（对应手机底部三入口）；抽屉打开时右移让位 */}
       <nav
         aria-label="快捷工具"
-        className="fixed left-6 top-1/2 z-30 hidden -translate-y-1/2 flex-col gap-3 md:flex"
+        className={`fixed top-1/2 z-30 hidden -translate-y-1/2 flex-col gap-3 md:flex ${
+          recorderOpen ? "left-[464px]" : "left-6"
+        }`}
       >
         {[{ href: "/", label: "首页", icon: <HomeIcon /> }, ...TOOLS].map(
           (item) => {
-            const active = router.pathname === item.href;
+            const inPlace = item.href === "/tuner" && tunerInPlace;
+            const active = inPlace ? tunerOpen : router.pathname === item.href;
+            const itemClass = `flex h-12 w-12 items-center justify-center rounded-full border shadow-[0_2px_12px_rgba(0,0,0,0.06)] transition-colors duration-150 ${
+              active
+                ? "border-[#1a1a1a] bg-[#1a1a1a] text-white"
+                : "border-[#ececec] bg-white text-[#737373] hover:border-[#1a1a1a] hover:text-[#1a1a1a]"
+            }`;
+            if (inPlace) {
+              return (
+                <button
+                  key={item.href}
+                  type="button"
+                  onClick={toggleTuner}
+                  aria-pressed={tunerOpen}
+                  aria-label={item.label}
+                  title={item.label}
+                  className={itemClass}
+                >
+                  {item.icon}
+                </button>
+              );
+            }
             return (
               <Link
                 key={item.href}
@@ -172,11 +215,7 @@ export function AppNav({
                 aria-label={item.label}
                 aria-current={active ? "page" : undefined}
                 title={item.label}
-                className={`flex h-12 w-12 items-center justify-center rounded-full border shadow-[0_2px_12px_rgba(0,0,0,0.06)] transition-colors duration-150 ${
-                  active
-                    ? "border-[#1a1a1a] bg-[#1a1a1a] text-white"
-                    : "border-[#ececec] bg-white text-[#737373] hover:border-[#1a1a1a] hover:text-[#1a1a1a]"
-                }`}
+                className={itemClass}
               >
                 {item.icon}
               </Link>

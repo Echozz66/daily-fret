@@ -556,7 +556,7 @@ export function ChordEditor() {
     <div className="flex w-full max-w-full flex-col items-center overflow-x-hidden px-3 pb-[28rem] pt-4 md:px-4 md:pb-[24rem]">
       {/* 收藏区域 */}
       <div
-        className="fixed bottom-0 z-20 w-full max-w-6xl rounded-lg bg-[#f7f7f4] px-4 py-2 pb-24 md:pb-16"
+        className="fixed bottom-0 left-0 z-20 w-full max-w-6xl rounded-lg bg-[#f7f7f4] px-4 py-2 pb-24 md:left-[var(--recorder-drawer-w,0px)] md:w-[calc(100%_-_var(--recorder-drawer-w,0px))] md:pb-16"
         style={{
           boxShadow: "0 0 4px rgba(0, 0, 0, 0.1)",
         }}

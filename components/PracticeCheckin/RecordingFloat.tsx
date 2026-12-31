@@ -1,12 +1,14 @@
 import { useRouter } from "next/router";
 import { useCallback } from "react";
 import { useSnapshot } from "valtio";
+import { useRecorder } from "@/components/RecorderContext";
 import { recordingActions, recordingSession } from "@/stores/recordingSession";
 
 // 录制离开 /record 页后的跟随浮窗：计时、停止、返回
 export function RecordingFloat() {
   const router = useRouter();
   const snap = useSnapshot(recordingSession);
+  const { open: recorderOpen } = useRecorder();
 
   const attachPreview = useCallback((el: HTMLVideoElement | null) => {
     recordingActions.attachVideo(el);
@@ -16,7 +18,8 @@ export function RecordingFloat() {
     snap.phase === "recording" ||
     snap.phase === "preview" ||
     snap.phase === "uploading";
-  if (!active || router.pathname === "/record") return null;
+  // 抽屉或 /record 页已经在展示录制画面，浮窗再挂一个视频就是第二个流
+  if (!active || recorderOpen || router.pathname === "/record") return null;
 
   const mm = String(Math.floor(snap.seconds / 60)).padStart(2, "0");
   const ss = String(snap.seconds % 60).padStart(2, "0");
