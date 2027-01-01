@@ -7,7 +7,8 @@ import type { AppProps } from "next/app";
 import { Button, ConfigProvider, Divider, theme } from "antd";
 import { token } from "../theme/token";
 import { AppNav } from "@/components/MobileBottomBar";
-import { RecorderContext } from "@/components/RecorderContext";
+import { DrawerTool, RecorderContext } from "@/components/RecorderContext";
+import { isTypingTarget } from "@/utils/keyboard";
 import { MetronomeContext } from "@/components/MetronomeContext";
 import { useMetronome } from "@/hooks/useMetronome";
 import { PracticeRecorder } from "@/components/PracticeCheckin/PracticeRecorder";
@@ -83,9 +84,10 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
   const mobile = useIsMobile();
   const metro = useMetronome(80);
   const [recorderOpen, setRecorderOpen] = useState(false);
-  const [tunerOpen, setTunerOpen] = useState(false);
+  const [activeTool, setActiveTool] = useState<DrawerTool | null>(null);
   const closeRecorder = () => {
     setRecorderOpen(false);
+    setActiveTool(null); // 面板卸载，调音器麦克风随之释放
     // /record 页的设备由页面自己管，关抽屉不动它
     if (router.pathname === "/record") return;
     const phase = recordingSession.phase;
@@ -97,8 +99,31 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
   };
   const toggleRecorder = () =>
     recorderOpen ? closeRecorder() : setRecorderOpen(true);
+  const toggleTool = (tool: DrawerTool) => {
+    if (recorderOpen && activeTool === tool) {
+      setActiveTool(null);
+      return;
+    }
+    setRecorderOpen(true);
+    setActiveTool(tool);
+  };
   // /record 页自带录制界面，抽屉在那里不渲染，避免双实例抢设备
   const recorderVisible = recorderOpen && router.pathname !== "/record";
+  // 全局空格开关节拍器；useMetronome 返回对象每次渲染都变，用 ref 稳住监听
+  const metroRef = useRef(metro);
+  useEffect(() => {
+    metroRef.current = metro;
+  });
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.code !== "Space" || event.repeat) return;
+      if (isTypingTarget(document.activeElement)) return;
+      event.preventDefault();
+      metroRef.current.toggle();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
   useEffect(() => {
     // 页面内 position:fixed 的元素（如和弦图的收藏栏）相对视口定位，
     // 通过这个变量让它们给抽屉让出宽度（仅 md+ 抽屉才是侧栏）
@@ -438,8 +463,8 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
       <RecorderContext.Provider
         value={{
           open: recorderOpen,
-          tunerOpen,
-          toggleTuner: () => setTunerOpen((v) => !v),
+          activeTool,
+          toggleTool,
         }}
       >
         <ConfigProvider
