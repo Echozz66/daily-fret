@@ -68,7 +68,17 @@ function median(values: number[]): number {
   return sorted[Math.floor(sorted.length / 2)];
 }
 
-export function TunerPanel({ hideTitle = false }: { hideTitle?: boolean }) {
+export function TunerPanel({
+  hideTitle = false,
+  slim = false,
+  onToggle,
+}: {
+  hideTitle?: boolean;
+  /** 细条形态：一行展示音名/偏差/弦，检测循环照常运行 */
+  slim?: boolean;
+  /** 提供时在细条显示"展开"、在完整面板显示"收起" */
+  onToggle?: () => void;
+}) {
   const [status, setStatus] = useState<Status>("starting");
   const [reading, setReading] = useState<Reading | null>(null);
   const [level, setLevel] = useState(0);
@@ -179,9 +189,59 @@ export function TunerPanel({ hideTitle = false }: { hideTitle?: boolean }) {
 
   const cents = reading?.cents ?? 0;
 
+  if (slim) {
+    return (
+      <div className="flex w-full items-center gap-3 py-2">
+        <span className="w-8 font-mono text-sm tabular-nums text-[#1a1a1a]">
+          {reading ? reading.note : "—"}
+        </span>
+        <span className="w-10 font-mono text-xs tabular-nums text-[#737373]">
+          {reading ? `${cents > 0 ? "+" : ""}${cents}` : ""}
+        </span>
+        <div className="relative h-1 flex-1 rounded-full bg-[#ececec]">
+          <span
+            className={`absolute bottom-1/2 top-1/2 h-2.5 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full transition-[left] duration-150 ease-out ${
+              reading ? "bg-[#1a1a1a]" : "bg-[#d4d4d4]"
+            }`}
+            style={{ left: `${((cents + 50) / 100) * 100}%` }}
+          />
+        </div>
+        <span className="w-8 text-xs text-[#a3a3a3]">
+          {reading?.stringLabel ?? ""}
+        </span>
+        {onToggle && (
+          <button
+            type="button"
+            onClick={onToggle}
+            className="shrink-0 text-xs text-[#a3a3a3] transition-colors duration-150 hover:text-[#1a1a1a]"
+          >
+            展开 ▸
+          </button>
+        )}
+      </div>
+    );
+  }
+
   return (
     <section className="w-full">
-      {!hideTitle && <h2 className="page-title mb-6 text-2xl">调音器</h2>}
+      {(!hideTitle || onToggle) && (
+        <div className="mb-6 flex items-center justify-between">
+          {!hideTitle ? (
+            <h2 className="page-title text-2xl">调音器</h2>
+          ) : (
+            <span />
+          )}
+          {onToggle && (
+            <button
+              type="button"
+              onClick={onToggle}
+              className="text-xs text-[#a3a3a3] transition-colors duration-150 hover:text-[#1a1a1a]"
+            >
+              收起 ▾
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="border-b border-[#e5e5e5]" />
 
@@ -196,7 +256,9 @@ export function TunerPanel({ hideTitle = false }: { hideTitle?: boolean }) {
                 </span>
               </p>
             ) : (
-              <p className="font-mono text-6xl leading-none text-[#d4d4d4]">—</p>
+              <p className="font-mono text-6xl leading-none text-[#d4d4d4]">
+                —
+              </p>
             )}
           </div>
           <p className="mt-2 h-4 text-xs tracking-widest text-[#737373]">
