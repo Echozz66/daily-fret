@@ -256,10 +256,10 @@ export function PracticeRecorder({
   onUploaded: () => void;
 }) {
   const snap = useSnapshot(recordingSession);
-  const { tunerOpen } = useRecorder();
+  const { activeTool, toggleTool } = useRecorder();
   const router = useRouter();
   // 抽屉工具与当前页是同一个东西时，让位给页面，避免屏上出现两个
-  const showTuner = tunerOpen && router.pathname !== "/tuner";
+  const showTuner = router.pathname !== "/tuner";
   const showMetronome = router.pathname !== "/metronome";
   const [aspect, setAspect] = useState<number | null>(null);
   const [enlarged, setEnlarged] = useState(false);
@@ -416,14 +416,23 @@ export function PracticeRecorder({
             )}
 
             {showTuner && (
-              <div className="border-t border-[#ececec] pt-3">
-                <TunerPanel />
+              <div className="border-t border-[#ececec] px-1">
+                <TunerPanel
+                  hideTitle
+                  slim={activeTool !== "tuner"}
+                  onToggle={() => toggleTool("tuner")}
+                />
               </div>
             )}
 
             {showMetronome && (
-              <div className="border-t border-[#ececec] pt-1">
-                <MetronomePanel hideTitle compact />
+              <div className="border-t border-[#ececec] px-1">
+                <MetronomePanel
+                  hideTitle
+                  compact
+                  slim={activeTool !== "metronome"}
+                  onToggle={() => toggleTool("metronome")}
+                />
               </div>
             )}
           </>
