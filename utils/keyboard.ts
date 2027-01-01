@@ -8,3 +8,12 @@ export function isTypingTarget(target: EventTarget | null): boolean {
     target.isContentEditable || target.contentEditable === "true";
   return TYPING_TAGS.has(target.tagName) || editable;
 }
+
+const SPACE_ACTIVATABLE_TAGS = new Set(["BUTTON", "A"]);
+
+/** 目标元素可被空格激活（按钮/链接）时为 true，空格应让位给元素自身行为。 */
+export function isSpaceActivatable(target: EventTarget | null): boolean {
+  return (
+    target instanceof HTMLElement && SPACE_ACTIVATABLE_TAGS.has(target.tagName)
+  );
+}

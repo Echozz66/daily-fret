@@ -8,7 +8,7 @@ import { Button, ConfigProvider, Divider, theme } from "antd";
 import { token } from "../theme/token";
 import { AppNav } from "@/components/MobileBottomBar";
 import { DrawerTool, RecorderContext } from "@/components/RecorderContext";
-import { isTypingTarget } from "@/utils/keyboard";
+import { isSpaceActivatable, isTypingTarget } from "@/utils/keyboard";
 import { MetronomeContext } from "@/components/MetronomeContext";
 import { useMetronome } from "@/hooks/useMetronome";
 import { PracticeRecorder } from "@/components/PracticeCheckin/PracticeRecorder";
@@ -117,7 +117,9 @@ function MyApp({ Component, pageProps, router }: AppPropsWithLayout) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.code !== "Space" || event.repeat) return;
-      if (isTypingTarget(document.activeElement)) return;
+      const el = document.activeElement;
+      // 输入中或焦点在可激活元素上时，空格让位给元素自身行为
+      if (isTypingTarget(el) || isSpaceActivatable(el)) return;
       event.preventDefault();
       metroRef.current.toggle();
     };
