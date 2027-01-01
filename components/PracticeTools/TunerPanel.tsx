@@ -92,6 +92,9 @@ export function TunerPanel({
   const lastUiAtRef = useRef(0);
   const levelRef = useRef(0);
   const readingRef = useRef<Reading | null>(null);
+  // 每次 start 发一个递增令牌，并发 start 中只有最后一次生效，
+  // 防止双击"开启麦克风"时先到的流被覆盖、轨道永不停止
+  const startTokenRef = useRef(0);
 
   const stop = useCallback(() => {
     cancelledRef.current = true;
@@ -109,6 +112,7 @@ export function TunerPanel({
     }
     setStatus("starting");
     cancelledRef.current = false;
+    const token = ++startTokenRef.current;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: {
@@ -117,7 +121,7 @@ export function TunerPanel({
           autoGainControl: false,
         },
       });
-      if (cancelledRef.current) {
+      if (cancelledRef.current || token !== startTokenRef.current) {
         stream.getTracks().forEach((track) => track.stop());
         return;
       }
@@ -173,6 +177,8 @@ export function TunerPanel({
       loop();
       setStatus("listening");
     } catch (err) {
+      // 过期的 start（被更新的 start 取代或组件已卸载）不碰状态和共享资源
+      if (token !== startTokenRef.current || cancelledRef.current) return;
       stop();
       setStatus(
         err instanceof DOMException && err.name === "NotAllowedError"
