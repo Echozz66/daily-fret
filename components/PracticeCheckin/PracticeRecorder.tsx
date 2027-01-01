@@ -415,7 +415,7 @@ export function PracticeRecorder({
               </div>
             )}
 
-            {showTuner && snap.phase !== "recording" && (
+            {showTuner && (
               <div className="border-t border-[#ececec] pt-3">
                 <TunerPanel />
               </div>
