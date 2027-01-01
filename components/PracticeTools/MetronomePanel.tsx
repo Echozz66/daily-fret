@@ -12,9 +12,15 @@ const BEAT_OPTIONS: { value: BeatsPerBar; label: string }[] = [
 export function MetronomePanel({
   hideTitle = false,
   compact = false,
+  slim = false,
+  onToggle,
 }: {
   hideTitle?: boolean;
   compact?: boolean;
+  /** 细条形态：一行展示播放/BPM/拍点，点击 onToggle 展开完整面板 */
+  slim?: boolean;
+  /** 提供时在细条显示"展开"、在完整面板显示"收起" */
+  onToggle?: () => void;
 }) {
   const metro = useGlobalMetronome();
   const [draft, setDraft] = useState(String(metro.bpm));
@@ -30,29 +36,79 @@ export function MetronomePanel({
     else setDraft(String(metro.bpm));
   };
 
-  useEffect(() => {
-    if (hideTitle) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.code !== "Space" || event.repeat) return;
-      const el = document.activeElement;
-      if (
-        el instanceof HTMLElement &&
-        /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(el.tagName)
-      ) {
-        return;
-      }
-      event.preventDefault();
-      metro.toggle();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [hideTitle, metro.toggle]);
+  const playIcon = (className: string) =>
+    metro.playing ? (
+      <svg viewBox="0 0 24 24" className={className} aria-hidden>
+        <rect x="5" y="5" width="14" height="14" rx="1.5" fill="currentColor" />
+      </svg>
+    ) : (
+      <svg viewBox="0 0 24 24" className={className} aria-hidden>
+        <path d="M7 5L19 12L7 19V5Z" fill="currentColor" />
+      </svg>
+    );
+
+  if (slim) {
+    return (
+      <div className="flex w-full items-center gap-3 py-2">
+        <button
+          type="button"
+          onClick={metro.toggle}
+          aria-label={metro.playing ? "停止节拍器" : "开始节拍器"}
+          aria-pressed={metro.playing}
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border border-[#ececec] text-[#1a1a1a] transition-colors duration-150 hover:border-[#1a1a1a]"
+        >
+          {playIcon("h-3.5 w-3.5")}
+        </button>
+        <span className="w-[3ch] text-sm tabular-nums text-[#1a1a1a]">
+          {metro.bpm}
+        </span>
+        <div className="flex flex-1 items-center gap-1.5">
+          {Array.from({ length: metro.beats }, (_, index) => (
+            <span
+              key={index}
+              className={`h-1.5 w-1.5 rounded-full transition-colors duration-75 ${
+                activeBeat === index ? "bg-[#1a1a1a]" : "bg-[#ececec]"
+              }`}
+            />
+          ))}
+        </div>
+        {onToggle && (
+          <button
+            type="button"
+            onClick={onToggle}
+            className="shrink-0 text-xs text-[#a3a3a3] transition-colors duration-150 hover:text-[#1a1a1a]"
+          >
+            展开 ▸
+          </button>
+        )}
+      </div>
+    );
+  }
 
   return (
     <section className="w-full">
-      {!hideTitle && <h2 className="page-title mb-6 text-2xl">节拍器</h2>}
+      {(!hideTitle || onToggle) && (
+        <div className="mb-6 flex items-center justify-between">
+          {!hideTitle ? (
+            <h2 className="page-title text-2xl">节拍器</h2>
+          ) : (
+            <span />
+          )}
+          {onToggle && (
+            <button
+              type="button"
+              onClick={onToggle}
+              className="text-xs text-[#a3a3a3] transition-colors duration-150 hover:text-[#1a1a1a]"
+            >
+              收起 ▾
+            </button>
+          )}
+        </div>
+      )}
 
-      <div className={`flex items-center justify-between ${compact ? "py-3" : "py-6"}`}>
+      <div
+        className={`flex items-center justify-between ${compact ? "py-3" : "py-6"}`}
+      >
         <button
           type="button"
           onClick={() => metro.setBpm(metro.bpm - 1)}
@@ -89,7 +145,9 @@ export function MetronomePanel({
         </button>
       </div>
 
-      <div className={`flex items-center gap-2 ${compact ? "mt-4 h-2" : "mt-6 h-3"}`}>
+      <div
+        className={`flex items-center gap-2 ${compact ? "mt-4 h-2" : "mt-6 h-3"}`}
+      >
         {Array.from({ length: metro.beats }, (_, index) => (
           <span
             key={index}
@@ -100,9 +158,15 @@ export function MetronomePanel({
         ))}
       </div>
 
-      <div className={`flex flex-col items-center ${compact ? "mt-6 gap-5" : "mt-10 gap-8"}`}>
+      <div
+        className={`flex flex-col items-center ${compact ? "mt-6 gap-5" : "mt-10 gap-8"}`}
+      >
         <div className={`flex items-center ${compact ? "gap-1" : "gap-2"}`}>
-          <span className={`${compact ? "mr-2 text-xs" : "mr-4 text-sm"} text-[#a3a3a3]`}>拍号</span>
+          <span
+            className={`${compact ? "mr-2 text-xs" : "mr-4 text-sm"} text-[#a3a3a3]`}
+          >
+            拍号
+          </span>
           {BEAT_OPTIONS.map((option) => (
             <button
               key={option.value}
@@ -126,15 +190,7 @@ export function MetronomePanel({
           aria-pressed={metro.playing}
           className={`flex items-center justify-center rounded-[14px] border border-[#ececec] bg-white text-[#1a1a1a] transition-colors duration-150 hover:border-[#1a1a1a] ${compact ? "h-12 w-12" : "h-16 w-16"}`}
         >
-          {metro.playing ? (
-            <svg viewBox="0 0 24 24" className={compact ? "h-5 w-5" : "h-7 w-7"} aria-hidden>
-              <rect x="5" y="5" width="14" height="14" rx="1.5" fill="currentColor" />
-            </svg>
-          ) : (
-            <svg viewBox="0 0 24 24" className={compact ? "h-5 w-5" : "h-7 w-7"} aria-hidden>
-              <path d="M7 5L19 12L7 19V5Z" fill="currentColor" />
-            </svg>
-          )}
+          {playIcon(compact ? "h-5 w-5" : "h-7 w-7")}
         </button>
       </div>
     </section>
